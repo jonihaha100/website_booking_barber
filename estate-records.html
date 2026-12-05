@@ -14,9 +14,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v11">
-  <script src="assets/config.js?v=20261205_v11"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261205_v11"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v12">
+  <script src="assets/config.js?v=20261205_v12"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261205_v12"></script>
 
   <style>
     :root {
@@ -6614,24 +6614,6 @@
             <button type="button" class="btn-gate-unlock" style="margin-top: 14px;" onclick="executeCheckout()">
               ✓ Selesaikan Pembayaran &amp; Cetak Nota
             </button>
-
-            <!-- PANEL CEK TRANSAKSI PAYMENT GATEWAY (POS KASIR) -->
-            <div class="pg-panel-box" id="posPgCheckPanel">
-              <div class="pg-panel-title">
-                <span>⚡ Cek Transaksi Payment Gateway</span>
-                <span id="posPgProviderBadge" style="font-size: 10px; opacity: 0.9;">SANDBOX</span>
-              </div>
-              <div class="pg-check-row">
-                <input type="text" id="posPgCheckOrderInput" class="form-control"
-                  style="padding: 6px 8px; font-size: 12px; flex: 1;"
-                  placeholder="Order ID / No. Nota PG...">
-                <button type="button" class="btn-pg-mini" id="btnPosCheckPg" onclick="handlePosCheckPgStatus()">
-                  🔍 Cek PG
-                </button>
-              </div>
-              <div id="posPgCheckResult" class="pg-result-card" style="display: none;"></div>
-              <div id="posRecentPgList" class="pg-recent-list"></div>
-            </div>
           </div>
 
         </div>
@@ -8515,9 +8497,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     </div>
   </div>
 
-  <!-- MODAL 3: NOTA DIGITAL / THERMAL RECEIPT (POS) -->
+  <!-- MODAL 3: NOTA DIGITAL / THERMAL RECEIPT + CEK PAYMENT GATEWAY (POS) -->
   <div class="portal-modal-backdrop" id="modalReceipt">
-    <div class="portal-modal-box" style="max-width: 440px;">
+    <div class="portal-modal-box" style="max-width: 480px;">
       <h3 class="modal-title" style="margin-bottom: 10px;">
         <span>🧾 Nota Transaksi Kasir</span>
         <button type="button" class="modal-close-btn" onclick="closeReceiptModal()">&times;</button>
@@ -8525,6 +8507,24 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       <div class="thermal-receipt" id="thermalReceiptContent">
         <!-- Dynamically generated receipt -->
+      </div>
+
+      <!-- PANEL CEK TRANSAKSI PAYMENT GATEWAY (TERINTEGRASI DI NOTA KASIR, TIDAK IKUT TERCETAK) -->
+      <div class="pg-panel-box" id="posPgCheckPanel" style="margin-top: 12px; margin-bottom: 14px;">
+        <div class="pg-panel-title">
+          <span>⚡ Cek Transaksi Payment Gateway</span>
+          <span id="posPgProviderBadge" style="font-size: 10px; opacity: 0.9;">SANDBOX</span>
+        </div>
+        <div class="pg-check-row">
+          <input type="text" id="posPgCheckOrderInput" class="form-control"
+            style="padding: 6px 8px; font-size: 12px; flex: 1;"
+            placeholder="Order ID / No. Nota PG...">
+          <button type="button" class="btn-pg-mini" id="btnPosCheckPg" onclick="handlePosCheckPgStatus()">
+            🔍 Cek PG
+          </button>
+        </div>
+        <div id="posPgCheckResult" class="pg-result-card" style="display: none;"></div>
+        <div id="posRecentPgList" class="pg-recent-list" style="max-height: 110px;"></div>
       </div>
 
       <div class="modal-actions" style="justify-content: space-between;">
@@ -10618,6 +10618,37 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <em>A Gentleman's Sanctuary of Grooming</em>
         </div>
       `;
+
+      // Sinkronkan panel Cek PG yang menyatu di dalam Modal Nota Kasir
+      const pgInp = document.getElementById('posPgCheckOrderInput');
+      if (pgInp) {
+        pgInp.value = tx.pgOrderId || tx.receiptNumber || '';
+      }
+      const resBox = document.getElementById('posPgCheckResult');
+      if (resBox) {
+        if (tx.pgOrderId) {
+          const cfg = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getPgConfig) ? GreenwoodAdminDB.getPgConfig() : { provider: 'sandbox', environment: 'sandbox' };
+          const st = String(tx.pgStatus || 'PENDING').toUpperCase();
+          const safeOid = escapeHtml(tx.pgOrderId).replace(/'/g, "\\'");
+          const canSim = (cfg.environment === 'sandbox' || cfg.provider === 'sandbox') && st !== 'PAID';
+          resBox.style.display = 'block';
+          resBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong><code>${escapeHtml(tx.pgOrderId)}</code></strong>
+              ${formatPgStatusPillHtml(st)}
+            </div>
+            <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">
+              Provider: <strong>${escapeHtml(String(tx.pgProvider || cfg.provider || 'sandbox').toUpperCase())}</strong> &bull;
+              Ref: <code>${escapeHtml(tx.pgReference || '-')}</code>
+            </div>
+            ${canSim ? `<div style="margin-top:6px;"><button type="button" class="btn-pg-mini btn-pg-sim" onclick="handlePosSimulatePgCallback('${safeOid}', ${Number(tx.total) || 0})">⚡ Simulasi Callback PAID (Sandbox)</button></div>` : ''}
+          `;
+        } else {
+          resBox.style.display = 'none';
+          resBox.innerHTML = '';
+        }
+      }
+      if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
     }
 
     function printReceipt() {
@@ -12198,6 +12229,21 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           resBox.innerHTML = `<span style="color:#f87171;">Gagal cek status PG: ${escapeHtml((res && res.error) || 'Tidak diketahui')}</span>`;
         }
         renderPosRecentPgList();
+        // Perbarui tampilan struk digital secara real-time jika modal Nota sedang terbuka
+        if (res && res.ok && rec && lastCompletedTransaction) {
+          const matchLast = (lastCompletedTransaction.pgOrderId && lastCompletedTransaction.pgOrderId.toLowerCase() === rec.orderId.toLowerCase()) ||
+            (lastCompletedTransaction.receiptNumber && lastCompletedTransaction.receiptNumber.toLowerCase() === rec.orderId.toLowerCase());
+          if (matchLast) {
+            lastCompletedTransaction.pgOrderId = rec.orderId;
+            lastCompletedTransaction.pgProvider = rec.provider || lastCompletedTransaction.pgProvider;
+            lastCompletedTransaction.pgStatus = rec.status;
+            lastCompletedTransaction.pgReference = rec.pgReference || lastCompletedTransaction.pgReference || '';
+            const modalRec = document.getElementById('modalReceipt');
+            if (modalRec && modalRec.style.display === 'flex') {
+              renderDigitalReceipt(lastCompletedTransaction);
+            }
+          }
+        }
         const role = GreenwoodAdminDB.getActiveRole();
         if (role === 'Owner' || role === 'Manager') {
           renderCrmTable();
