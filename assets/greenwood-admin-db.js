@@ -28,22 +28,129 @@
     BARBER_PINS: DB_PREFIX + 'barber_pins_v1',
     INVENTORY: DB_PREFIX + 'inventory_v1',
     SHIFTS: DB_PREFIX + 'shifts_v1',
-    ACTIVE_SHIFT: DB_PREFIX + 'active_shift_v1'
+    ACTIVE_SHIFT: DB_PREFIX + 'active_shift_v1',
+    ACCOUNTS: DB_PREFIX + 'accounts_v1',
+    ACTIVE_ACCOUNT_SESSION: 'greenwood_active_account_v1'
   };
+
+  // Synchronous pure-JS SHA-256 (per-username salted PIN hashing; works identically on HTTP & HTTPS)
+  function sha256Hex(ascii) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const maxWord = Math.pow(2, 32);
+    const words = [];
+    const utf8 = unescape(encodeURIComponent(String(ascii)));
+    const bitLen = utf8.length * 8;
+    let hash = sha256Hex._h || [];
+    const k = sha256Hex._k || [];
+    let primeCounter = k.length;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    sha256Hex._h = hash.slice(0, 8);
+    sha256Hex._k = k;
+    hash = sha256Hex._h.slice(0);
+    const padded = utf8 + '\x80';
+    for (let i = 0; i < padded.length; i++) {
+      words[i >> 2] |= padded.charCodeAt(i) << ((3 - i) % 4) * 8;
+    }
+    const totalWords = (((padded.length + 8) >> 6) + 1) * 16;
+    while (words.length < totalWords) words.push(0);
+    words[words.length - 2] = Math.floor(bitLen / maxWord);
+    words[words.length - 1] = bitLen | 0;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.length = 8;
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    let result = '';
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function hashAccountPin(username, pin) {
+    const u = String(username || '').trim().toLowerCase();
+    const p = String(pin || '').trim();
+    return sha256Hex(`gw_ledger_v1:${u}:${p}`);
+  }
+
+  function buildDefaultAccounts() {
+    const nowIso = new Date().toISOString();
+    const defs = [
+      { username: 'owner',   displayName: 'Owner',         jobTitle: 'Owner (Super Admin)', role: 'Owner',   shiftLabel: 'Akses Penuh',             barberId: '',                 chair: '-',        defaultPin: '2050' },
+      { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager',       role: 'Manager', shiftLabel: 'Operasional Penuh',       barberId: '',                 chair: '-',        defaultPin: '3030' },
+      { username: 'kasir1',  displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1 (Pagi)',role: 'Cashier', shiftLabel: 'Shift 1 (10:00 - 15:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1011' },
+      { username: 'kasir2',  displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2 (Sore)',role: 'Cashier', shiftLabel: 'Shift 2 (15:00 - 20:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1012' },
+      { username: 'barber1', displayName: 'Bramantyo',     jobTitle: 'Barber 1',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-bramantyo', chair: 'Kursi #1', defaultPin: '4101' },
+      { username: 'barber2', displayName: 'Rian Pratama',  jobTitle: 'Barber 2',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-rian',      chair: 'Kursi #2', defaultPin: '4102' },
+      { username: 'barber3', displayName: 'Dimas Setiawan',jobTitle: 'Barber 3',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-dimas',     chair: 'Kursi #3', defaultPin: '4103' },
+      { username: 'barber4', displayName: 'Farhan Akbar',  jobTitle: 'Barber 4',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-farhan',    chair: 'Kursi #4', defaultPin: '4104' },
+      { username: 'barber5', displayName: 'Aldi Maulana',  jobTitle: 'Barber 5',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aldi',      chair: 'Kursi #5', defaultPin: '4105' }
+    ];
+    return defs.map(d => ({
+      username: d.username,
+      displayName: d.displayName,
+      jobTitle: d.jobTitle,
+      role: d.role,
+      shiftLabel: d.shiftLabel,
+      barberId: d.barberId,
+      chair: d.chair,
+      pinHash: hashAccountPin(d.username, d.defaultPin),
+      active: true,
+      updatedAt: nowIso,
+      updatedBy: 'system'
+    }));
+  }
+
+  function getDbCloudWebhookUrl() {
+    return (window.GREENWOOD_CONFIG && window.GREENWOOD_CONFIG.brand && window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
+      ? window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
+      : 'https://script.google.com/macros/s/AKfycbxTz-1pKwj_Dd0ebm1_CfY7V9801L91Qw6qvwTa3LA6MLV7oULTA76GCRA5K8ic1LSTwQ/exec';
+  }
 
   const DEFAULT_ROLE_PINS = {
     Owner: "2050",
     Manager: "3030",
-    Cashier: "1010",
-    Barber: "0000"
+    Cashier: "1011",
+    Barber: ""
   };
 
   const DEFAULT_BARBER_PINS = {
-    "barber-bramantyo": "0001",
-    "barber-rian": "0002",
-    "barber-dimas": "0003",
-    "barber-farhan": "0004",
-    "barber-aldi": "0005"
+    "barber-bramantyo": "4101",
+    "barber-rian": "4102",
+    "barber-dimas": "4103",
+    "barber-farhan": "4104",
+    "barber-aldi": "4105"
   };
 
   const DEFAULT_BRANCH_ID = 'kbp-main'; // Kota Baru Parahyangan Main Branch
@@ -405,6 +512,9 @@
       if (!localStorage.getItem(KEYS.SHIFTS)) {
         setStorage(KEYS.SHIFTS, []);
       }
+      if (!localStorage.getItem(KEYS.ACCOUNTS)) {
+        setStorage(KEYS.ACCOUNTS, buildDefaultAccounts());
+      }
       this.recalculatePassiveCustomers();
     },
     // Owner Clean-Slate Reset: clears all operational testing data while keeping barbers, inventory catalog, and PINs intact
@@ -529,16 +639,65 @@
       return customerData;
     },
 
-    updateInternalNotes: function(customerId, notesText) {
+    updateInternalNotes: function(customerId, notesText, moderationReason) {
+      const role = this.getActiveRole();
       let list = getStorage(KEYS.CUSTOMERS, []);
       const item = list.find(c => c.id === customerId);
-      if (item) {
-        item.internalNotes = notesText;
-        setStorage(KEYS.CUSTOMERS, list);
-        this.logActivity("Update Internal Notes", `Catatan formula/preferensi ${item.name} diperbarui.`);
-        return true;
+      if (!item) return false;
+      const beforeText = item.internalNotes || '';
+      const cleanNew = String(notesText || '');
+      const isRemoving = cleanNew.trim().length === 0 && beforeText.trim().length > 0;
+      if (role === 'Barber' && isRemoving) {
+        return false; // Append-only policy: Barber tidak diperbolehkan menghapus catatan tamu
       }
-      return false;
+      const risk = this.scanNoteRisk(cleanNew);
+      item.internalNotes = cleanNew;
+      item.internalNotesRisk = risk;
+      item.updatedAt = new Date().toISOString();
+      if ((role === 'Owner' || role === 'Manager') && beforeText && beforeText !== cleanNew) {
+        item.internalNotesModeratedBy = this.getActiveActorLabel();
+        item.internalNotesModeratedAt = item.updatedAt;
+      }
+      setStorage(KEYS.CUSTOMERS, list);
+      if ((role === 'Owner' || role === 'Manager') && beforeText !== cleanNew && moderationReason) {
+        this.logActivity(
+          "Moderasi Catatan Internal",
+          `Tamu ${item.name} (${customerId}): "${beforeText}" -> "${cleanNew}". Alasan: ${moderationReason}`,
+          "moderation"
+        );
+        this.pushModerationEventToCloud({
+          eventType: isRemoving ? 'INTERNAL_NOTE_DELETED' : 'INTERNAL_NOTE_EDITED',
+          customerId: customerId,
+          customerName: item.name,
+          originalAuthor: item.lastBarber || '-',
+          severity: risk.isRisky ? risk.severity : 'info',
+          matchedKeywords: risk.matchedKeywords.join(', '),
+          beforeText: beforeText,
+          afterText: cleanNew,
+          reason: moderationReason
+        });
+      } else {
+        this.logActivity(
+          risk.isRisky ? "Peringatan Catatan Berisiko" : "Update Catatan Internal",
+          `Catatan formula/preferensi ${item.name} diperbarui oleh ${this.getActiveActorLabel()}${risk.isRisky ? ` [RISIKO ${risk.categories.join(', ')}: ${risk.matchedKeywords.join(', ')}]` : ''}.`,
+          risk.isRisky ? "risk" : "system"
+        );
+        if (risk.isRisky) {
+          this.pushModerationEventToCloud({
+            eventType: 'RISKY_NOTE_FLAGGED',
+            customerId: customerId,
+            customerName: item.name,
+            originalAuthor: this.getActiveActorLabel(),
+            severity: risk.severity,
+            matchedKeywords: `${risk.categories.join(' / ')}: ${risk.matchedKeywords.join(', ')}`,
+            beforeText: '',
+            afterText: cleanNew,
+            reason: 'Terdeteksi otomatis oleh sistem pada catatan internal'
+          });
+        }
+      }
+      this.pushGuestCardToCloud(item);
+      return true;
     },
 
     recalculatePassiveCustomers: function() {
@@ -762,10 +921,16 @@
     openShift: function(params) {
       params = params || {};
       const now = new Date();
+      const activeAcc = this.getActiveAccount();
+      const cashierUsername = params.cashierUsername || (activeAcc ? activeAcc.username : 'kasir1');
+      const cashierLabel = params.cashierName || (activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : 'Front Desk Kasir');
       const shift = {
         id: "SHIFT-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Date.now().toString().slice(-4),
-        cashierId: params.cashierId || "Cashier",
-        cashierName: params.cashierName || "Front Desk Kasir",
+        cashierId: cashierUsername,
+        cashierUsername: cashierUsername,
+        cashierRole: activeAcc ? activeAcc.role : this.getActiveRole(),
+        cashierShiftSlot: activeAcc ? (activeAcc.shiftLabel || '') : '',
+        cashierName: cashierLabel,
         openedAt: Date.now(),
         openedAtFormatted: UtilitiesFormatDate(now) + " " + UtilitiesFormatTime(now),
         openingCashFloat: Number(params.openingCashFloat) || 0,
@@ -777,8 +942,24 @@
       };
 
       setStorage(KEYS.ACTIVE_SHIFT, shift);
-      this.logActivity("Buka Shift Kasir", `${shift.cashierName} membuka kasir dengan modal awal Rp ${Number(shift.openingCashFloat).toLocaleString('id-ID')}`);
+      this.logActivity("Buka Shift Kasir", `${shift.cashierName} membuka kasir dengan modal awal Rp ${Number(shift.openingCashFloat).toLocaleString('id-ID')}`, "shift");
       return shift;
+    },
+
+    canCloseActiveShift: function() {
+      const shift = this.getActiveShift();
+      if (!shift || shift.status !== 'OPEN') return { allowed: true, reason: '' };
+      const role = this.getActiveRole();
+      if (role === 'Owner' || role === 'Manager') return { allowed: true, isOverride: true, reason: '' };
+      const acc = this.getActiveAccount();
+      if (!acc) return { allowed: false, reason: 'Akun aktif tidak terdeteksi.' };
+      if (!shift.cashierUsername || shift.cashierUsername === acc.username) {
+        return { allowed: true, isOverride: false, reason: '' };
+      }
+      return {
+        allowed: false,
+        reason: `Laci kas saat ini sedang dibuka oleh ${shift.cashierName}. Hanya pemilik shift tersebut, Manager, atau Owner yang berwenang menutup shift ini.`
+      };
     },
 
     recordShiftExpense: function(amount, note) {
@@ -1234,27 +1415,205 @@
       return updated;
     },
 
-    verifyPinAndGetRole: function(enteredPin) {
-      if (!enteredPin) return null;
-      const clean = String(enteredPin).trim();
-      const pins = this.getRolePins();
-      if (pins.Owner && clean === String(pins.Owner).trim()) return 'Owner';
-      if (pins.Manager && clean === String(pins.Manager).trim()) return 'Manager';
-      if (pins.Cashier && clean === String(pins.Cashier).trim()) return 'Cashier';
-      if (pins.Barber && clean === String(pins.Barber).trim()) {
-        this.setActiveBarber('barber-bramantyo', 'Bramantyo');
-        return 'Barber';
+    // =========================================================================
+    // 9 INDIVIDUAL PRIVATE ACCOUNTS (USERNAME + SHA-256 HASHED PIN)
+    // =========================================================================
+    hashPinForUsername: function(username, pin) {
+      return hashAccountPin(username, pin);
+    },
+
+    getAccounts: function() {
+      let list = getStorage(KEYS.ACCOUNTS, null);
+      if (!Array.isArray(list) || list.length === 0) {
+        list = buildDefaultAccounts();
+        setStorage(KEYS.ACCOUNTS, list);
+      }
+      return list;
+    },
+
+    saveAccounts: function(accounts, skipCloudPush) {
+      if (!Array.isArray(accounts)) return [];
+      setStorage(KEYS.ACCOUNTS, accounts);
+      if (!skipCloudPush) {
+        this.pushAccountsToCloud(accounts);
+      }
+      return accounts;
+    },
+
+    getActiveAccount: function() {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          const raw = sessionStorage.getItem(KEYS.ACTIVE_ACCOUNT_SESSION);
+          if (raw) return JSON.parse(raw);
+        }
+      } catch (e) {}
+      return null;
+    },
+
+    setActiveAccount: function(acc) {
+      if (!acc) return;
+      const safeAcc = {
+        username: acc.username,
+        displayName: acc.displayName,
+        jobTitle: acc.jobTitle || acc.displayName,
+        role: acc.role,
+        shiftLabel: acc.shiftLabel || '',
+        barberId: acc.barberId || '',
+        chair: acc.chair || ''
+      };
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(KEYS.ACTIVE_ACCOUNT_SESSION, JSON.stringify(safeAcc));
+          sessionStorage.setItem('greenwood_authenticated_role', safeAcc.role);
+        }
+      } catch (e) {}
+      this.setActiveRole(safeAcc.role);
+      if (safeAcc.role === 'Barber' && safeAcc.barberId) {
+        this.setActiveBarber(safeAcc.barberId, safeAcc.displayName);
+      }
+    },
+
+    clearActiveAccount: function() {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem(KEYS.ACTIVE_ACCOUNT_SESSION);
+          sessionStorage.removeItem('greenwood_authenticated_role');
+        }
+      } catch (e) {}
+    },
+
+    getActiveActorLabel: function() {
+      const acc = this.getActiveAccount();
+      if (acc && acc.username) {
+        return `${acc.displayName || acc.role} (@${acc.username})`;
+      }
+      return this.getActiveRole() || 'Owner';
+    },
+
+    authenticateAccount: function(username, enteredPin) {
+      const cleanUser = String(username || '').trim().toLowerCase();
+      const cleanPin = String(enteredPin || '').trim();
+      if (!cleanUser || !cleanPin) {
+        return { ok: false, error: 'Masukkan Username dan PIN / Password Anda.' };
+      }
+      const accounts = this.getAccounts();
+      const acc = accounts.find(a => String(a.username || '').toLowerCase() === cleanUser);
+      if (!acc) {
+        return { ok: false, error: 'Username atau PIN tidak sesuai.' };
+      }
+      if (acc.active === false) {
+        return { ok: false, error: `Akun @${acc.username} sedang dinonaktifkan oleh Owner.` };
+      }
+      const candidateHash = hashAccountPin(acc.username, cleanPin);
+      if (candidateHash !== acc.pinHash) {
+        return { ok: false, error: 'Username atau PIN tidak sesuai.' };
+      }
+      this.setActiveAccount(acc);
+      this.logActivity('Login Terminal', `${acc.displayName} (@${acc.username} • ${acc.role}) berhasil masuk ke terminal.`, 'auth');
+      return { ok: true, account: this.getActiveAccount() };
+    },
+
+    updateAccount: function(username, patch) {
+      if (!this.isSuperAdmin()) {
+        return { ok: false, error: 'Hanya Owner (Super Admin) yang dapat mengubah akun staf.' };
+      }
+      const cleanUser = String(username || '').trim().toLowerCase();
+      const accounts = this.getAccounts();
+      const idx = accounts.findIndex(a => String(a.username || '').toLowerCase() === cleanUser);
+      if (idx === -1) return { ok: false, error: 'Akun tidak ditemukan.' };
+
+      const acc = Object.assign({}, accounts[idx]);
+      const changes = [];
+
+      if (typeof patch.displayName === 'string' && patch.displayName.trim() && patch.displayName.trim() !== acc.displayName) {
+        changes.push(`nama: "${acc.displayName}" -> "${patch.displayName.trim()}"`);
+        acc.displayName = patch.displayName.trim();
+      }
+      if (typeof patch.shiftLabel === 'string' && patch.shiftLabel.trim() !== acc.shiftLabel) {
+        acc.shiftLabel = patch.shiftLabel.trim();
+        changes.push(`shift: "${acc.shiftLabel}"`);
+      }
+      if (typeof patch.active === 'boolean' && patch.active !== acc.active) {
+        if (acc.username === 'owner' && !patch.active) {
+          return { ok: false, error: 'Akun Owner utama tidak boleh dinonaktifkan.' };
+        }
+        acc.active = patch.active;
+        changes.push(patch.active ? 'status: Diaktifkan' : 'status: Dinonaktifkan');
+      }
+      if (typeof patch.newPin === 'string' && patch.newPin.trim().length > 0) {
+        const cleanPin = patch.newPin.trim();
+        if (cleanPin.length < 4 || cleanPin.length > 16) {
+          return { ok: false, error: 'PIN / Password harus 4 sampai 16 karakter.' };
+        }
+        acc.pinHash = hashAccountPin(acc.username, cleanPin);
+        changes.push('PIN/Password diperbarui');
       }
 
-      // Check dedicated Barber pins (0001 - 0005)
-      const bPins = this.getBarberPins();
-      const staffList = this.getStaff();
-      for (let sId in bPins) {
-        if (clean === String(bPins[sId]).trim()) {
-          const staff = staffList.find(s => s.id === sId);
-          this.setActiveBarber(sId, staff ? staff.name : 'Barber');
-          return 'Barber';
+      if (changes.length === 0) return { ok: true, account: acc, unchanged: true };
+
+      acc.updatedAt = new Date().toISOString();
+      acc.updatedBy = this.getActiveActorLabel();
+      accounts[idx] = acc;
+      this.saveAccounts(accounts, false);
+
+      // Sync linked Barber display name & shift into STAFF roster
+      if (acc.role === 'Barber' && acc.barberId) {
+        const staffList = this.getStaff();
+        const st = staffList.find(s => s.id === acc.barberId);
+        if (st) {
+          st.name = acc.displayName;
+          if (acc.shiftLabel) st.shift = acc.shiftLabel;
+          setStorage(KEYS.STAFF, staffList);
         }
+      }
+
+      // Refresh active session display if Owner edited their own display name
+      const curSession = this.getActiveAccount();
+      if (curSession && curSession.username === acc.username) {
+        this.setActiveAccount(acc);
+      }
+
+      this.logActivity('Kelola Akun Staf', `Akun @${acc.username} diperbarui (${changes.join(', ')}).`, 'auth');
+      return { ok: true, account: acc };
+    },
+
+    mergeCloudAccounts: function(cloudAccounts) {
+      if (!Array.isArray(cloudAccounts) || cloudAccounts.length === 0) return this.getAccounts();
+      const local = this.getAccounts();
+      const byUser = new Map();
+      local.forEach(a => byUser.set(String(a.username).toLowerCase(), a));
+      cloudAccounts.forEach(ca => {
+        if (!ca || !ca.username || !ca.pinHash) return;
+        const key = String(ca.username).trim().toLowerCase();
+        const ex = byUser.get(key);
+        const caTime = Date.parse(ca.updatedAt || '') || 0;
+        const exTime = ex ? (Date.parse(ex.updatedAt || '') || 0) : 0;
+        if (!ex || caTime > exTime) {
+          byUser.set(key, Object.assign({}, ex || {}, {
+            username: key,
+            displayName: String(ca.displayName || (ex ? ex.displayName : key)).trim(),
+            jobTitle: String(ca.jobTitle || (ex ? ex.jobTitle : ca.role || '')).trim(),
+            role: String(ca.role || (ex ? ex.role : 'Barber')).trim(),
+            shiftLabel: String(ca.shiftLabel || (ex ? ex.shiftLabel : '')).trim(),
+            barberId: String(ca.barberId || (ex ? ex.barberId : '')).trim(),
+            chair: String(ca.chair || (ex ? ex.chair : '')).trim(),
+            pinHash: String(ca.pinHash).trim(),
+            active: ca.active !== false && String(ca.active).toLowerCase() !== 'false',
+            updatedAt: ca.updatedAt || new Date().toISOString(),
+            updatedBy: ca.updatedBy || 'cloud'
+          }));
+        }
+      });
+      const merged = Array.from(byUser.values());
+      setStorage(KEYS.ACCOUNTS, merged);
+      return merged;
+    },
+
+    // Kept for backward compatibility; strictly blocks generic 0000/1010 shared PINs
+    verifyPinAndGetRole: function(enteredPin, username) {
+      if (username) {
+        const res = this.authenticateAccount(username, enteredPin);
+        return res.ok ? res.account.role : null;
       }
       return null;
     },
@@ -1262,15 +1621,8 @@
     verifyRolePin: function(role, enteredPin) {
       if (!enteredPin || !role) return false;
       const clean = String(enteredPin).trim();
-      const pins = this.getRolePins();
-      if (pins[role] && clean === String(pins[role]).trim()) return true;
-      if (role === 'Barber') {
-        const bPins = this.getBarberPins();
-        for (let sId in bPins) {
-          if (clean === String(bPins[sId]).trim()) return true;
-        }
-      }
-      return false;
+      const accounts = this.getAccounts().filter(a => a.role === role && a.active !== false);
+      return accounts.some(a => hashAccountPin(a.username, clean) === a.pinHash);
     },
 
     hasPermission: function(permKey, roleOverride) {
@@ -1282,19 +1634,23 @@
       if (roleObj.isSuperAdmin) return true;
       return !!(roleObj.permissions && roleObj.permissions[permKey]);
     },
-    logActivity: function(action, details) {
+    logActivity: function(action, details, category) {
       let logs = getStorage(KEYS.LOGS, []);
-      const cfg = this.getConfig();
+      const acc = this.getActiveAccount();
+      const actorLabel = this.getActiveActorLabel();
       logs.unshift({
         timestamp: Date.now(),
         dateFormatted: UtilitiesFormatDate(new Date()) + " " + UtilitiesFormatTime(new Date()),
-        actor: cfg.activeRole || "Owner",
+        actor: actorLabel,
+        actorUsername: acc ? acc.username : (this.getActiveRole() || 'owner').toLowerCase(),
+        actorRole: acc ? acc.role : (this.getActiveRole() || 'Owner'),
         action: action,
         details: details,
+        category: category || 'system',
         branch_id: DEFAULT_BRANCH_ID
       });
-      // Simpan maksimal 100 log terakhir
-      if (logs.length > 100) logs = logs.slice(0, 100);
+      // Simpan maksimal 200 log terakhir
+      if (logs.length > 200) logs = logs.slice(0, 200);
       setStorage(KEYS.LOGS, logs);
     },
 
@@ -1357,17 +1713,19 @@
         else if (n.layer === 'rapport') {
           validNotes.push(n);
         }
-        // Layer 3 (Personal) -> Hanya boleh dilihat oleh barber pembuat catatan (atau audit manager)
+        // Layer 3 (Personal) -> Hanya boleh dilihat oleh barber pembuat catatan (atau audit Owner & Manager)
         else if (n.layer === 'personal') {
           if (role === 'Barber') {
-            if (n.authorBarberId === barberId) {
+            const activeAcc = this.getActiveAccount();
+            const isOwnNote = (activeAcc && n.authorAccount && n.authorAccount === activeAcc.username) || (n.authorBarberId && n.authorBarberId === barberId);
+            if (isOwnNote) {
               validNotes.push(n);
               if (n.followUp && !n.isDone) {
                 pendingFollowUp = n;
               }
             }
           } else if (role === 'Owner' || role === 'Manager') {
-            validNotes.push(Object.assign({}, n, { isAuditView: true }));
+            validNotes.push(Object.assign({}, n, { isAuditView: true, risk: n.risk || this.scanNoteRisk(n.text) }));
           }
           // Kasir (Front of House) TIDAK PERNAH melihat catatan personal layer 3
         }
@@ -1703,41 +2061,120 @@
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
       if (!cust) return false;
+      const role = this.getActiveRole();
+      const acc = this.getActiveAccount();
+      const cleanText = String(handoverText || '');
+      if (role === 'Barber' && cleanText.trim() === '' && cust.handoverNote && cust.handoverNote.text) {
+        return false; // Append-only: hanya Owner & Manager yang boleh menghapus handover
+      }
+      const risk = this.scanNoteRisk(cleanText);
+      const authorName = acc ? `${acc.displayName} (@${acc.username})` : (this.getActiveBarberName() || role);
 
       cust.handoverNote = {
-        text: handoverText || '',
-        authorBarberId: this.getActiveBarberId() || 'barber-bramantyo',
-        authorBarberName: this.getActiveBarberName() || 'Barber',
+        text: cleanText,
+        authorAccount: acc ? acc.username : '',
+        authorBarberId: (acc && acc.barberId) || this.getActiveBarberId() || '',
+        authorBarberName: authorName,
+        risk: risk,
         updatedAt: new Date().toISOString()
       };
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
       this.logActivity(
-        "Catatan Handover Disimpan",
-        `Pesan handover untuk tamu ID: ${customerId} diperbarui oleh ${cust.handoverNote.authorBarberName}`
+        risk.isRisky ? "Peringatan Catatan Berisiko" : "Catatan Handover Disimpan",
+        `Pesan handover tamu ${cust.name} (${customerId}) diperbarui oleh ${authorName}${risk.isRisky ? ` [RISIKO: ${risk.matchedKeywords.join(', ')}]` : ''}`,
+        risk.isRisky ? "risk" : "system"
       );
+      if (risk.isRisky) {
+        this.pushModerationEventToCloud({
+          eventType: 'RISKY_NOTE_FLAGGED',
+          customerId: customerId,
+          customerName: cust.name,
+          originalAuthor: authorName,
+          severity: risk.severity,
+          matchedKeywords: `${risk.categories.join(' / ')}: ${risk.matchedKeywords.join(', ')}`,
+          beforeText: '',
+          afterText: cleanText,
+          reason: 'Terdeteksi otomatis pada catatan handover'
+        });
+      }
+      this.pushGuestCardToCloud(cust);
+      return true;
+    },
+
+    deleteHandoverNote: function(customerId, reason) {
+      const role = this.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') return false;
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const cust = list.find(c => c.id === customerId);
+      if (!cust || !cust.handoverNote || !cust.handoverNote.text) return false;
+      const oldText = cust.handoverNote.text;
+      const oldAuthor = cust.handoverNote.authorBarberName || '-';
+      cust.handoverNote = { text: '', authorBarberName: '', updatedAt: new Date().toISOString() };
+      cust.updatedAt = new Date().toISOString();
+      setStorage(KEYS.CUSTOMERS, list);
+      this.logActivity(
+        "Moderasi Hapus Handover",
+        `Handover tamu ${cust.name} oleh ${oldAuthor} dihapus: "${oldText}". Alasan: ${reason || 'Moderasi kebijakan toko'}`,
+        "moderation"
+      );
+      this.pushModerationEventToCloud({
+        eventType: 'HANDOVER_NOTE_DELETED',
+        customerId: customerId,
+        customerName: cust.name,
+        originalAuthor: oldAuthor,
+        severity: 'high',
+        matchedKeywords: '',
+        beforeText: oldText,
+        afterText: '',
+        reason: reason || 'Moderasi kebijakan toko'
+      });
+      this.pushGuestCardToCloud(cust);
       return true;
     },
 
     /**
-     * KPI No-Show dan Pembatalan Terlambat (Lost Chair-Minutes)
+     * KPI No-Show dan Pembatalan Terlambat (100% real data, 0 saat kosong)
      */
     getNoShowAndLostMinutesStats: function() {
+      const bookings = (window.GreenwoodBookingStore && window.GreenwoodBookingStore.getBookings)
+        ? (window.GreenwoodBookingStore.getBookings() || [])
+        : [];
+      const noShows = bookings.filter(b => String(b.status || '').toLowerCase() === 'no-show');
+      const cancelled = bookings.filter(b => String(b.status || '').toLowerCase() === 'cancelled');
+      const lostMins = noShows.reduce((s, b) => s + (Number(b.totalDuration) || 45), 0);
       return {
-        weeklyNoShows: 2,
-        weeklyLateCancels: 1,
-        lostMinutesWeekly: 90, // 2 x 45 mnt
-        trend: "Menurun 30% dari minggu lalu"
+        weeklyNoShows: noShows.length,
+        weeklyLateCancels: cancelled.length,
+        lostMinutesWeekly: lostMins,
+        trend: noShows.length === 0 ? "Belum ada no-show tercatat" : `${noShows.length} sesi no-show`
       };
     },
 
     /**
-     * KPI Tamu Baru Berdasarkan Sumber (New Guests by Source)
+     * KPI Tamu Baru Berdasarkan Sumber (100% real data dari CRM)
      */
     getNewGuestsBySourceStats: function() {
+      const customers = getStorage(KEYS.CUSTOMERS, []);
+      if (customers.length === 0) {
+        return [
+          { source: "Instagram / TikTok / Medsos", pct: 0, count: 0 },
+          { source: "Rekomendasi Teman / Komunitas KBP", pct: 0, count: 0 },
+          { source: "Website greenwood.id", pct: 0, count: 0 }
+        ];
+      }
+      const counts = { ig: 0, kbp: 0, web: 0 };
+      customers.forEach(c => {
+        const s = String(c.acquisitionSource || c.source || '').toLowerCase();
+        if (s.includes('insta') || s.includes('tiktok')) counts.ig++;
+        else if (s.includes('kbp') || s.includes('teman')) counts.kbp++;
+        else counts.web++;
+      });
+      const t = customers.length;
       return [
-        { source: "Instagram / TikTok / Medsos", pct: 45, count: 18 },
-        { source: "Rekomendasi Teman / Komunitas KBP", pct: 35, count: 14 },
-        { source: "Website greenwood.id", pct: 20, count: 8 }
+        { source: "Instagram / TikTok / Medsos", pct: Math.round(counts.ig / t * 100), count: counts.ig },
+        { source: "Rekomendasi Teman / Komunitas KBP", pct: Math.round(counts.kbp / t * 100), count: counts.kbp },
+        { source: "Website greenwood.id", pct: Math.round(counts.web / t * 100), count: counts.web }
       ];
     },
 
@@ -1767,8 +2204,80 @@
       return false;
     },
 
+    // =========================================================================
+    // ANTI-RISK SCANNER & OWNER/MANAGER MODERATION FOR GUEST CARD NOTES
+    // =========================================================================
+    scanNoteRisk: function(text) {
+      const raw = String(text || '');
+      const lower = raw.toLowerCase();
+      if (!lower.trim()) {
+        return { isRisky: false, severity: 'none', categories: [], matchedKeywords: [] };
+      }
+
+      const rules = [
+        {
+          category: 'Anti-Poaching / Transaksi Luar',
+          severity: 'high',
+          keywords: [
+            'no wa pribadi', 'nomor pribadi', 'wa pribadi', 'chat pribadi', 'hubungi saya',
+            'potong di luar', 'cukur di luar', 'pindah tempat', 'pindah barber', 'buka sendiri',
+            'transfer pribadi', 'rekening pribadi', 'bca saya', 'mandiri saya', 'bri saya',
+            'dana saya', 'gopay saya', 'ovo saya', 'home service pribadi', 'bayar langsung',
+            'jangan lewat kasir', 'tanpa nota', 'diskon pribadi'
+          ]
+        },
+        {
+          category: 'Etika / Kata Kasar / Konflik',
+          severity: 'high',
+          keywords: [
+            'bodoh', 'tolol', 'goblok', 'anjing', 'bangsat', 'bego', 'brengsek',
+            'pelit', 'nyebelin', 'sombong', 'penipu', 'bohong', 'selingkuh', 'bajingan'
+          ]
+        },
+        {
+          category: 'Sensitif UU PDP (SARA / Politik / Medis)',
+          severity: 'medium',
+          keywords: [
+            'politik', 'partai', 'pemilu', 'pilpres', 'agama', 'rasis', 'sara',
+            'hutang', 'utang', 'pinjol', 'cerai', 'penyakit', 'kanker', 'hiv',
+            'depresi', 'narkoba', 'judi', 'slot online'
+          ]
+        }
+      ];
+
+      const categories = [];
+      const matchedKeywords = [];
+      let severity = 'none';
+
+      rules.forEach(r => {
+        const hits = r.keywords.filter(kw => lower.includes(kw));
+        if (hits.length > 0) {
+          categories.push(r.category);
+          hits.forEach(h => { if (!matchedKeywords.includes(h)) matchedKeywords.push(h); });
+          if (r.severity === 'high' || severity === 'none') severity = r.severity;
+        }
+      });
+
+      // Detect bare phone numbers (e.g. 081234567890 or +62812...) typed inside barber notes
+      const phoneMatch = raw.match(/(?:\+62|62|0)8[1-9][0-9\-\s]{7,12}/);
+      if (phoneMatch) {
+        if (!categories.includes('Anti-Poaching / Nomor Kontak Pribadi')) {
+          categories.push('Anti-Poaching / Nomor Kontak Pribadi');
+        }
+        matchedKeywords.push(phoneMatch[0].trim());
+        severity = 'high';
+      }
+
+      return {
+        isRisky: matchedKeywords.length > 0,
+        severity: severity,
+        categories: categories,
+        matchedKeywords: matchedKeywords
+      };
+    },
+
     /**
-     * Tambah Catatan Obrolan 3-Layer (Shared, Rapport, Personal)
+     * Tambah Catatan Obrolan 3-Layer (Append-Only untuk Barber; risiko otomatis terdeteksi & dilaporkan)
      */
     addConversationNote: function(customerId, noteData) {
       const list = getStorage(KEYS.CUSTOMERS, []);
@@ -1778,32 +2287,213 @@
       const cust = list[idx];
       cust.conversationNotes = cust.conversationNotes || [];
 
-      // Validasi UU PDP: Jangan catat politik, agama, drama keluarga, info medis sensitif
-      const text = noteData.text || '';
-      const sensitiveKeywords = ['politik', 'partai', 'pemilu', 'agama', 'hutang', 'cerai', 'penyakit'];
-      const hasSensitive = sensitiveKeywords.some(kw => text.toLowerCase().includes(kw));
+      const text = String(noteData.text || '').trim();
+      if (!text) return null;
+      const risk = this.scanNoteRisk(text);
+      const activeAcc = this.getActiveAccount();
+      const activeRole = this.getActiveRole() || 'Owner';
+      const authorName = activeAcc
+        ? activeAcc.displayName
+        : (activeRole === 'Barber' ? (this.getActiveBarberName() || 'Barber') : activeRole);
+      const authorAccount = activeAcc ? activeAcc.username : activeRole.toLowerCase();
+      const authorBarberId = (activeAcc && activeAcc.barberId) || (activeRole === 'Barber' ? this.getActiveBarberId() : '');
 
       const newNote = {
-        id: 'CN-' + Date.now(),
-        authorBarberId: this.getActiveBarberId() || 'barber-bramantyo',
-        authorBarberName: this.getActiveBarberName() || 'Barber',
+        id: 'CN-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        authorAccount: authorAccount,
+        authorRole: activeRole,
+        authorBarberId: authorBarberId,
+        authorBarberName: authorName,
         layer: noteData.layer || 'shared',
         text: text,
+        originalText: text,
         followUp: Boolean(noteData.followUp),
         followUpText: noteData.followUpText || '',
         isDone: false,
+        risk: risk,
+        moderatedBy: null,
+        moderatedAt: null,
+        moderationReason: '',
         createdAt: new Date().toISOString(),
         expiresAt: (noteData.layer === 'personal') ? new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() : null
       };
 
       cust.conversationNotes.push(newNote);
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
 
       this.logActivity(
-        "Catatan Obrolan Ditambahkan",
-        `Catatan layer '${newNote.layer}' tamu ID: ${customerId} ditambahkan oleh ${newNote.authorBarberName}${hasSensitive ? ' (Catatan: terdeteksi kata sensitif, pastikan patuhi UU PDP)' : ''}`
+        risk.isRisky ? "Peringatan Catatan Berisiko" : "Catatan Obrolan Ditambahkan",
+        `Tamu ${cust.name} (${customerId}) • Layer '${newNote.layer}' oleh ${authorName} (@${authorAccount})${risk.isRisky ? ` — [TERDETEKSI ${risk.categories.join(', ')}: ${risk.matchedKeywords.join(', ')}] "${text}"` : ''}`,
+        risk.isRisky ? "risk" : "system"
       );
+
+      if (risk.isRisky) {
+        this.pushModerationEventToCloud({
+          eventType: 'RISKY_NOTE_FLAGGED',
+          customerId: customerId,
+          customerName: cust.name,
+          originalAuthor: `${authorName} (@${authorAccount})`,
+          severity: risk.severity,
+          matchedKeywords: `${risk.categories.join(' / ')}: ${risk.matchedKeywords.join(', ')}`,
+          beforeText: '',
+          afterText: text,
+          reason: 'Deteksi otomatis kata/topik berisiko'
+        });
+      }
+
+      this.pushGuestCardToCloud(cust);
       return newNote;
+    },
+
+    /**
+     * Edit Catatan Obrolan Barber — KHUSUS OWNER & MANAGER (tercatat sebelum & sesudah di Audit Trail)
+     */
+    editConversationNote: function(customerId, noteId, newText, reason) {
+      const role = this.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        return { ok: false, error: 'Akses Ditolak: Hanya Owner dan Store Manager yang berwenang mengedit catatan tamu.' };
+      }
+      const cleanNew = String(newText || '').trim();
+      if (!cleanNew) return { ok: false, error: 'Isi catatan tidak boleh kosong. Gunakan tombol Hapus untuk menghapus.' };
+
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const cust = list.find(c => c.id === customerId);
+      if (!cust || !Array.isArray(cust.conversationNotes)) return { ok: false, error: 'Catatan tidak ditemukan.' };
+      const note = cust.conversationNotes.find(n => n.id === noteId);
+      if (!note) return { ok: false, error: 'Catatan tidak ditemukan.' };
+
+      const beforeText = note.text;
+      if (!note.originalText) note.originalText = beforeText;
+      note.text = cleanNew;
+      if (note.followUp) note.followUpText = cleanNew;
+      note.risk = this.scanNoteRisk(cleanNew);
+      note.moderatedBy = this.getActiveActorLabel();
+      note.moderatedAt = new Date().toISOString();
+      note.moderationReason = String(reason || 'Koreksi redaksi / kebijakan bisnis').trim();
+      cust.updatedAt = new Date().toISOString();
+      setStorage(KEYS.CUSTOMERS, list);
+
+      const origAuthor = `${note.authorBarberName || 'Barber'}${note.authorAccount ? ` (@${note.authorAccount})` : ''}`;
+      this.logActivity(
+        "Moderasi Edit Catatan",
+        `Tamu ${cust.name} • Penulis asli: ${origAuthor} • "${beforeText}" -> "${cleanNew}" • Alasan: ${note.moderationReason}`,
+        "moderation"
+      );
+      this.pushModerationEventToCloud({
+        eventType: 'NOTE_EDITED',
+        customerId: customerId,
+        customerName: cust.name,
+        originalAuthor: origAuthor,
+        severity: note.risk.isRisky ? note.risk.severity : 'moderated',
+        matchedKeywords: note.risk.matchedKeywords.join(', '),
+        beforeText: beforeText,
+        afterText: cleanNew,
+        reason: note.moderationReason
+      });
+      this.pushGuestCardToCloud(cust);
+      return { ok: true, note: note };
+    },
+
+    /**
+     * Hapus Catatan Obrolan Barber — KHUSUS OWNER & MANAGER (simpan tombstone agar tidak muncul ulang dari cloud)
+     */
+    deleteConversationNote: function(customerId, noteId, reason) {
+      const role = this.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        return { ok: false, error: 'Akses Ditolak: Hanya Owner dan Store Manager yang berwenang menghapus catatan tamu.' };
+      }
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const cust = list.find(c => c.id === customerId);
+      if (!cust || !Array.isArray(cust.conversationNotes)) return { ok: false, error: 'Catatan tidak ditemukan.' };
+      const idx = cust.conversationNotes.findIndex(n => n.id === noteId);
+      if (idx === -1) return { ok: false, error: 'Catatan tidak ditemukan.' };
+
+      const removed = cust.conversationNotes.splice(idx, 1)[0];
+      cust.deletedNoteIds = Array.isArray(cust.deletedNoteIds) ? cust.deletedNoteIds : [];
+      if (!cust.deletedNoteIds.includes(noteId)) cust.deletedNoteIds.push(noteId);
+      cust.updatedAt = new Date().toISOString();
+      setStorage(KEYS.CUSTOMERS, list);
+
+      const cleanReason = String(reason || 'Konten melanggar etika / berisiko bagi bisnis').trim();
+      const origAuthor = `${removed.authorBarberName || 'Barber'}${removed.authorAccount ? ` (@${removed.authorAccount})` : ''}`;
+      this.logActivity(
+        "Moderasi Hapus Catatan",
+        `Tamu ${cust.name} • Penulis asli: ${origAuthor} • Dihapus: "${removed.text}" • Alasan: ${cleanReason}`,
+        "moderation"
+      );
+      this.pushModerationEventToCloud({
+        eventType: 'NOTE_DELETED',
+        customerId: customerId,
+        customerName: cust.name,
+        originalAuthor: origAuthor,
+        severity: 'high',
+        matchedKeywords: (removed.risk && removed.risk.matchedKeywords) ? removed.risk.matchedKeywords.join(', ') : '',
+        beforeText: removed.text,
+        afterText: '[DIHAPUS]',
+        reason: cleanReason
+      });
+      this.pushGuestCardToCloud(cust);
+      return { ok: true, removed: removed };
+    },
+
+    /**
+     * Daftar seluruh catatan berisiko aktif lintas semua pelanggan (untuk dashboard monitoring Owner & Manager)
+     */
+    getFlaggedNotesSummary: function() {
+      const role = this.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') return [];
+      const customers = getStorage(KEYS.CUSTOMERS, []);
+      const flagged = [];
+      customers.forEach(c => {
+        const notes = c.conversationNotes || [];
+        notes.forEach(n => {
+          const r = n.risk || this.scanNoteRisk(n.text);
+          if (r && r.isRisky) {
+            flagged.push({
+              type: 'conversation',
+              noteId: n.id,
+              customerId: c.id,
+              customerName: c.name || 'Tamu',
+              author: `${n.authorBarberName || 'Barber'}${n.authorAccount ? ` (@${n.authorAccount})` : ''}`,
+              text: n.text,
+              createdAt: n.createdAt,
+              risk: r
+            });
+          }
+        });
+        if (c.internalNotes) {
+          const ir = this.scanNoteRisk(c.internalNotes);
+          if (ir.isRisky) {
+            flagged.push({
+              type: 'internal',
+              noteId: 'internal',
+              customerId: c.id,
+              customerName: c.name || 'Tamu',
+              author: c.lastBarber || '-',
+              text: c.internalNotes,
+              createdAt: c.updatedAt || c.lastVisit || '',
+              risk: ir
+            });
+          }
+        }
+        if (c.handoverNote && c.handoverNote.text) {
+          const hr = this.scanNoteRisk(c.handoverNote.text);
+          if (hr.isRisky) {
+            flagged.push({
+              type: 'handover',
+              noteId: 'handover',
+              customerId: c.id,
+              customerName: c.name || 'Tamu',
+              author: c.handoverNote.authorBarberName || '-',
+              text: c.handoverNote.text,
+              createdAt: c.handoverNote.updatedAt || '',
+              risk: hr
+            });
+          }
+        }
+      });
+      return flagged.sort((a, b) => (b.risk.severity === 'high' ? 1 : 0) - (a.risk.severity === 'high' ? 1 : 0));
     },
 
     /**
@@ -1817,24 +2507,219 @@
       const note = cust.conversationNotes.find(n => n.id === noteId);
       if (note) {
         note.isDone = true;
+        cust.updatedAt = new Date().toISOString();
         setStorage(KEYS.CUSTOMERS, list);
-        this.logActivity("Follow-Up Obrolan Selesai", `Pengingat '${note.followUpText || note.text}' tamu ID: ${customerId} ditandai selesai.`);
+        this.logActivity("Follow-Up Obrolan Selesai", `Pengingat '${note.followUpText || note.text}' tamu ${cust.name} ditandai selesai.`, "system");
+        this.pushGuestCardToCloud(cust);
         return true;
       }
       return false;
     },
 
     /**
-     * Simpan Topik Rapport (Minat Umum)
+     * Simpan Topik Rapport (Barber hanya boleh menambah; hapus hanya Owner & Manager)
      */
-    saveRapportTopics: function(customerId, topicsArray) {
+    saveRapportTopics: function(customerId, topicsArray, reason) {
+      const role = this.getActiveRole();
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
       if (!cust) return false;
 
-      cust.rapportTopics = Array.isArray(topicsArray) ? topicsArray : [];
+      const prev = Array.isArray(cust.rapportTopics) ? cust.rapportTopics : [];
+      const next = Array.isArray(topicsArray) ? topicsArray : [];
+      const removedTopics = prev.filter(t => !next.includes(t));
+      const addedTopics = next.filter(t => !prev.includes(t));
+
+      if (removedTopics.length > 0 && role !== 'Owner' && role !== 'Manager') {
+        return false; // Append-only policy: Barber tidak bisa menghapus topik rapport
+      }
+
+      cust.rapportTopics = next;
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
+
+      if (removedTopics.length > 0) {
+        this.logActivity("Moderasi Hapus Topik Minat", `Topik [${removedTopics.join(', ')}] pada tamu ${cust.name} dihapus. Alasan: ${reason || 'Moderasi'}`, "moderation");
+        this.pushModerationEventToCloud({
+          eventType: 'RAPPORT_TOPIC_DELETED',
+          customerId: customerId,
+          customerName: cust.name,
+          originalAuthor: '-',
+          severity: 'medium',
+          matchedKeywords: '',
+          beforeText: removedTopics.join(', '),
+          afterText: '[DIHAPUS]',
+          reason: reason || 'Moderasi topik minat'
+        });
+      }
+      if (addedTopics.length > 0) {
+        const risk = this.scanNoteRisk(addedTopics.join(' '));
+        if (risk.isRisky) {
+          this.logActivity("Peringatan Catatan Berisiko", `Topik minat berisiko [${addedTopics.join(', ')}] pada tamu ${cust.name} ditambahkan oleh ${this.getActiveActorLabel()}.`, "risk");
+        }
+      }
+      this.pushGuestCardToCloud(cust);
       return true;
+    },
+
+    // =========================================================================
+    // HYBRID CLOUD SYNC (GOOGLE SHEETS: Staff_Accounts, Guest_Cards, Moderation_Audit)
+    // =========================================================================
+    pushAccountsToCloud: function(accounts) {
+      if (typeof fetch === 'undefined') return;
+      const list = (accounts || this.getAccounts()).map(a => ({
+        username: a.username,
+        displayName: a.displayName,
+        jobTitle: a.jobTitle || '',
+        role: a.role,
+        shiftLabel: a.shiftLabel || '',
+        barberId: a.barberId || '',
+        chair: a.chair || '',
+        pinHash: a.pinHash, // SHA-256 salted hash only — NEVER plaintext PIN!
+        active: a.active !== false,
+        updatedAt: a.updatedAt || new Date().toISOString(),
+        updatedBy: a.updatedBy || this.getActiveActorLabel()
+      }));
+      try {
+        fetch(getDbCloudWebhookUrl(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync_accounts', key: 'gw_ledger_sec_2050', accounts: list })
+        }).catch(() => {});
+      } catch (e) {}
+    },
+
+    pushGuestCardToCloud: function(customer) {
+      if (typeof fetch === 'undefined' || !customer || !customer.id) return;
+      // Strip oversized base64 photos (> 15KB) before writing JSON into Google Sheets cell (50k char limit)
+      const clone = JSON.parse(JSON.stringify(customer));
+      if (Array.isArray(clone.visitHistory)) {
+        clone.visitHistory.forEach(v => {
+          if (v.cutRecord && v.cutRecord.photos) {
+            Object.keys(v.cutRecord.photos).forEach(angle => {
+              const p = v.cutRecord.photos[angle];
+              if (typeof p === 'string' && p.startsWith('data:') && p.length > 12000) {
+                v.cutRecord.photos[angle] = '[LOCAL_PHOTO]';
+              }
+            });
+          }
+        });
+      }
+      const riskyCount = (clone.conversationNotes || []).filter(n => (n.risk && n.risk.isRisky) || this.scanNoteRisk(n.text).isRisky).length
+        + (clone.internalNotes && this.scanNoteRisk(clone.internalNotes).isRisky ? 1 : 0)
+        + (clone.handoverNote && clone.handoverNote.text && this.scanNoteRisk(clone.handoverNote.text).isRisky ? 1 : 0);
+
+      try {
+        fetch(getDbCloudWebhookUrl(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'save_guest_card',
+            key: 'gw_ledger_sec_2050',
+            customerId: clone.id,
+            name: clone.name || 'Tamu',
+            phone: clone.phone || '',
+            updatedAt: clone.updatedAt || new Date().toISOString(),
+            hasRiskyNote: riskyCount > 0,
+            riskyCount: riskyCount,
+            customer: clone
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    },
+
+    pushModerationEventToCloud: function(evt) {
+      if (typeof fetch === 'undefined' || !evt) return;
+      try {
+        fetch(getDbCloudWebhookUrl(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'log_moderation_event',
+            key: 'gw_ledger_sec_2050',
+            event: Object.assign({
+              actorLabel: this.getActiveActorLabel(),
+              timestampIso: new Date().toISOString()
+            }, evt)
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    },
+
+    mergeCloudGuestCards: function(cloudCards) {
+      if (!Array.isArray(cloudCards) || cloudCards.length === 0) return getStorage(KEYS.CUSTOMERS, []);
+      const local = getStorage(KEYS.CUSTOMERS, []);
+      const byId = new Map();
+      local.forEach(c => { if (c && c.id) byId.set(c.id, c); });
+
+      cloudCards.forEach(cc => {
+        if (!cc || !cc.id) return;
+        const ex = byId.get(cc.id);
+        if (!ex) {
+          byId.set(cc.id, cc);
+          return;
+        }
+        // Union tombstone deletions so deleted risky notes NEVER resurrect across devices!
+        const deletedSet = new Set([...(ex.deletedNoteIds || []), ...(cc.deletedNoteIds || [])]);
+        const exTime = Date.parse(ex.updatedAt || '') || 0;
+        const ccTime = Date.parse(cc.updatedAt || '') || 0;
+        const base = ccTime > exTime ? Object.assign({}, ex, cc) : Object.assign({}, cc, ex);
+
+        // Merge conversationNotes by id, preferring moderated/newer versions & excluding tombstones
+        const noteMap = new Map();
+        (ex.conversationNotes || []).forEach(n => { if (n && n.id && !deletedSet.has(n.id)) noteMap.set(n.id, n); });
+        (cc.conversationNotes || []).forEach(n => {
+          if (!n || !n.id || deletedSet.has(n.id)) return;
+          const prev = noteMap.get(n.id);
+          if (!prev) {
+            noteMap.set(n.id, n);
+          } else {
+            const pMod = Date.parse(prev.moderatedAt || prev.createdAt || '') || 0;
+            const cMod = Date.parse(n.moderatedAt || n.createdAt || '') || 0;
+            if (cMod > pMod || (n.isDone && !prev.isDone)) {
+              noteMap.set(n.id, n);
+            }
+          }
+        });
+
+        base.conversationNotes = Array.from(noteMap.values());
+        base.deletedNoteIds = Array.from(deletedSet);
+        byId.set(cc.id, base);
+      });
+
+      const merged = Array.from(byId.values());
+      setStorage(KEYS.CUSTOMERS, merged);
+      return merged;
+    },
+
+    syncAccountsAndCardsFromCloud: function() {
+      if (typeof fetch === 'undefined') return Promise.resolve({ accounts: false, cards: false });
+      const base = getDbCloudWebhookUrl();
+      const sep = base.includes('?') ? '&' : '?';
+      const pAcc = fetch(`${base}${sep}action=get_accounts&key=gw_ledger_sec_2050&t=${Date.now()}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.accounts) && res.accounts.length > 0) {
+            this.mergeCloudAccounts(res.accounts);
+            return true;
+          }
+          return false;
+        }).catch(() => false);
+
+      const pCards = fetch(`${base}${sep}action=get_guest_cards&key=gw_ledger_sec_2050&t=${Date.now()}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.cards) && res.cards.length > 0) {
+            this.mergeCloudGuestCards(res.cards);
+            return true;
+          }
+          return false;
+        }).catch(() => false);
+
+      return Promise.all([pAcc, pCards]).then(([accounts, cards]) => ({ accounts, cards }));
     },
 
     /**

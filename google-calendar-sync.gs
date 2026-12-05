@@ -98,6 +98,21 @@ function doPost(e) {
     if (data.action === "clear_all_bookings") {
       return handleClearAllBookings(data);
     }
+
+    // FITUR B.9: Hybrid Cloud Sync - 9 Akun Staf (SHA-256 pinHash saja, tanpa PIN teks polos)
+    if (data.action === "sync_accounts") {
+      return handleSyncAccounts(data);
+    }
+
+    // FITUR B.10: Hybrid Cloud Sync - Kartu Tamu & Catatan 3-Layer (dengan Tombstone)
+    if (data.action === "save_guest_card") {
+      return handleSaveGuestCard(data);
+    }
+
+    // FITUR B.11: Hybrid Cloud Sync - Log Moderasi & Alert Telegram Catatan Berisiko
+    if (data.action === "log_moderation_event") {
+      return handleLogModerationEvent(data);
+    }
     
     // Ambil Kalender Utama akun Google ini
     var calendar = CalendarApp.getDefaultCalendar();
@@ -619,6 +634,16 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  // FITUR B.9 (GET): Ambil Daftar Akun Staf (Hash SHA-256 saja, wajib API Key)
+  if (action === "get_accounts") {
+    return handleGetAccounts(clientKey);
+  }
+
+  // FITUR B.10 (GET): Ambil Daftar Kartu Tamu Tersinkron (wajib API Key)
+  if (action === "get_guest_cards") {
+    return handleGetGuestCards(clientKey);
+  }
+
   return ContentService.createTextOutput("Greenwood Barbers Google Calendar Sync & Shadow Monitoring Webhook is Active.")
     .setMimeType(ContentService.MimeType.TEXT);
 }
@@ -836,6 +861,360 @@ function handleClearAllBookings(data) {
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// =========================================================================
+// FITUR B.9 - B.11: HYBRID CLOUD MASTER VAULT (ACCOUNTS, GUEST CARDS, AUDIT)
+// =========================================================================
+function getOrCreateNamedTab(tabName, headers) {
+  var mainSheet = getOrCreateShadowSheet();
+  if (!mainSheet) return null;
+  var ss = mainSheet.getParent();
+  var tab = ss.getSheetByName(tabName);
+  if (!tab) {
+    tab = ss.insertSheet(tabName);
+    tab.getRange(1, 1, 1, headers.length).setValues([headers]);
+    tab.getRange(1, 1, 1, headers.length)
+      .setBackground("#13281F")
+      .setFontColor("#E5B95F")
+      .setFontWeight("bold");
+    tab.setFrozenRows(1);
+  } else if (tab.getLastRow() === 0) {
+    tab.getRange(1, 1, 1, headers.length).setValues([headers]);
+    tab.getRange(1, 1, 1, headers.length)
+      .setBackground("#13281F")
+      .setFontColor("#E5B95F")
+      .setFontWeight("bold");
+    tab.setFrozenRows(1);
+  }
+  return tab;
+}
+
+function escapeTelegramHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function handleSyncAccounts(data) {
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    var headers = [
+      "Username", "Display Name", "Job Title", "Role", "Shift Label",
+      "Barber ID", "Chair", "PIN Hash (SHA-256)", "Active", "Updated At", "Updated By"
+    ];
+    var tab = getOrCreateNamedTab("Staff_Accounts", headers);
+    if (!tab) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Spreadsheet vault unavailable" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var existingMap = {};
+    var lastRow = tab.getLastRow();
+    if (lastRow > 1) {
+      var existingVals = tab.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (var i = 0; i < existingVals.length; i++) {
+        var uKey = String(existingVals[i][0] || "").replace(/^'/, "").trim().toLowerCase();
+        if (uKey) {
+          existingMap[uKey] = { rowIdx: i + 2, updatedAt: String(existingVals[i][9] || "") };
+        }
+      }
+    }
+
+    var upserted = 0;
+    for (var j = 0; j < accounts.length; j++) {
+      var a = accounts[j];
+      if (!a || !a.username || !a.pinHash) continue;
+      var cleanUser = String(a.username).trim().toLowerCase();
+      var cleanHash = String(a.pinHash).trim();
+      // Pastikan hanya hash SHA-256 hex (64 karakter) yang diterima — tolak PIN teks polos
+      if (!/^[a-f0-9]{64}$/i.test(cleanHash)) continue;
+
+      var rowVals = [
+        sanitizeSpreadsheetCell(cleanUser),
+        sanitizeSpreadsheetCell(a.displayName || cleanUser),
+        sanitizeSpreadsheetCell(a.jobTitle || ""),
+        sanitizeSpreadsheetCell(a.role || "Barber"),
+        sanitizeSpreadsheetCell(a.shiftLabel || ""),
+        sanitizeSpreadsheetCell(a.barberId || ""),
+        sanitizeSpreadsheetCell(a.chair || ""),
+        cleanHash,
+        a.active !== false,
+        String(a.updatedAt || new Date().toISOString()),
+        sanitizeSpreadsheetCell(a.updatedBy || "Owner")
+      ];
+
+      var ex = existingMap[cleanUser];
+      if (ex) {
+        var exTime = ex.updatedAt ? new Date(ex.updatedAt).getTime() : 0;
+        var inTime = a.updatedAt ? new Date(a.updatedAt).getTime() : Date.now();
+        if (isNaN(exTime) || isNaN(inTime) || inTime >= exTime) {
+          tab.getRange(ex.rowIdx, 1, 1, headers.length).setValues([rowVals]);
+          upserted++;
+        }
+      } else {
+        tab.appendRow(rowVals);
+        upserted++;
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      upserted: upserted
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetAccounts(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized", accounts: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var mainSheet = getOrCreateShadowSheet();
+    if (!mainSheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", accounts: [], count: 0 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var tab = mainSheet.getParent().getSheetByName("Staff_Accounts");
+    if (!tab || tab.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", accounts: [], count: 0 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 11).getValues();
+    var accounts = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var uname = String(r[0] || "").replace(/^'/, "").trim().toLowerCase();
+      var phash = String(r[7] || "").trim();
+      if (!uname || !phash) continue;
+      var activeVal = (r[8] === false || String(r[8]).toUpperCase() === "FALSE") ? false : true;
+      var updStr = (r[9] instanceof Date) ? r[9].toISOString() : String(r[9] || "");
+      accounts.push({
+        username: uname,
+        displayName: String(r[1] || uname).replace(/^'/, ""),
+        jobTitle: String(r[2] || "").replace(/^'/, ""),
+        role: String(r[3] || "Barber").replace(/^'/, ""),
+        shiftLabel: String(r[4] || "").replace(/^'/, ""),
+        barberId: String(r[5] || "").replace(/^'/, ""),
+        chair: String(r[6] || "").replace(/^'/, ""),
+        pinHash: phash,
+        active: activeVal,
+        updatedAt: updStr,
+        updatedBy: String(r[10] || "").replace(/^'/, "")
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: accounts.length,
+      accounts: accounts
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString(), accounts: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleSaveGuestCard(data) {
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (!data.customerId || !data.customer) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Missing customer payload" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var headers = [
+      "Customer ID", "Name", "Phone", "Updated At", "Has Risky Note", "Risky Count", "Customer JSON"
+    ];
+    var tab = getOrCreateNamedTab("Guest_Cards", headers);
+    if (!tab) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Spreadsheet vault unavailable" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var custId = String(data.customerId).trim();
+    var custObj = data.customer;
+    var jsonStr = JSON.stringify(custObj);
+    // Guard batas 50.000 karakter per sel Google Sheets
+    if (jsonStr.length > 48000) {
+      jsonStr = jsonStr.replace(/data:image\/[^"]{200,}/g, "[LOCAL_PHOTO]");
+      if (jsonStr.length > 48000 && Array.isArray(custObj.visitHistory)) {
+        custObj.visitHistory = custObj.visitHistory.slice(0, 10);
+        jsonStr = JSON.stringify(custObj).replace(/data:image\/[^"]{200,}/g, "[LOCAL_PHOTO]");
+      }
+    }
+
+    var rowVals = [
+      sanitizeSpreadsheetCell(custId),
+      sanitizeSpreadsheetCell(data.name || custObj.name || "Tamu"),
+      sanitizeSpreadsheetCell(data.phone || custObj.phone || ""),
+      String(data.updatedAt || custObj.updatedAt || new Date().toISOString()),
+      Boolean(data.hasRiskyNote),
+      Number(data.riskyCount) || 0,
+      jsonStr
+    ];
+
+    var targetRow = -1;
+    var lastRow = tab.getLastRow();
+    if (lastRow > 1) {
+      var idVals = tab.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (var i = 0; i < idVals.length; i++) {
+        if (String(idVals[i][0] || "").replace(/^'/, "").trim() === custId) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+    }
+
+    if (targetRow !== -1) {
+      tab.getRange(targetRow, 1, 1, headers.length).setValues([rowVals]);
+    } else {
+      tab.appendRow(rowVals);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      customerId: custId,
+      updatedRow: targetRow !== -1 ? targetRow : tab.getLastRow()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetGuestCards(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized", cards: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var mainSheet = getOrCreateShadowSheet();
+    if (!mainSheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", cards: [], count: 0 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var tab = mainSheet.getParent().getSheetByName("Guest_Cards");
+    if (!tab || tab.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", cards: [], count: 0 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = tab.getRange(2, 7, tab.getLastRow() - 1, 1).getValues();
+    var cards = [];
+    for (var i = 0; i < rows.length; i++) {
+      var raw = String(rows[i][0] || "").trim();
+      if (!raw) continue;
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.id) cards.push(parsed);
+      } catch (parseErr) {}
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: cards.length,
+      cards: cards
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString(), cards: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleLogModerationEvent(data) {
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var evt = data.event || {};
+    var headers = [
+      "Timestamp (WIB)", "Event Type", "Severity", "Actor", "Customer ID",
+      "Customer Name", "Original Author", "Matched Keywords", "Before Text", "After Text", "Reason"
+    ];
+    var tab = getOrCreateNamedTab("Moderation_Audit", headers);
+    var tsWib = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss");
+    if (tab) {
+      tab.appendRow([
+        tsWib,
+        sanitizeSpreadsheetCell(evt.eventType || "MODERATION"),
+        sanitizeSpreadsheetCell(evt.severity || "info"),
+        sanitizeSpreadsheetCell(evt.actorLabel || "-"),
+        sanitizeSpreadsheetCell(evt.customerId || "-"),
+        sanitizeSpreadsheetCell(evt.customerName || "Tamu"),
+        sanitizeSpreadsheetCell(evt.originalAuthor || "-"),
+        sanitizeSpreadsheetCell(evt.matchedKeywords || ""),
+        sanitizeSpreadsheetCell(evt.beforeText || ""),
+        sanitizeSpreadsheetCell(evt.afterText || ""),
+        sanitizeSpreadsheetCell(evt.reason || "")
+      ]);
+    }
+
+    // Kirim alert Telegram instan setiap kali scanner mendeteksi catatan berisiko
+    if (evt.eventType === "RISKY_NOTE_FLAGGED") {
+      sendTelegramModerationAlert(evt, tsWib);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", loggedAt: tsWib }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function sendTelegramModerationAlert(evt, tsWib) {
+  try {
+    if (!DEV_TELEGRAM_BOT_TOKEN || !DEV_TELEGRAM_CHAT_ID) return;
+    var sevLabel = String(evt.severity || "medium").toUpperCase();
+    var msg =
+      "🚨 <b>[EARLY WARNING - CATATAN KARTU TAMU BERISIKO]</b>\n" +
+      "Scanner otomatis mendeteksi catatan yang perlu ditinjau Owner / Manager:\n\n" +
+      "• <b>Tingkat Risiko</b> : <b>" + escapeTelegramHtml(sevLabel) + "</b>\n" +
+      "• <b>Tamu</b> : <b>" + escapeTelegramHtml(evt.customerName || "-") + "</b> (<code>" + escapeTelegramHtml(evt.customerId || "-") + "</code>)\n" +
+      "• <b>Ditulis Oleh</b> : " + escapeTelegramHtml(evt.originalAuthor || evt.actorLabel || "-") + "\n" +
+      "• <b>Kategori / Kata</b> : <code>" + escapeTelegramHtml(evt.matchedKeywords || "-") + "</code>\n" +
+      "• <b>Isi Catatan</b> : <i>\"" + escapeTelegramHtml(String(evt.afterText || "").slice(0, 320)) + "\"</i>\n" +
+      "• <b>Keterangan</b> : " + escapeTelegramHtml(evt.reason || "Terdeteksi otomatis") + "\n\n" +
+      "🔎 Buka <b>The Greenwood Ledger</b> &rarr; Laporan &rarr; <b>Log Audit</b> untuk mengedit atau menghapus catatan ini.\n" +
+      "⏰ <i>" + escapeTelegramHtml(tsWib || "") + " WIB</i>";
+
+    var url = "https://api.telegram.org/bot" + DEV_TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
+    var tgRes = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        chat_id: DEV_TELEGRAM_CHAT_ID.trim(),
+        text: msg,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      }),
+      muteHttpExceptions: true
+    });
+    if (tgRes && tgRes.getResponseCode() !== 200) {
+      UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify({
+          chat_id: DEV_TELEGRAM_CHAT_ID.trim(),
+          text: msg.replace(/<[^>]+>/g, ""),
+          disable_web_page_preview: true
+        }),
+        muteHttpExceptions: true
+      });
+    }
+  } catch (tgErr) {
+    Logger.log("Telegram moderation alert failed: " + tgErr);
   }
 }
 

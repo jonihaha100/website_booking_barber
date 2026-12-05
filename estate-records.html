@@ -14,9 +14,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v7">
-  <script src="assets/config.js?v=20261205_v7"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261205_v7"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v8">
+  <script src="assets/config.js?v=20261205_v8"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261205_v8"></script>
 
   <style>
     :root {
@@ -5408,41 +5408,632 @@
       }
     }
 
+    /* =====================================================================
+       PER-USER ACCOUNT AUTH, GUEST CARD MODERATION & RISK MONITORING (v8)
+       ===================================================================== */
+    .gate-field-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .gate-field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+    }
+
+    .gate-text-input {
+      width: 100%;
+      background: rgba(3, 12, 8, 0.88);
+      border: 1.5px solid var(--card-border);
+      color: #f4f1ea;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .gate-text-input:focus-visible,
+    .pin-input:focus-visible {
+      border-color: var(--accent-gold-bright);
+      box-shadow: 0 0 0 3px rgba(197, 155, 72, 0.25);
+    }
+
+    .gate-pin-input {
+      margin-bottom: 0;
+      font-size: 20px;
+      letter-spacing: 5px;
+      text-align: left;
+      padding: 11px 14px;
+    }
+
+    .gate-foot-note {
+      margin-top: 18px;
+      padding: 10px 12px;
+      background: rgba(3, 12, 8, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #b5beb8;
+    }
+
+    /* Guest Card 3-Layer Notes (Theme-Aware Dark + Light) */
+    .gc-handover-box,
+    .gc-layer3-box {
+      background: rgba(3, 12, 8, 0.72);
+      border: 1px solid rgba(197, 155, 72, 0.3);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .gc-layer3-box {
+      border-style: dashed;
+      margin-top: 12px;
+    }
+
+    .gc-note-card {
+      background: rgba(14, 31, 24, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-left: 3px solid #38bdf8;
+      border-radius: 7px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .gc-note-card.is-risk-high {
+      background: rgba(127, 29, 29, 0.22);
+      border-color: rgba(248, 113, 113, 0.45);
+      border-left-color: #ef4444;
+    }
+
+    .gc-note-card.is-risk-med {
+      background: rgba(120, 53, 15, 0.22);
+      border-color: rgba(251, 191, 36, 0.45);
+      border-left-color: #f59e0b;
+    }
+
+    .gc-note-text {
+      color: #f3f0e8;
+      font-weight: 500;
+      font-size: 12.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .gc-note-meta {
+      font-size: 10.5px;
+      color: #9aa79f;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .gc-mod-stamp {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      background: rgba(197, 155, 72, 0.14);
+      border: 1px solid rgba(197, 155, 72, 0.32);
+      color: #e5b95f;
+    }
+
+    .gc-risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      margin-bottom: 5px;
+      line-height: 1.35;
+    }
+
+    #inputHandoverNote {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .portal-modal-backdrop {
+      z-index: 4000 !important;
+    }
+
+    .gc-risk-badge-high {
+      background: rgba(220, 38, 38, 0.24);
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    .gc-risk-badge-med {
+      background: rgba(217, 119, 6, 0.24);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+    }
+
+    .gc-note-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .gc-btn-mod {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e6e1d6;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .gc-btn-mod:focus-visible {
+      outline: 2px solid var(--accent-gold-bright);
+      outline-offset: 1px;
+    }
+
+    .gc-btn-mod-edit {
+      border-color: rgba(229, 185, 95, 0.45);
+      color: #f3cf7a;
+    }
+
+    .gc-btn-mod-edit:hover {
+      background: rgba(197, 155, 72, 0.2);
+    }
+
+    .gc-btn-mod-del {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fca5a5;
+    }
+
+    .gc-btn-mod-del:hover {
+      background: rgba(220, 38, 38, 0.25);
+    }
+
+    .crm-risk-inline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(220, 38, 38, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      vertical-align: middle;
+    }
+
+    /* 9-Account Manager Modal */
+    .acc-mgr-banner {
+      background: rgba(197, 155, 72, 0.09);
+      border: 1px solid rgba(197, 155, 72, 0.3);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 12px;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .acc-mgr-wrap {
+      max-height: 66vh;
+      overflow: auto;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+
+    .acc-mgr-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 780px;
+    }
+
+    .acc-mgr-table th {
+      position: sticky;
+      top: 0;
+      background: #06150e;
+      color: var(--accent-gold);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--card-border-bright);
+      z-index: 2;
+    }
+
+    .acc-mgr-table td {
+      padding: 6px 9px;
+      border-bottom: 1px solid rgba(197, 155, 72, 0.14);
+      vertical-align: middle;
+      color: var(--text-main);
+    }
+
+    .acc-mgr-table tr.is-inactive td {
+      opacity: 0.62;
+    }
+
+    .acc-mgr-input {
+      width: 100%;
+      min-width: 110px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: rgba(3, 12, 8, 0.82);
+      color: #f4f1ea;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+
+    .acc-mgr-input:focus-visible {
+      outline: 2px solid var(--accent-gold-bright);
+      border-color: var(--accent-gold-bright);
+    }
+
+    .acc-role-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .acc-role-owner { background: rgba(197, 155, 72, 0.22); color: #f3cf7a; border: 1px solid rgba(197, 155, 72, 0.5); }
+    .acc-role-manager { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .acc-role-cashier { background: rgba(32, 201, 151, 0.18); color: #a7f3d0; border: 1px solid rgba(32, 201, 151, 0.45); }
+    .acc-role-barber { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+
+    .acc-status-btn {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid rgba(32, 201, 151, 0.5);
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+    }
+
+    .acc-status-btn.is-off {
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(220, 38, 38, 0.18);
+      color: #fecaca;
+    }
+
+    .acc-status-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Audit Flagged Notes & Filter Pills */
+    .mn-flagged-panel {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(127, 29, 29, 0.18);
+    }
+
+    .mn-flagged-panel.is-clear {
+      border-color: rgba(32, 201, 151, 0.35);
+      background: rgba(6, 78, 59, 0.18);
+    }
+
+    .mn-flagged-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: rgba(3, 12, 8, 0.65);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mn-audit-filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .mn-audit-filter-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--mn-text-secondary, var(--text-muted));
+    }
+
+    .mn-audit-filter-btn.active {
+      background: var(--accent-gold);
+      border-color: var(--accent-gold);
+      color: #04100a;
+      font-weight: 700;
+    }
+
+    .mn-pill-red {
+      background: rgba(220, 38, 38, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.5);
+    }
+
+    .mn-pill-gold {
+      background: rgba(197, 155, 72, 0.22);
+      color: #fde68a;
+      border: 1px solid rgba(229, 185, 95, 0.5);
+    }
+
+    .mn-pill-blue {
+      background: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .shift-lock-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      border: 1px solid rgba(197, 155, 72, 0.35);
+      background: rgba(197, 155, 72, 0.1);
+      color: #f3cf7a;
+    }
+
+    .shift-lock-banner.is-blocked {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(127, 29, 29, 0.25);
+      color: #fecaca;
+    }
+
+    /* Light Mode (Mayfair Warm Linen & Botanical Slate) WCAG AA+ Overrides */
+    body.portal-theme-light .gc-handover-box,
+    body.portal-theme-light .gc-layer3-box {
+      background: #F4F2EC !important;
+      border-color: #C7B99B !important;
+      color: #16241D !important;
+    }
+
+    body.portal-theme-light .gc-handover-box .recipe-input,
+    body.portal-theme-light .gc-layer3-box .recipe-input {
+      background: #FFFFFF !important;
+      border: 1px solid #C8C2B5 !important;
+      color: #111827 !important;
+    }
+
+    body.portal-theme-light .gc-handover-box .recipe-input::placeholder,
+    body.portal-theme-light .gc-layer3-box .recipe-input::placeholder {
+      color: #64748B !important;
+    }
+
+    body.portal-theme-light .gc-handover-box .btn-portal-action,
+    body.portal-theme-light #modalCustomerDetail .btn-portal-action {
+      color: #133A2A !important;
+      border-color: #9EB3A8 !important;
+      background: #FFFFFF !important;
+      font-weight: 600 !important;
+    }
+
+    body.portal-theme-light #layer3HeaderLabel {
+      color: #075985 !important;
+    }
+
+    body.portal-theme-light .gc-note-card {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      border-left-color: #0369A1 !important;
+    }
+
+    body.portal-theme-light .gc-note-card.is-risk-high {
+      background: #FEF2F2 !important;
+      border-color: #FCA5A5 !important;
+      border-left-color: #B91C1C !important;
+    }
+
+    body.portal-theme-light .gc-note-card.is-risk-med {
+      background: #FFFBEB !important;
+      border-color: #FCD34D !important;
+      border-left-color: #B45309 !important;
+    }
+
+    body.portal-theme-light .gc-note-text {
+      color: #111827 !important;
+    }
+
+    body.portal-theme-light .gc-note-meta {
+      color: #475569 !important;
+    }
+
+    body.portal-theme-light .gc-mod-stamp {
+      background: #FEF3C7 !important;
+      border-color: #D97706 !important;
+      color: #78350F !important;
+    }
+
+    body.portal-theme-light .gc-risk-badge-high,
+    body.portal-theme-light .crm-risk-inline-badge,
+    body.portal-theme-light .mn-pill-red {
+      background: #FEE2E2 !important;
+      border-color: #DC2626 !important;
+      color: #991B1B !important;
+    }
+
+    body.portal-theme-light .gc-risk-badge-med,
+    body.portal-theme-light .mn-pill-gold {
+      background: #FEF3C7 !important;
+      border-color: #D97706 !important;
+      color: #78350F !important;
+    }
+
+    body.portal-theme-light .mn-pill-blue {
+      background: #E0F2FE !important;
+      border-color: #0284C7 !important;
+      color: #075985 !important;
+    }
+
+    body.portal-theme-light .gc-btn-mod {
+      background: #FFFFFF !important;
+      color: #1E293B !important;
+      border-color: #CBD5E1 !important;
+    }
+
+    body.portal-theme-light .gc-btn-mod-edit {
+      color: #7C5410 !important;
+      border-color: #C59B48 !important;
+      background: #FFFDF7 !important;
+    }
+
+    body.portal-theme-light .gc-btn-mod-del {
+      color: #991B1B !important;
+      border-color: #DC2626 !important;
+      background: #FEF2F2 !important;
+    }
+
+    body.portal-theme-light .acc-mgr-banner {
+      background: #F4EFE4 !important;
+      border-color: #C7B48A !important;
+      color: #16241D !important;
+    }
+
+    body.portal-theme-light .acc-mgr-table th {
+      background: #13281F !important;
+      color: #F4E6C3 !important;
+    }
+
+    body.portal-theme-light .acc-mgr-table td {
+      background: #FFFFFF !important;
+      color: #16241D !important;
+      border-bottom-color: #E2DED4 !important;
+    }
+
+    body.portal-theme-light .acc-mgr-input {
+      background: #FAF9F5 !important;
+      color: #111827 !important;
+      border-color: #C8C2B5 !important;
+    }
+
+    body.portal-theme-light .acc-role-owner { background: #FEF3C7 !important; color: #78350F !important; border-color: #D97706 !important; }
+    body.portal-theme-light .acc-role-manager { background: #E0F2FE !important; color: #075985 !important; border-color: #0284C7 !important; }
+    body.portal-theme-light .acc-role-cashier { background: #D1FAE5 !important; color: #065F46 !important; border-color: #059669 !important; }
+    body.portal-theme-light .acc-role-barber { background: #F3E8FF !important; color: #6B21A8 !important; border-color: #9333EA !important; }
+
+    body.portal-theme-light .acc-status-btn {
+      background: #D1FAE5 !important;
+      color: #065F46 !important;
+      border-color: #059669 !important;
+    }
+
+    body.portal-theme-light .acc-status-btn.is-off {
+      background: #FEE2E2 !important;
+      color: #991B1B !important;
+      border-color: #DC2626 !important;
+    }
+
+    body.portal-theme-light .mn-flagged-panel {
+      background: #FEF2F2 !important;
+      border-color: #FCA5A5 !important;
+      color: #7F1D1D !important;
+    }
+
+    body.portal-theme-light .mn-flagged-panel.is-clear {
+      background: #ECFDF5 !important;
+      border-color: #6EE7B7 !important;
+      color: #065F46 !important;
+    }
+
+    body.portal-theme-light .mn-flagged-card {
+      background: #FFFFFF !important;
+      border-color: #FECACA !important;
+      color: #1F2937 !important;
+    }
+
+    body.portal-theme-light .mn-audit-filter-btn {
+      color: #334155 !important;
+      border-color: #CBD5E1 !important;
+      background: #FFFFFF !important;
+    }
+
+    body.portal-theme-light .mn-audit-filter-btn.active {
+      background: #133A2A !important;
+      border-color: #133A2A !important;
+      color: #FFFFFF !important;
+    }
+
+    body.portal-theme-light .shift-lock-banner {
+      background: #FFFBEB !important;
+      border-color: #D97706 !important;
+      color: #78350F !important;
+    }
+
+    body.portal-theme-light .shift-lock-banner.is-blocked {
+      background: #FEF2F2 !important;
+      border-color: #DC2626 !important;
+      color: #991B1B !important;
+    }
+
 </style>
 </head>
 
 <body>
 
-  <!-- Security passkey gate -->
+  <!-- Security passkey gate (Individual Username + PIN Authentication) -->
   <div class="gate-overlay" id="gateOverlay">
     <div class="gate-card">
       <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
       <h2 class="gate-title">The Greenwood Ledger</h2>
       <p class="gate-desc">
         Sistem Kasir (POS), CRM &amp; Manajemen Greenwood Barbers.<br>
-        Masukkan PIN otentikasi peran Anda untuk membuka terminal.
+        Masuk menggunakan akun privat masing-masing pegawai.
       </p>
-      <form id="gateForm" onsubmit="handleGateUnlock(event)">
-        <input type="password" id="masterPinInput" class="pin-input" placeholder="••••" maxlength="8"
-          inputmode="numeric" autofocus required style="letter-spacing: 6px; font-size: 24px; text-align: center;">
-        <button type="submit" class="btn-gate-unlock">Otorisasi &amp; Buka Terminal</button>
-        <div class="gate-err-msg" id="gateErrMsg">PIN Otorisasi Tidak Sesuai. Periksa kembali PIN Anda.</div>
+      <form id="gateForm" onsubmit="handleGateUnlock(event)" autocomplete="off">
+        <div class="gate-field-group">
+          <label for="loginUsernameInput" class="gate-field-label">Username Akun</label>
+          <input type="text" id="loginUsernameInput" class="gate-text-input"
+            placeholder="Contoh: owner, kasir1, barber1" autocomplete="username" autocapitalize="none"
+            spellcheck="false" autofocus required>
+        </div>
+        <div class="gate-field-group" style="margin-bottom: 18px;">
+          <label for="masterPinInput" class="gate-field-label">PIN / Password</label>
+          <input type="password" id="masterPinInput" class="pin-input gate-pin-input"
+            placeholder="••••" maxlength="16" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn-gate-unlock">Masuk ke Terminal</button>
+        <div class="gate-err-msg" id="gateErrMsg" role="alert">Username atau PIN tidak sesuai.</div>
       </form>
-      <div
-        style="margin-top: 18px; padding: 12px 14px; background: rgba(3, 12, 8, 0.7); border: 1px solid var(--card-border); border-radius: 8px; font-size: 11.5px; color: var(--text-muted); text-align: left;">
-        <div style="color: var(--accent-gold); font-weight: 700; margin-bottom: 6px; text-align: center;">PIN Otentikasi
-          Peran Terisolasi:</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;">
-          <div>👑 <strong>Owner:</strong> <code>2050</code></div>
-          <div>👔 <strong>Manager:</strong> <code>3030</code></div>
-          <div>💳 <strong>Kasir:</strong> <code>1010</code></div>
-          <div>💈 <strong>Barber:</strong> <code>0000</code></div>
-        </div>
-        <div
-          style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(197,155,72,0.15); font-size: 10.5px; color: var(--text-muted); text-align: center;">
-          PIN Stylist: <code>0001</code> Bramantyo &bull; <code>0002</code> Rian &bull; <code>0003</code> Dimas &bull;
-          <code>0004</code> Farhan &bull; <code>0005</code> Aldi
-        </div>
+      <div class="gate-foot-note">
+        🔒 Setiap akun terisolasi dan tercatat otomatis pada Audit Trail.<br>
+        Hubungi <strong>Owner</strong> jika lupa Username/PIN atau membutuhkan aktivasi akun.
       </div>
     </div>
   </div>
@@ -5552,7 +6143,7 @@
             <path d="M21 2l-2 2m-1.5 1.5L12 11l-4-4-6 6 4 4 6-6 5.5-5.5z" />
             <circle cx="16" cy="8" r="2" />
           </svg>
-          <span data-i18n="btn_passkey">Perbarui PIN Peran</span>
+          <span data-i18n="btn_passkey">Manajemen Akun &amp; PIN</span>
         </button>
         <a href="index.html" class="sidebar-util-btn btn-header-web" target="_blank">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -5903,6 +6494,9 @@
           </button>
           <button type="button" class="pipeline-chip" id="chipBirthday" onclick="setPipelineFilter('birthday')">
             🎂 Ultah Bulan Ini <span class="chip-count" id="chipCountBday">0</span>
+          </button>
+          <button type="button" class="pipeline-chip" id="chipRisky" onclick="setPipelineFilter('risky')" style="display: none; border-color: rgba(239,68,68,0.5);">
+            🚨 Catatan Berisiko <span class="chip-count" id="chipCountRisky" style="background: rgba(220,38,38,0.28); color: #fecaca;">0</span>
           </button>
         </div>
 
@@ -6717,14 +7311,20 @@
                SUB-TAB 4: AUDIT TRAIL LOG
                =============================================================== -->
           <div id="mnViewAudit" class="mn-subview">
+            <div id="mnFlaggedNotesPanel" class="mn-flagged-panel is-clear" style="display: none;"></div>
             <div class="mn-panel">
               <div class="mn-panel-header">
                 <span class="mn-panel-title">Log Aktivitas &amp; Audit Trail Terminal</span>
-                <span style="font-size: 11px; color: #cbd5e1;">Rekam jejak transaksi, kartu tamu &amp; akses</span>
+                <span style="font-size: 11px; color: #cbd5e1;">Rekam jejak akun, moderasi catatan, shift &amp; transaksi</span>
               </div>
               <div class="mn-panel-body">
-                <div class="mn-table-toolbar">
-                  <input type="text" class="mn-search-input" id="mnAuditSearchInput" placeholder="Cari aktor, aksi, atau detail..." oninput="renderActivityLogs()">
+                <div class="mn-table-toolbar" style="flex-wrap: wrap; gap: 8px;">
+                  <input type="text" class="mn-search-input" id="mnAuditSearchInput" placeholder="Cari aktor (@username), aksi, atau detail..." oninput="renderActivityLogs()">
+                  <div class="mn-audit-filter-row" role="group" aria-label="Filter kategori log audit">
+                    <button type="button" class="mn-audit-filter-btn active" id="btnAuditCatAll" onclick="setAuditCategoryFilter('all')">Semua</button>
+                    <button type="button" class="mn-audit-filter-btn" id="btnAuditCatMod" onclick="setAuditCategoryFilter('moderation_risk')">Moderasi &amp; Risiko</button>
+                    <button type="button" class="mn-audit-filter-btn" id="btnAuditCatAuth" onclick="setAuditCategoryFilter('auth_shift')">Login &amp; Shift</button>
+                  </div>
                   <span style="font-size: 11.5px; color: #64748b;" id="mnAuditCount">0 entri</span>
                 </div>
                 <div class="mn-table-wrap">
@@ -6907,39 +7507,20 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
       </div>
 
-      <!-- SECTION 3: PASSKEY -->
+      <!-- SECTION 3: MANAJEMEN 9 AKUN & PIN (SHA-256) -->
       <div id="setSectionPasskey" style="display: none;">
-        <form onsubmit="handleSaveNewPinFromSettings(event)">
-          <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">
-            Atur PIN otentikasi peran staf (Opsi A: Deteksi otomatis peran saat login). Setiap peran wajib memiliki PIN
-            unik (4-8 digit).
+        <div class="acc-mgr-banner">
+          <div>
+            <strong>Manajemen 9 Akun Privat Pegawai</strong><br>
+            <span style="font-size: 11.5px; color: var(--text-muted);">
+              Owner, Store Manager, Kasir Shift 1 &amp; 2, serta Barber 1 sampai 5 memiliki Username dan PIN terpisah (hash SHA-256).
+            </span>
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-            <div class="form-row">
-              <label class="form-label">👑 PIN Owner (Super Admin)</label>
-              <input type="password" id="pinOwnerInput" class="form-control" placeholder="Default: 2050" required
-                minlength="4" maxlength="8">
-            </div>
-            <div class="form-row">
-              <label class="form-label">👔 PIN Store Manager</label>
-              <input type="password" id="pinManagerInput" class="form-control" placeholder="Default: 3030" required
-                minlength="4" maxlength="8">
-            </div>
-            <div class="form-row">
-              <label class="form-label">💳 PIN Kasir (Front Desk)</label>
-              <input type="password" id="pinCashierInput" class="form-control" placeholder="Default: 1010" required
-                minlength="4" maxlength="8">
-            </div>
-            <div class="form-row">
-              <label class="form-label">💈 PIN Barber (Stylist)</label>
-              <input type="password" id="pinBarberInput" class="form-control" placeholder="Default: 0000" required
-                minlength="4" maxlength="8">
-            </div>
-          </div>
-          <button type="submit" class="btn-gold-action" style="margin-top: 14px;">
-            Simpan Seluruh PIN Peran
+          <button type="button" class="btn-gold-action" onclick="closeSettingsModal(); openPinModal();">
+            🔑 Buka Panel 9 Akun &amp; PIN
           </button>
-        </form>
+        </div>
+        <div id="settingsAccountsQuickList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;"></div>
       </div>
 
       <!-- SECTION 4: ROLES SHORTCUT -->
@@ -7538,18 +8119,24 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
 
         <!-- Handover Note (Pesan Sadar Barber Pengganti - Page 4 Spec) -->
-        <div style="background: rgba(3, 12, 8, 0.7); border: 1px solid rgba(197, 155, 72, 0.3); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="gc-handover-box" style="margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
             <label class="recipe-field-label" style="color: var(--accent-gold); display: flex; align-items: center; gap: 6px;">
               <span>🤝</span> Pesan Handover Barber (Disampaikan Jika Barber Langganan Libur)
             </label>
-            <button type="button" class="btn-portal-action" style="font-size: 10px; padding: 2px 8px;" onclick="handleSaveHandoverNote()">
-              Simpan Pesan
-            </button>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <button type="button" class="btn-portal-action" style="font-size: 10px; padding: 3px 8px;" onclick="handleSaveHandoverNote()">
+                Simpan Pesan
+              </button>
+              <button type="button" id="btnDeleteHandoverNote" class="gc-btn-mod gc-btn-mod-del" style="display: none; font-size: 10px; padding: 3px 8px;" onclick="handleDeleteHandoverNote()">
+                Hapus Handover
+              </button>
+            </div>
           </div>
+          <div id="handoverMetaRow" style="display: none; margin-top: 4px; font-size: 10.5px;"></div>
           <input type="text" id="inputHandoverNote" class="recipe-input" style="margin-top: 6px;" placeholder="Contoh: Rian yang menangani hari ini; tamu baru saja kembali dari Bali...">
           <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
-            SOP: Catatan personal tidak pernah dipindah otomatis. Barber langganan dapat secara sadar menuliskan satu baris pesan ini untuk barber pengganti.
+            SOP: Catatan personal tidak pernah dipindah otomatis. Barber hanya dapat menambah/memperbarui; penghapusan hanya dapat dilakukan Owner atau Store Manager.
           </div>
         </div>
 
@@ -7569,22 +8156,22 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
 
         <!-- Layer 3: Personal Notes & Expiry -->
-        <div style="background: rgba(3,12,8,0.8); border: 1px dashed rgba(197,155,72,0.3); border-radius: 8px; padding: 12px; margin-top: 12px;">
-          <label class="recipe-field-label" style="color: #38bdf8; display: flex; justify-content: space-between;">
-            <span>Layer 3: Catatan Obrolan Personal Anda (Hanya Terlihat oleh Anda &bull; Kadaluarsa 60 Hari)</span>
-            <span style="font-size: 10px; color: var(--text-muted);">Auto-purge jika tamu tidak kembali dlm 60 hari</span>
+        <div id="guestCardLayer3Box" class="gc-layer3-box">
+          <label class="recipe-field-label" style="color: #38bdf8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+            <span id="layer3HeaderLabel">Layer 3: Catatan Obrolan Personal Anda (Hanya Terlihat oleh Anda &bull; Kadaluarsa 60 Hari)</span>
+            <span id="layer3AppendOnlyHint" style="font-size: 10px; color: var(--text-muted);">Auto-purge 60 hari &bull; Mode tambah saja untuk Barber</span>
           </label>
-          <div id="personalNotesList" style="margin-top: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+          <div id="personalNotesList" style="margin-top: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 8px;">
             <!-- Personal notes -->
           </div>
-          <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <div style="display: flex; gap: 8px; margin-top: 10px;">
             <input type="text" id="inputNewPersonalNote" class="recipe-input" style="flex: 1;" placeholder="Catat topik pembicaraan (cth: Berlibur ke Bali 15 Des, tanyakan kesannya)...">
             <button type="button" class="btn-gold-action" style="font-size: 11px; padding: 6px 12px;" onclick="handleAddPersonalNote()">
               + Simpan Catatan
             </button>
           </div>
-          <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
-            ⚠️ UU PDP: Dilarang keras mencatat isu kesehatan sensitif, drama keluarga, keuangan, agama, atau politik.
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">
+            ⚠️ Kebijakan Privasi &amp; Anti-Poaching: Dilarang mencatat nomor WA pribadi/transaksi luar, kata kasar, isu SARA, politik, medis, atau keuangan. Owner &amp; Manager memantau dan dapat memoderasi catatan.
           </div>
         </div>
       </div>
@@ -7821,42 +8408,43 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     </div>
   </div>
 
-  <!-- MODAL 5: GANTI SECURITY PASSKEY -->
+  <!-- MODAL 5: MANAJEMEN 9 AKUN & PIN PEGAWAI (KHUSUS OWNER) -->
   <div class="portal-modal-backdrop" id="modalPin">
-    <div class="portal-modal-box" style="max-width: 540px;">
-      <h3 class="modal-title">🔑 Perbarui PIN Akses Peran (Opsi A)</h3>
-      <p style="font-size: 12.5px; color: var(--text-muted); margin: 0 0 16px;">
-        Sistem otomatis mengenali peran sesuai PIN yang diketik saat login. Setiap peran wajib memiliki PIN yang berbeda
-        (4-8 digit).
-      </p>
-      <form id="changePinForm" onsubmit="handleSaveNewPin(event)">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-          <div class="form-row">
-            <label class="form-label">👑 PIN Owner (Super Admin)</label>
-            <input type="password" id="modalPinOwner" class="form-control" placeholder="2050" required minlength="4"
-              maxlength="8">
-          </div>
-          <div class="form-row">
-            <label class="form-label">👔 PIN Store Manager</label>
-            <input type="password" id="modalPinManager" class="form-control" placeholder="3030" required minlength="4"
-              maxlength="8">
-          </div>
-          <div class="form-row">
-            <label class="form-label">💳 PIN Kasir</label>
-            <input type="password" id="modalPinCashier" class="form-control" placeholder="1010" required minlength="4"
-              maxlength="8">
-          </div>
-          <div class="form-row">
-            <label class="form-label">💈 PIN Barber</label>
-            <input type="password" id="modalPinBarber" class="form-control" placeholder="0000" required minlength="4"
-              maxlength="8">
-          </div>
+    <div class="portal-modal-box" style="max-width: 980px; width: 95vw;">
+      <h3 class="modal-title" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span>🔑 Manajemen 9 Akun Pegawai &amp; Reset PIN</span>
+        <button type="button" class="modal-close-btn" onclick="closePinModal()" aria-label="Tutup modal">&times;</button>
+      </h3>
+      <div class="acc-mgr-banner">
+        <div style="line-height: 1.45;">
+          Ubah <strong>Nama Pegawai</strong>, jam <strong>Shift</strong>, <strong>Reset PIN</strong> (4-16 karakter), atau <strong>Nonaktifkan Akun</strong> saat pegawai resign.<br>
+          <span style="font-size: 11px; color: var(--text-muted);">PIN disimpan sebagai hash <code>SHA-256</code> tersinkron ke Google Sheets (tanpa PIN teks polos). Kosongkan kolom PIN jika tidak ingin mengubahnya.</span>
         </div>
-        <div class="modal-actions" style="margin-top: 18px;">
-          <button type="button" class="btn-portal-action" onclick="closePinModal()">Batal</button>
-          <button type="submit" class="btn-gold-action">Simpan Perubahan</button>
-        </div>
-      </form>
+        <button type="button" class="btn-portal-action" id="btnSyncAccountsCloud" onclick="handleManualAccountsCloudSync()">
+          ☁️ Sinkron Cloud
+        </button>
+      </div>
+      <div id="accMgrStatusMsg" style="display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;"></div>
+      <div class="acc-mgr-wrap">
+        <table class="acc-mgr-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Peran &amp; Jobdesk</th>
+              <th>Nama Pegawai</th>
+              <th>Jadwal / Shift</th>
+              <th>PIN Baru (Opsional)</th>
+              <th>Status</th>
+              <th style="text-align: right;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="accountsManagerTableBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions" style="margin-top: 16px; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: var(--text-muted);">Nama Barber yang diubah otomatis ikut diperbarui pada daftar staf &amp; jadwal.</span>
+        <button type="button" class="btn-portal-action" onclick="closePinModal()">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -7929,6 +8517,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       <!-- VIEW 2: FORM TUTUP SHIFT & REKONSILIASI KAS (JIKA SHIFT SEDANG AKTIF) -->
       <div id="shiftCloseView" style="display: none;">
+        <div id="shiftOwnerBanner" class="shift-lock-banner" style="display: none;"></div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
           <div style="background: rgba(3, 12, 8, 0.7); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px;">
             <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase;">Modal Awal (Float)</div>
@@ -7979,7 +8568,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <button type="button" class="btn-portal-action" onclick="printShiftSummaryReport()">🖨️ Cetak Rekap</button>
           <div style="display: flex; gap: 8px;">
             <button type="button" class="btn-portal-action" onclick="closeShiftModal()">Batal</button>
-            <button type="button" class="btn-gold-action" style="background: #b91c1c; border-color: #ef4444; color: #fff;" onclick="handleCloseShiftSubmit()">🔒 Tutup Shift &amp; Rekonsiliasi</button>
+            <button type="button" id="btnSubmitCloseShift" class="btn-gold-action" style="background: #b91c1c; border-color: #ef4444; color: #fff;" onclick="handleCloseShiftSubmit()">🔒 Tutup Shift &amp; Rekonsiliasi</button>
           </div>
         </div>
       </div>
@@ -8101,52 +8690,70 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     // Initialize application state
     window.addEventListener('DOMContentLoaded', () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlPin = urlParams.get('pin');
-      if (urlPin) {
-        const pinInp = document.getElementById('masterPinInput');
-        if (pinInp) {
-          pinInp.value = urlPin;
-          handleGateUnlock(new Event('submit'));
-          return;
+      if (typeof GreenwoodAdminDB !== 'undefined') {
+        GreenwoodAdminDB.init();
+        // Tarik pembaruan akun (hash SHA-256) & kartu tamu dari Google Sheets saat halaman dimuat
+        if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
+          GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((res) => {
+            if (res && (res.accounts || res.cards) && sessionStorage.getItem(SESSION_KEY) === 'true') {
+              const role = GreenwoodAdminDB.getActiveRole();
+              if (role === 'Owner' || role === 'Manager') {
+                renderCrmTable();
+                renderActivityLogs();
+              }
+            }
+          }).catch(() => {});
         }
       }
 
       const isUnlocked = sessionStorage.getItem(SESSION_KEY) === 'true';
-      if (isUnlocked) {
+      const activeAcc = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveAccount)
+        ? GreenwoodAdminDB.getActiveAccount()
+        : null;
+      if (isUnlocked && activeAcc) {
         showPortalContent();
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+        const userInp = document.getElementById('loginUsernameInput');
+        if (userInp) userInp.focus();
       }
     });
 
-    // Handle gate unlock (Option A: Direct Role Detection by PIN)
+    // Handle gate unlock (Opsi A: Username + PIN / Password individual terisolasi)
     function handleGateUnlock(e) {
       e.preventDefault();
-      const enteredPin = document.getElementById('masterPinInput').value.trim();
+      const userInp = document.getElementById('loginUsernameInput');
+      const pinInp = document.getElementById('masterPinInput');
+      const enteredUser = userInp ? userInp.value.trim().toLowerCase() : '';
+      const enteredPin = pinInp ? pinInp.value.trim() : '';
 
       if (typeof GreenwoodAdminDB !== 'undefined') {
         GreenwoodAdminDB.init();
       }
 
-      const role = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.verifyPinAndGetRole)
-        ? GreenwoodAdminDB.verifyPinAndGetRole(enteredPin)
-        : (enteredPin === getMasterPin() ? 'Owner' : null);
+      const authRes = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.authenticateAccount)
+        ? GreenwoodAdminDB.authenticateAccount(enteredUser, enteredPin)
+        : { ok: false, error: 'Database otentikasi belum siap.' };
 
-      if (role) {
+      if (authRes && authRes.ok && authRes.account) {
+        const acc = authRes.account;
         sessionStorage.setItem(SESSION_KEY, 'true');
-        sessionStorage.setItem('greenwood_authenticated_role', role);
-        if (typeof GreenwoodAdminDB !== 'undefined') {
-          GreenwoodAdminDB.setActiveRole(role);
-        }
+        sessionStorage.setItem('greenwood_authenticated_role', acc.role);
+        const err = document.getElementById('gateErrMsg');
+        if (err) err.style.display = 'none';
+        if (pinInp) pinInp.value = '';
         showPortalContent();
-        document.getElementById('masterPinInput').value = '';
       } else {
         const err = document.getElementById('gateErrMsg');
         if (err) {
-          err.textContent = 'PIN Otorisasi Tidak Sesuai. Periksa kembali PIN Anda.';
+          err.textContent = (authRes && authRes.error) ? authRes.error : 'Username atau PIN tidak sesuai.';
           err.style.display = 'block';
         }
-        document.getElementById('masterPinInput').value = '';
-        setTimeout(() => { if (err) err.style.display = 'none'; }, 3000);
+        if (pinInp) {
+          pinInp.value = '';
+          pinInp.focus();
+        }
+        setTimeout(() => { if (err) err.style.display = 'none'; }, 4000);
       }
     }
 
@@ -8244,12 +8851,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       sessionStorage.removeItem('greenwood_authenticated_role');
       sessionStorage.removeItem('greenwood_active_barber_id');
       sessionStorage.removeItem('greenwood_active_barber_name');
-      document.getElementById('masterPinInput').value = '';
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.clearActiveAccount) {
+        GreenwoodAdminDB.clearActiveAccount();
+      }
+      const userInp = document.getElementById('loginUsernameInput');
+      const pinInp = document.getElementById('masterPinInput');
+      if (userInp) userInp.value = '';
+      if (pinInp) pinInp.value = '';
       document.getElementById('gateOverlay').style.display = 'flex';
       document.getElementById('portalMainContent').style.display = 'none';
       setTimeout(() => {
-        const pinInp = document.getElementById('masterPinInput');
-        if (pinInp) pinInp.focus();
+        if (userInp) userInp.focus();
       }, 50);
     }
 
@@ -8282,7 +8894,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           btn_roles: "Hak Akses Peran",
           btn_web: "Web Publik",
           btn_settings: "Pengaturan",
-          btn_passkey: "PIN",
+          btn_passkey: "Manajemen Akun & PIN",
           btn_lock: "Kunci",
           role_Owner: "Peran: Owner",
           role_Manager: "Peran: Manager",
@@ -8367,7 +8979,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           btn_roles: "Role Permissions",
           btn_web: "Public Web",
           btn_settings: "Settings",
-          btn_passkey: "Passkey",
+          btn_passkey: "Accounts & PIN",
           btn_lock: "Lock",
           role_Owner: "Role: Owner",
           role_Manager: "Role: Manager",
@@ -8462,18 +9074,25 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (d[key]) el.placeholder = d[key];
       });
 
-      // Update Role switcher option labels & active role badge
+      // Update Role switcher option labels & active role badge (preserve individual account label)
       const activeRole = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
-      const activeBarberName = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberName() : 'Bramantyo';
+      const activeAccI18n = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveAccount) ? GreenwoodAdminDB.getActiveAccount() : null;
+      const activeBarberName = (activeAccI18n && activeAccI18n.role === 'Barber')
+        ? activeAccI18n.displayName
+        : ((typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberName() : 'Barber');
       const badgeText = document.getElementById('userRoleBadgeText');
       if (badgeText) {
-        const roleLabels = {
-          Owner: (I18N.currentLang === 'en') ? 'Role: Owner (Super Admin)' : 'Peran: Owner (Super Admin)',
-          Manager: (I18N.currentLang === 'en') ? 'Role: Store Manager' : 'Peran: Store Manager',
-          Cashier: (I18N.currentLang === 'en') ? 'Role: Cashier' : 'Peran: Kasir',
-          Barber: (I18N.currentLang === 'en') ? `Barber: ${activeBarberName}` : `Barber: ${activeBarberName}`
-        };
-        badgeText.textContent = roleLabels[activeRole] || `Peran: ${activeRole}`;
+        if (activeAccI18n && activeAccI18n.username) {
+          badgeText.textContent = `${activeAccI18n.displayName} (@${activeAccI18n.username})`;
+        } else {
+          const roleLabels = {
+            Owner: (I18N.currentLang === 'en') ? 'Role: Owner (Super Admin)' : 'Peran: Owner (Super Admin)',
+            Manager: (I18N.currentLang === 'en') ? 'Role: Store Manager' : 'Peran: Store Manager',
+            Cashier: (I18N.currentLang === 'en') ? 'Role: Cashier' : 'Peran: Kasir',
+            Barber: `Barber: ${activeBarberName}`
+          };
+          badgeText.textContent = roleLabels[activeRole] || `Peran: ${activeRole}`;
+        }
       }
 
       const roleSwitcher = document.getElementById('roleSwitcher');
@@ -8880,15 +9499,31 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         Barber: '💈'
       };
 
-      const activeBarberName = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberName() : 'Bramantyo';
+      const activeAcc = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveAccount)
+        ? GreenwoodAdminDB.getActiveAccount()
+        : null;
+      const activeBarberName = (activeAcc && activeAcc.role === 'Barber')
+        ? activeAcc.displayName
+        : ((typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberName() : 'Barber');
+
       const roleLabels = {
-        Owner: (I18N.currentLang === 'en') ? 'Role: Owner (Super Admin)' : 'Peran: Owner (Super Admin)',
-        Manager: (I18N.currentLang === 'en') ? 'Role: Store Manager' : 'Peran: Store Manager',
-        Cashier: (I18N.currentLang === 'en') ? 'Role: Cashier' : 'Peran: Kasir',
-        Barber: (I18N.currentLang === 'en') ? `Barber: ${activeBarberName}` : `Barber: ${activeBarberName}`
+        Owner: activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : 'Peran: Owner (Super Admin)',
+        Manager: activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : 'Peran: Store Manager',
+        Cashier: activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : 'Peran: Kasir',
+        Barber: activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : `Barber: ${activeBarberName}`
       };
       if (badgeIcon) badgeIcon.textContent = roleIcons[activeRole] || '👤';
       if (badgeText) badgeText.textContent = roleLabels[activeRole] || `Peran: ${activeRole}`;
+      const badgeWrap = document.getElementById('userRoleBadge');
+      if (badgeWrap && activeAcc) {
+        badgeWrap.title = `${activeAcc.displayName} (@${activeAcc.username}) • ${activeAcc.jobTitle || activeAcc.role}${activeAcc.shiftLabel ? ' • ' + activeAcc.shiftLabel : ''}`;
+      }
+
+      // Show CRM Risky Notes Filter Chip strictly for Owner & Store Manager
+      const chipRisky = document.getElementById('chipRisky');
+      if (chipRisky) {
+        chipRisky.style.display = (isSA || activeRole === 'Manager') ? 'inline-flex' : 'none';
+      }
 
       // 2. Strict Header Button Visibility based on Active Authenticated Role
       // Security Passkey: STRICTLY OWNER ONLY
@@ -8997,7 +9632,16 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (barberIdentityBanner) {
           barberIdentityBanner.style.display = 'inline-flex';
           const profSelect = document.getElementById('barberProfileSelect');
-          if (profSelect) profSelect.value = GreenwoodAdminDB.getActiveBarberId();
+          if (profSelect) {
+            const lockedId = (activeAcc && activeAcc.barberId) ? activeAcc.barberId : GreenwoodAdminDB.getActiveBarberId();
+            const lockedLabel = activeAcc
+              ? `${activeAcc.displayName} (${activeAcc.chair || 'Kursi Privat'} • @${activeAcc.username})`
+              : `${activeBarberName} (Terkunci)`;
+            profSelect.innerHTML = `<option value="${escapeHtml(lockedId)}">${escapeHtml(lockedLabel)}</option>`;
+            profSelect.value = lockedId;
+            profSelect.disabled = true;
+            profSelect.title = 'Akun barber terkunci ke kursi Anda sendiri demi privasi.';
+          }
         }
       } else {
         if (filterBarberEl) filterBarberEl.style.display = 'inline-block';
@@ -9511,11 +10155,32 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     function quickEditInternalNotes() {
       if (!currentSelectedCustomerId) return;
       const cust = GreenwoodAdminDB.getCustomerById(currentSelectedCustomerId);
-      const currentNotes = cust ? cust.internalNotes : "";
+      const currentNotes = cust ? (cust.internalNotes || "") : "";
+      const role = GreenwoodAdminDB.getActiveRole();
       const updated = prompt("Perbarui Catatan Preferensi & Formula Rambut Pelanggan:", currentNotes);
-      if (updated !== null) {
-        GreenwoodAdminDB.updateInternalNotes(currentSelectedCustomerId, updated);
-        document.getElementById('posInternalNotesText').textContent = `"${updated}"`;
+      if (updated === null) return;
+
+      if (role === 'Barber' && updated.trim().length === 0 && currentNotes.trim().length > 0) {
+        alert("Kebijakan Append-Only: Barber tidak dapat menghapus catatan pelanggan. Hubungi Store Manager atau Owner jika perlu koreksi/penghapusan.");
+        return;
+      }
+
+      let reason = '';
+      if ((role === 'Owner' || role === 'Manager') && currentNotes.trim() && updated.trim() !== currentNotes.trim()) {
+        const r = prompt("Alasan moderasi / perubahan catatan (tercatat di Audit Trail):", "Koreksi redaksi / kebijakan toko");
+        if (r === null) return;
+        reason = r.trim() || "Koreksi redaksi / kebijakan toko";
+      }
+
+      const ok = GreenwoodAdminDB.updateInternalNotes(currentSelectedCustomerId, updated, reason);
+      if (!ok) {
+        alert("Tidak dapat menyimpan perubahan catatan. Periksa hak akses Anda.");
+        return;
+      }
+      document.getElementById('posInternalNotesText').textContent = updated.trim() ? `"${updated}"` : '"-"';
+      if (role === 'Owner' || role === 'Manager') {
+        renderCrmTable();
+        renderActivityLogs();
       }
     }
     function executeCheckout() {
@@ -9973,7 +10638,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (titleEl) titleEl.innerHTML = '🔓 Buka Shift Kasir Baru';
         if (openView) openView.style.display = 'block';
         if (closeView) closeView.style.display = 'none';
-        document.getElementById('shiftCashierInput').value = GreenwoodAdminDB.getActiveRole() === 'Cashier' ? 'Kasir Bertugas' : (GreenwoodAdminDB.getActiveRole() + ' Operator');
+        const acc = GreenwoodAdminDB.getActiveAccount ? GreenwoodAdminDB.getActiveAccount() : null;
+        const cashierInp = document.getElementById('shiftCashierInput');
+        if (cashierInp) {
+          cashierInp.value = acc
+            ? `${acc.displayName} (@${acc.username})`
+            : (GreenwoodAdminDB.getActiveRole() === 'Cashier' ? 'Kasir Bertugas' : (GreenwoodAdminDB.getActiveRole() + ' Operator'));
+          cashierInp.readOnly = Boolean(acc && acc.role === 'Cashier');
+          cashierInp.title = (acc && acc.role === 'Cashier')
+            ? 'Otomatis terkunci ke akun shift kasir yang sedang login.'
+            : '';
+        }
         document.getElementById('shiftOpeningFloatInput').value = 200000;
         document.getElementById('shiftOpenNotesInput').value = '';
       } else {
@@ -9981,6 +10656,28 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (titleEl) titleEl.innerHTML = '💰 Laci Kas &amp; Tutup Shift Kasir';
         if (openView) openView.style.display = 'none';
         if (closeView) closeView.style.display = 'block';
+
+        const ownerBanner = document.getElementById('shiftOwnerBanner');
+        const closeBtn = document.getElementById('btnSubmitCloseShift');
+        const closeCheck = GreenwoodAdminDB.canCloseActiveShift ? GreenwoodAdminDB.canCloseActiveShift() : { allowed: true };
+        if (ownerBanner) {
+          ownerBanner.style.display = 'block';
+          if (!closeCheck.allowed) {
+            ownerBanner.className = 'shift-lock-banner is-blocked';
+            ownerBanner.innerHTML = `🔒 <strong>Shift Terkunci:</strong> ${escapeHtml(closeCheck.reason)}`;
+          } else if (closeCheck.isOverride && shift.cashierUsername) {
+            ownerBanner.className = 'shift-lock-banner';
+            ownerBanner.innerHTML = `🛡️ <strong>Mode Override (${escapeHtml(GreenwoodAdminDB.getActiveRole())}):</strong> Shift ini dibuka oleh <strong>${escapeHtml(shift.cashierName)}</strong>. Anda berwenang menutup/merekonsiliasi.`;
+          } else {
+            ownerBanner.className = 'shift-lock-banner';
+            ownerBanner.innerHTML = `👤 <strong>Pemilik Shift Aktif:</strong> ${escapeHtml(shift.cashierName)}${shift.cashierShiftSlot ? ' &bull; ' + escapeHtml(shift.cashierShiftSlot) : ''}`;
+          }
+        }
+        if (closeBtn) {
+          closeBtn.disabled = !closeCheck.allowed;
+          closeBtn.style.opacity = closeCheck.allowed ? '1' : '0.45';
+          closeBtn.style.cursor = closeCheck.allowed ? 'pointer' : 'not-allowed';
+        }
 
         const summary = GreenwoodAdminDB.getShiftCurrentSummary();
         document.getElementById('shiftModalOpeningFloat').textContent = formatRupiah(summary.openingCashFloat);
@@ -10065,6 +10762,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function handleCloseShiftSubmit() {
+      const closeCheck = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.canCloseActiveShift)
+        ? GreenwoodAdminDB.canCloseActiveShift()
+        : { allowed: true };
+      if (!closeCheck.allowed) {
+        alert(`Akses Ditolak: ${closeCheck.reason}`);
+        return;
+      }
+
       const actualVal = document.getElementById('shiftActualCashInput').value;
       if (actualVal === '') {
         alert('Silakan masukkan hasil hitung fisik uang di laci kasir terlebih dahulu.');
@@ -10317,6 +11022,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const countRegular = allCustomers.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
       const countBday = allCustomers.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-')).length;
 
+      const activeRoleForCrm = GreenwoodAdminDB.getActiveRole();
+      const canMonitorRisk = activeRoleForCrm === 'Owner' || activeRoleForCrm === 'Manager';
+      const flaggedList = (canMonitorRisk && GreenwoodAdminDB.getFlaggedNotesSummary)
+        ? GreenwoodAdminDB.getFlaggedNotesSummary()
+        : [];
+      const riskyCountByCust = {};
+      flaggedList.forEach(item => {
+        riskyCountByCust[item.customerId] = (riskyCountByCust[item.customerId] || 0) + 1;
+      });
+      const countRiskyCust = Object.keys(riskyCountByCust).length;
+
       // Update chip counts
       if (document.getElementById('chipCountAll')) document.getElementById('chipCountAll').textContent = allCustomers.length;
       if (document.getElementById('chipCountVip')) document.getElementById('chipCountVip').textContent = countVip;
@@ -10324,6 +11040,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (document.getElementById('chipCountNew')) document.getElementById('chipCountNew').textContent = countNew;
       if (document.getElementById('chipCountPassive')) document.getElementById('chipCountPassive').textContent = countPassive;
       if (document.getElementById('chipCountBday')) document.getElementById('chipCountBday').textContent = countBday;
+      const chipRiskyEl = document.getElementById('chipRisky');
+      if (chipRiskyEl) chipRiskyEl.style.display = canMonitorRisk ? 'inline-flex' : 'none';
+      if (document.getElementById('chipCountRisky')) document.getElementById('chipCountRisky').textContent = countRiskyCust;
 
       // Apply current pipeline chip filter
       let filtered = customers;
@@ -10337,6 +11056,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         filtered = customers.filter(c => c.passiveFlag);
       } else if (currentPipelineFilter === 'birthday') {
         filtered = customers.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-'));
+      } else if (currentPipelineFilter === 'risky' && canMonitorRisk) {
+        filtered = customers.filter(c => Boolean(riskyCountByCust[c.id]));
       }
 
       const badgeCount = document.getElementById('badgeCrmCount');
@@ -10377,10 +11098,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const canSeePhone = GreenwoodAdminDB.hasPermission('crm_phone');
         const phoneDisplay = canSeePhone ? escapeHtml(c.phone) : (c.phone ? c.phone.substring(0, 4) + '••••' + c.phone.slice(-3) : '-');
 
+        const custRiskCount = canMonitorRisk ? (riskyCountByCust[c.id] || 0) : 0;
+        const riskBadgeHtml = custRiskCount > 0
+          ? `<span class="crm-risk-inline-badge" title="Ada ${custRiskCount} catatan berisiko perlu ditinjau">🚨 ${custRiskCount} Risiko</span>`
+          : '';
+
         return `
           <tr>
             <td>
-              <div style="font-weight: 700; color: #fff; cursor: pointer;" onclick="openCustomerDetailModal('${c.id}')">${escapeHtml(c.name)}</div>
+              <div style="font-weight: 700; color: #fff; cursor: pointer;" onclick="openCustomerDetailModal('${c.id}')">${escapeHtml(c.name)}${riskBadgeHtml}</div>
               <div style="font-size: 11px; color: var(--text-muted);">${c.id}</div>
             </td>
             <td>
@@ -10552,10 +11278,51 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const hospSaveWrap = document.getElementById('hospSaveWrap');
       if (hospSaveWrap) hospSaveWrap.style.display = canEditHosp ? 'flex' : 'none';
 
-      // Handover Note
+      // Handover Note + Moderation Controls
+      const activeCardRole = GreenwoodAdminDB.getActiveRole();
+      const canModerateCard = (activeCardRole === 'Owner' || activeCardRole === 'Manager');
+      const handoverObj = card.customer.handoverNote || {};
+      const handoverText = handoverObj.text || '';
       const handoverInput = document.getElementById('inputHandoverNote');
       if (handoverInput) {
-        handoverInput.value = (card.customer.handoverNote && card.customer.handoverNote.text) ? card.customer.handoverNote.text : '';
+        handoverInput.value = handoverText;
+      }
+      const btnDelHandover = document.getElementById('btnDeleteHandoverNote');
+      if (btnDelHandover) {
+        btnDelHandover.style.display = (canModerateCard && handoverText.trim().length > 0) ? 'inline-flex' : 'none';
+      }
+      const handoverMeta = document.getElementById('handoverMetaRow');
+      if (handoverMeta) {
+        if (handoverText.trim().length > 0) {
+          const hRisk = (GreenwoodAdminDB.scanNoteRisk) ? GreenwoodAdminDB.scanNoteRisk(handoverText) : { isRisky: false };
+          const hRiskHtml = (canModerateCard && hRisk.isRisky)
+            ? `<span class="gc-risk-badge ${hRisk.severity === 'high' ? 'gc-risk-badge-high' : 'gc-risk-badge-med'}">⚠️ ${escapeHtml(hRisk.categories.join(' / '))}</span> `
+            : '';
+          const hAuthor = handoverObj.authorBarberName ? `Oleh: ${escapeHtml(handoverObj.authorBarberName)}` : '';
+          handoverMeta.innerHTML = `${hRiskHtml}<span class="gc-note-meta">${hAuthor}</span>`;
+          handoverMeta.style.display = 'block';
+        } else {
+          handoverMeta.style.display = 'none';
+          handoverMeta.innerHTML = '';
+        }
+      }
+
+      // Layer 3 Privacy Box: Hidden strictly from Cashier; Audit mode for Owner/Manager
+      const layer3Box = document.getElementById('guestCardLayer3Box');
+      if (layer3Box) {
+        layer3Box.style.display = (activeCardRole === 'Cashier') ? 'none' : 'block';
+      }
+      const layer3Label = document.getElementById('layer3HeaderLabel');
+      const layer3Hint = document.getElementById('layer3AppendOnlyHint');
+      if (layer3Label) {
+        layer3Label.textContent = canModerateCard
+          ? 'Layer 3: Semua Catatan Obrolan Barber (Mode Monitoring & Moderasi)'
+          : 'Layer 3: Catatan Obrolan Personal Anda (Privat • Hanya Terlihat oleh Anda)';
+      }
+      if (layer3Hint) {
+        layer3Hint.textContent = canModerateCard
+          ? 'Owner & Manager dapat Edit / Hapus (tercatat di Audit Trail)'
+          : 'Auto-purge 60 hari • Barber hanya dapat menambah (tidak dapat menghapus)';
       }
 
       // 5. Zone 4: Photo Gallery 4 Angles + Top & Before (6 slots)
@@ -10691,8 +11458,43 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (!activeCustomerDetail || !GreenwoodAdminDB) return;
       const input = document.getElementById('inputHandoverNote');
       if (!input) return;
-      GreenwoodAdminDB.saveHandoverNote(activeCustomerDetail.id, input.value.trim());
-      alert("🤝 Pesan handover untuk barber pengganti berhasil disimpan!");
+      const val = input.value.trim();
+      const ok = GreenwoodAdminDB.saveHandoverNote(activeCustomerDetail.id, val);
+      if (!ok) {
+        alert("Kebijakan Append-Only: Barber tidak dapat menghapus pesan handover yang sudah ada. Hubungi Store Manager atau Owner jika perlu dihapus.");
+        openCustomerDetailModal(activeCustomerDetail.id);
+        return;
+      }
+      const risk = GreenwoodAdminDB.scanNoteRisk ? GreenwoodAdminDB.scanNoteRisk(val) : { isRisky: false };
+      if (risk.isRisky) {
+        alert(`⚠️ Pesan handover tersimpan, namun sistem mendeteksi kata berisiko (${risk.categories.join(', ')}). Catatan ditandai untuk tinjauan Owner & Manager.`);
+      } else {
+        alert("🤝 Pesan handover untuk barber pengganti berhasil disimpan!");
+      }
+      openCustomerDetailModal(activeCustomerDetail.id);
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role === 'Owner' || role === 'Manager') {
+        renderCrmTable();
+        renderActivityLogs();
+      }
+    }
+
+    function handleDeleteHandoverNote() {
+      if (!activeCustomerDetail || !GreenwoodAdminDB) return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        alert("Akses Ditolak: Hanya Owner dan Store Manager yang dapat menghapus pesan handover.");
+        return;
+      }
+      const reason = prompt("Alasan penghapusan pesan handover (tercatat di Audit Trail):", "Konten tidak sesuai kebijakan toko");
+      if (reason === null) return;
+      const ok = GreenwoodAdminDB.deleteHandoverNote(activeCustomerDetail.id, reason.trim() || "Moderasi kebijakan toko");
+      if (ok) {
+        alert("✅ Pesan handover telah dihapus dan dicatat di Log Audit.");
+        openCustomerDetailModal(activeCustomerDetail.id);
+        renderCrmTable();
+        renderActivityLogs();
+      }
     }
 
     function handleSaveHospitality() {
@@ -10727,42 +11529,114 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     function handleRemoveRapportTopic(topic) {
       if (!activeCustomerDetail || !GreenwoodAdminDB) return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        alert("Kebijakan Append-Only: Barber tidak dapat menghapus topik minat tamu. Hubungi Owner atau Store Manager.");
+        return;
+      }
+      const reason = prompt(`Alasan menghapus topik "${topic}" (tercatat di Audit Trail):`, "Topik tidak relevan / sensitif");
+      if (reason === null) return;
       const topics = (activeGuestCard && activeGuestCard.rapportTopics) ? activeGuestCard.rapportTopics.filter(t => t !== topic) : [];
-      GreenwoodAdminDB.saveRapportTopics(activeCustomerDetail.id, topics);
+      GreenwoodAdminDB.saveRapportTopics(activeCustomerDetail.id, topics, reason.trim() || "Moderasi topik minat");
       openCustomerDetailModal(activeCustomerDetail.id);
+      renderActivityLogs();
     }
 
     function renderRapportTopicsPills(topics) {
       const container = document.getElementById('zoneRapportTopicsPills');
       if (!container) return;
+      const role = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : '';
+      const canModerate = role === 'Owner' || role === 'Manager';
       if (!topics || topics.length === 0) {
         container.innerHTML = '<span style="font-size: 11.5px; color: var(--text-muted); font-style: italic;">Belum ada topik minat dicatat. Klik "+ Tambah Topik" untuk mencatat minat umum tamu.</span>';
         return;
       }
-      container.innerHTML = topics.map(t => `
-        <span class="topic-pill">
-          <span>${escapeHtml(t)}</span>
-          <span class="remove-topic" onclick="handleRemoveRapportTopic('${escapeHtml(t)}')">&times;</span>
-        </span>
-      `).join('');
+      container.innerHTML = topics.map(t => {
+        const safeJs = String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <span class="topic-pill">
+            <span>${escapeHtml(t)}</span>
+            ${canModerate ? `<span class="remove-topic" role="button" tabindex="0" title="Hapus topik (Khusus Owner/Manager)" onclick="handleRemoveRapportTopic('${escapeHtml(safeJs)}')">&times;</span>` : ''}
+          </span>
+        `;
+      }).join('');
     }
 
     /**
-     * Tambah Catatan Personal Barber (Layer 3)
+     * Tambah Catatan Personal Barber (Layer 3 - Append-Only untuk Barber)
      */
     function handleAddPersonalNote() {
       if (!activeCustomerDetail || !GreenwoodAdminDB) return;
       const input = document.getElementById('inputNewPersonalNote');
       if (!input || !input.value.trim()) return;
+      const noteText = input.value.trim();
 
-      GreenwoodAdminDB.addConversationNote(activeCustomerDetail.id, {
+      const added = GreenwoodAdminDB.addConversationNote(activeCustomerDetail.id, {
         layer: 'personal',
-        text: input.value.trim(),
+        text: noteText,
         followUp: true,
-        followUpText: input.value.trim()
+        followUpText: noteText
       });
       input.value = '';
+      if (added && added.risk && added.risk.isRisky) {
+        alert(`⚠️ Catatan tersimpan, namun terdeteksi kata berisiko (${added.risk.categories.join(', ')}). Owner & Store Manager mendapat penanda otomatis untuk meninjau.`);
+      }
       openCustomerDetailModal(activeCustomerDetail.id);
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role === 'Owner' || role === 'Manager') {
+        renderCrmTable();
+        renderActivityLogs();
+      }
+    }
+
+    function handleEditPersonalNote(custId, noteId) {
+      if (!GreenwoodAdminDB) return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        alert("Akses Ditolak: Hanya Owner dan Store Manager yang berwenang mengedit catatan.");
+        return;
+      }
+      const existing = (activeGuestCard && activeGuestCard.conversationNotes || []).find(n => n.id === noteId);
+      const oldText = existing ? existing.text : '';
+      const newText = prompt("Edit isi catatan tamu (teks asli tetap tersimpan di Audit Trail):", oldText);
+      if (newText === null) return;
+      const clean = newText.trim();
+      if (!clean) {
+        alert("Isi catatan tidak boleh kosong. Gunakan tombol Hapus jika ingin menghapus catatan.");
+        return;
+      }
+      const reason = prompt("Alasan moderasi / edit catatan:", "Koreksi redaksi / menjaga etika bisnis");
+      if (reason === null) return;
+      const res = GreenwoodAdminDB.editConversationNote(custId, noteId, clean, reason.trim() || "Koreksi redaksi");
+      if (!res || !res.ok) {
+        alert((res && res.error) || "Gagal memperbarui catatan.");
+        return;
+      }
+      openCustomerDetailModal(custId);
+      renderCrmTable();
+      renderActivityLogs();
+    }
+
+    function handleDeletePersonalNote(custId, noteId) {
+      if (!GreenwoodAdminDB) return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        alert("Akses Ditolak: Hanya Owner dan Store Manager yang berwenang menghapus catatan.");
+        return;
+      }
+      const reason = prompt("Alasan penghapusan catatan (wajib tercatat di Audit Trail):", "Konten sensitif / berisiko bagi bisnis");
+      if (reason === null) return;
+      if (!confirm("Hapus catatan ini dari kartu tamu? Riwayat teks asli & nama penulis tetap tersimpan permanen di Log Audit.")) {
+        return;
+      }
+      const res = GreenwoodAdminDB.deleteConversationNote(custId, noteId, reason.trim() || "Konten berisiko bagi bisnis");
+      if (!res || !res.ok) {
+        alert((res && res.error) || "Gagal menghapus catatan.");
+        return;
+      }
+      openCustomerDetailModal(custId);
+      renderCrmTable();
+      renderActivityLogs();
     }
 
     function handleMarkFollowUpDone() {
@@ -10778,23 +11652,54 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const list = document.getElementById('personalNotesList');
       if (!list) return;
 
+      const role = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : '';
+      const canModerate = role === 'Owner' || role === 'Manager';
+
+      if (role === 'Cashier') {
+        list.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">Catatan personal Barber dilindungi dari akses Kasir.</div>';
+        return;
+      }
+
       const personalNotes = (notes || []).filter(n => n.layer === 'personal');
       if (personalNotes.length === 0) {
-        list.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">Tidak ada catatan obrolan personal aktif.</div>';
+        list.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">Belum ada catatan obrolan personal aktif.</div>';
         return;
       }
 
       list.innerHTML = personalNotes.map(n => {
-        const expStr = n.expiresAt ? new Date(n.expiresAt).toLocaleDateString('id-ID', { day:'numeric', month:'short' }) : '60 hari';
+        const expStr = n.expiresAt ? new Date(n.expiresAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '60 hari';
+        const createdStr = n.createdAt
+          ? new Date(n.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB'
+          : '';
+        const authorTag = n.authorAccount
+          ? `${escapeHtml(n.authorBarberName || 'Barber')} (@${escapeHtml(n.authorAccount)})`
+          : escapeHtml(n.authorBarberName || 'Barber');
+        const risk = n.risk || (GreenwoodAdminDB.scanNoteRisk ? GreenwoodAdminDB.scanNoteRisk(n.text) : { isRisky: false });
+        const cardRiskClass = (canModerate && risk && risk.isRisky)
+          ? (risk.severity === 'high' ? ' is-risk-high' : ' is-risk-med')
+          : '';
+        const riskBadgeHtml = (risk && risk.isRisky)
+          ? `<div class="gc-risk-badge ${risk.severity === 'high' ? 'gc-risk-badge-high' : 'gc-risk-badge-med'}">⚠️ ${risk.severity === 'high' ? 'RISIKO TINGGI' : 'PERLU TINJAU'}: ${escapeHtml((risk.categories || []).join(' / '))}${(canModerate && risk.matchedKeywords && risk.matchedKeywords.length) ? ' (' + escapeHtml(risk.matchedKeywords.join(', ')) + ')' : ''}</div>`
+          : '';
+        const modStampHtml = n.moderatedBy
+          ? `<div class="gc-mod-stamp">✏️ Dimoderasi oleh ${escapeHtml(n.moderatedBy)}${n.moderationReason ? ' • Alasan: ' + escapeHtml(n.moderationReason) : ''}</div>`
+          : '';
+
         return `
-          <div style="background: rgba(14,31,24,0.6); padding: 8px 10px; border-radius: 6px; border-left: 2px solid #38bdf8; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="color: #fff; font-weight: 500;">"${escapeHtml(n.text)}"</div>
-              <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
-                Oleh: ${escapeHtml(n.authorBarberName)} &bull; ${n.isDone ? '✓ Selesai' : `Aktif (Kadaluarsa: ${expStr})`}
+          <div class="gc-note-card${cardRiskClass}" data-note-id="${escapeHtml(n.id)}">
+            <div style="flex: 1; min-width: 0;">
+              ${riskBadgeHtml}
+              <div class="gc-note-text">"${escapeHtml(n.text)}"</div>
+              <div class="gc-note-meta">
+                Oleh: <strong>${authorTag}</strong>${createdStr ? ' &bull; ' + escapeHtml(createdStr) : ''} &bull; ${n.isDone ? '✓ Selesai' : `Aktif (Kadaluarsa: ${expStr})`}
               </div>
+              ${modStampHtml}
             </div>
-            ${(!n.isDone) ? `<button type="button" class="btn-portal-action" style="font-size: 10px; padding: 2px 6px;" onclick="GreenwoodAdminDB.markFollowUpDone('${activeCustomerDetail.id}', '${n.id}'); openCustomerDetailModal('${activeCustomerDetail.id}');">✓ Selesai</button>` : ''}
+            <div class="gc-note-actions">
+              ${(!n.isDone) ? `<button type="button" class="gc-btn-mod" onclick="GreenwoodAdminDB.markFollowUpDone('${activeCustomerDetail.id}', '${n.id}'); openCustomerDetailModal('${activeCustomerDetail.id}');">✓ Selesai</button>` : ''}
+              ${canModerate ? `<button type="button" class="gc-btn-mod gc-btn-mod-edit" onclick="handleEditPersonalNote('${activeCustomerDetail.id}', '${n.id}')">Edit</button>` : ''}
+              ${canModerate ? `<button type="button" class="gc-btn-mod gc-btn-mod-del" onclick="handleDeletePersonalNote('${activeCustomerDetail.id}', '${n.id}')">Hapus</button>` : ''}
+            </div>
           </div>
         `;
       }).join('');
@@ -11790,10 +12695,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           lines.push([csvCell(c.name || ''), csvCell(c.phone || ''), csvCell(c.email || ''), csvCell(catLabel), csvCell(c.lastVisit || c.lastVisitDate || ''), c.visitCount || 0, c.totalSpend || 0].join(','));
         });
       } else if (targetScope === 'audit') {
-        const logs = GreenwoodAdminDB.getActivityLogs ? (GreenwoodAdminDB.getActivityLogs() || []) : [];
-        lines.push('Waktu (WIB),Aktor,Aksi / Modul,Detail Aktivitas,Cabang');
+        const logs = GreenwoodAdminDB.getActivityLogs ? (GreenwoodAdminDB.getActivityLogs(200) || []) : [];
+        lines.push('Waktu (WIB),Aktor,Kategori,Aksi / Modul,Detail Aktivitas,Cabang');
         logs.forEach(l => {
-          lines.push([csvCell(l.timestampFormatted || l.time || ''), csvCell(l.actorRole || l.actor || ''), csvCell(l.action || ''), csvCell(l.detail || l.description || ''), csvCell(l.branch_id || 'kbp-main')].join(','));
+          lines.push([
+            csvCell(l.dateFormatted || l.timestampFormatted || l.time || ''),
+            csvCell(l.actor || l.actorRole || ''),
+            csvCell(l.category || 'system'),
+            csvCell(l.action || ''),
+            csvCell(l.details || l.detail || l.description || ''),
+            csvCell(l.branch_id || 'kbp-main')
+          ].join(','));
         });
       } else if (targetScope === 'insights') {
         const heat = GreenwoodAdminDB.getChairUtilisationHeatmap();
@@ -12139,12 +13051,81 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     // Analytics and busy hours visualization
 
+    let activeAuditCategoryFilter = 'all';
+
+    function setAuditCategoryFilter(cat) {
+      activeAuditCategoryFilter = cat || 'all';
+      const btnAll = document.getElementById('btnAuditCatAll');
+      const btnMod = document.getElementById('btnAuditCatMod');
+      const btnAuth = document.getElementById('btnAuditCatAuth');
+      if (btnAll) btnAll.classList.toggle('active', activeAuditCategoryFilter === 'all');
+      if (btnMod) btnMod.classList.toggle('active', activeAuditCategoryFilter === 'moderation_risk');
+      if (btnAuth) btnAuth.classList.toggle('active', activeAuditCategoryFilter === 'auth_shift');
+      renderActivityLogs();
+    }
+
+    function renderFlaggedNotesPanel() {
+      const panel = document.getElementById('mnFlaggedNotesPanel');
+      if (!panel || typeof GreenwoodAdminDB === 'undefined') return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role !== 'Owner' && role !== 'Manager') {
+        panel.style.display = 'none';
+        return;
+      }
+      const flagged = GreenwoodAdminDB.getFlaggedNotesSummary ? GreenwoodAdminDB.getFlaggedNotesSummary() : [];
+      panel.style.display = 'block';
+      if (flagged.length === 0) {
+        panel.className = 'mn-flagged-panel is-clear';
+        panel.innerHTML = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px;">
+          <span>✅ <strong>Pemantauan Catatan Kartu Tamu Aman</strong> &bull; Tidak ada catatan barber yang terdeteksi melanggar etika, anti-poaching, atau UU PDP.</span>
+          <span style="font-size:11px; opacity:0.85;">Scanner risiko aktif otomatis</span>
+        </div>`;
+        return;
+      }
+
+      const typeLabel = { conversation: 'Catatan Personal', internal: 'Catatan Internal', handover: 'Pesan Handover' };
+      panel.className = 'mn-flagged-panel';
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="font-size:12.5px; font-weight:700;">
+            🚨 Ditemukan ${flagged.length} Catatan Berisiko yang Perlu Ditinjau Owner / Manager
+          </div>
+          <span style="font-size:11px; opacity:0.85;">Klik Tinjau untuk mengedit atau menghapus dengan alasan audit</span>
+        </div>
+        ${flagged.map(f => `
+          <div class="mn-flagged-card">
+            <div style="flex:1; min-width:220px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+                <span class="gc-risk-badge ${f.risk.severity === 'high' ? 'gc-risk-badge-high' : 'gc-risk-badge-med'}" style="margin-bottom:0;">
+                  ${f.risk.severity === 'high' ? 'TINGGI' : 'SEDANG'}: ${escapeHtml((f.risk.categories || []).join(' / '))}
+                </span>
+                <strong style="font-size:12px;">${escapeHtml(f.customerName)}</strong>
+                <span style="font-size:10.5px; opacity:0.8;">(${escapeHtml(typeLabel[f.type] || 'Catatan')} &bull; ${escapeHtml(f.author)})</span>
+              </div>
+              <div style="font-size:12px; font-style:italic; word-break:break-word;">"${escapeHtml(f.text.length > 140 ? f.text.slice(0, 140) + '...' : f.text)}"</div>
+              <div style="font-size:10px; opacity:0.78; margin-top:2px;">Kata terdeteksi: <code>${escapeHtml((f.risk.matchedKeywords || []).join(', '))}</code></div>
+            </div>
+            <button type="button" class="btn-gold-action" style="font-size:11px; padding:6px 11px; white-space:nowrap;" onclick="openCustomerDetailModal('${escapeHtml(f.customerId)}')">
+              Tinjau &amp; Moderasi
+            </button>
+          </div>
+        `).join('')}
+      `;
+    }
+
     function renderActivityLogs() {
-      let logs = GreenwoodAdminDB.getActivityLogs(30) || [];
+      renderFlaggedNotesPanel();
+      let logs = GreenwoodAdminDB.getActivityLogs(120) || [];
+      if (activeAuditCategoryFilter === 'moderation_risk') {
+        logs = logs.filter(l => l.category === 'risk' || l.category === 'moderation' || /moderasi|risiko/i.test(l.action || ''));
+      } else if (activeAuditCategoryFilter === 'auth_shift') {
+        logs = logs.filter(l => l.category === 'auth' || l.category === 'shift' || /login|akun|shift|pin/i.test(l.action || ''));
+      }
       const q = (document.getElementById('mnAuditSearchInput')?.value || '').trim().toLowerCase();
       if (q) {
         logs = logs.filter(l =>
           (l.actor || '').toLowerCase().includes(q) ||
+          (l.actorUsername || '').toLowerCase().includes(q) ||
           (l.action || '').toLowerCase().includes(q) ||
           (l.details || '').toLowerCase().includes(q)
         );
@@ -12159,15 +13140,26 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         return;
       }
 
-      tbody.innerHTML = logs.map(l => `
-        <tr>
-          <td style="white-space:nowrap; color:var(--mn-text-muted); font-size:11.5px;">${escapeHtml(l.dateFormatted)}</td>
-          <td><strong>${escapeHtml(l.actor)}</strong></td>
-          <td><span class="mn-pill mn-pill-green">${escapeHtml(l.action)}</span></td>
-          <td style="color:var(--mn-text-secondary);">${escapeHtml(l.details)}</td>
-          <td><span class="mn-pill mn-pill-gray">${escapeHtml(l.branch_id)}</span></td>
-        </tr>
-      `).join('');
+      const pillByCat = {
+        risk: 'mn-pill-red',
+        moderation: 'mn-pill-gold',
+        auth: 'mn-pill-blue',
+        shift: 'mn-pill-green',
+        system: 'mn-pill-gray'
+      };
+
+      tbody.innerHTML = logs.map(l => {
+        const pillCls = pillByCat[l.category] || 'mn-pill-green';
+        return `
+          <tr>
+            <td style="white-space:nowrap; color:var(--mn-text-muted); font-size:11.5px;">${escapeHtml(l.dateFormatted || '')}</td>
+            <td><strong>${escapeHtml(l.actor || '-')}</strong></td>
+            <td><span class="mn-pill ${pillCls}">${escapeHtml(l.action || '')}</span></td>
+            <td style="color:var(--mn-text-secondary); word-break:break-word;">${escapeHtml(l.details || '')}</td>
+            <td><span class="mn-pill mn-pill-gray">${escapeHtml(l.branch_id || 'kbp-main')}</span></td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // System settings and branch configuration
@@ -12192,13 +13184,20 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function populateSettingsPinInputs() {
-      if (typeof GreenwoodAdminDB !== 'undefined') {
-        const pins = GreenwoodAdminDB.getRolePins();
-        if (document.getElementById('pinOwnerInput')) document.getElementById('pinOwnerInput').value = pins.Owner || '2050';
-        if (document.getElementById('pinManagerInput')) document.getElementById('pinManagerInput').value = pins.Manager || '3030';
-        if (document.getElementById('pinCashierInput')) document.getElementById('pinCashierInput').value = pins.Cashier || '1010';
-        if (document.getElementById('pinBarberInput')) document.getElementById('pinBarberInput').value = pins.Barber || '0000';
-      }
+      const container = document.getElementById('settingsAccountsQuickList');
+      if (!container || typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getAccounts) return;
+      const accounts = GreenwoodAdminDB.getAccounts();
+      const roleClass = { Owner: 'acc-role-owner', Manager: 'acc-role-manager', Cashier: 'acc-role-cashier', Barber: 'acc-role-barber' };
+      container.innerHTML = accounts.map(a => `
+        <div class="gc-note-card" style="border-left-color: ${a.active === false ? '#ef4444' : 'var(--accent-gold)'}; flex-direction: column; gap: 4px;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:6px;">
+            <strong style="font-size:12px;">@${escapeHtml(a.username)}</strong>
+            <span class="acc-role-pill ${roleClass[a.role] || 'acc-role-barber'}">${escapeHtml(a.role)}</span>
+          </div>
+          <div class="gc-note-text" style="font-size:12px;">${escapeHtml(a.displayName)}</div>
+          <div class="gc-note-meta">${escapeHtml(a.shiftLabel || a.jobTitle || '')} &bull; ${a.active === false ? '🔴 Nonaktif' : '🟢 Aktif'}</div>
+        </div>
+      `).join('');
     }
 
     function toggleTipsFeature(enabled) {
@@ -12261,33 +13260,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function handleSaveNewPinFromSettings(e) {
-      e.preventDefault();
-      const pOwner = document.getElementById('pinOwnerInput')?.value.trim();
-      const pManager = document.getElementById('pinManagerInput')?.value.trim();
-      const pCashier = document.getElementById('pinCashierInput')?.value.trim();
-      const pBarber = document.getElementById('pinBarberInput')?.value.trim();
-
-      if (!pOwner || !pManager || !pCashier || !pBarber) {
-        alert('Semua PIN peran wajib diisi!');
-        return;
-      }
-
-      const list = [pOwner, pManager, pCashier, pBarber];
-      const unique = new Set(list);
-      if (unique.size !== list.length) {
-        alert("Peringatan: Setiap peran wajib memiliki PIN yang berbeda (unik) agar sistem dapat mendeteksi peran secara akurat.");
-        return;
-      }
-
-      GreenwoodAdminDB.saveRolePins({
-        Owner: pOwner,
-        Manager: pManager,
-        Cashier: pCashier,
-        Barber: pBarber
-      });
-
-      alert('Seluruh PIN peran staf berhasil disimpan!');
+      if (e) e.preventDefault();
       closeSettingsModal();
+      openPinModal();
     }
 
     // Google Calendar API sandbox simulation
@@ -12361,16 +13336,18 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     function switchBarberProfile(barberId) {
       if (typeof GreenwoodAdminDB === 'undefined') return;
+      const role = GreenwoodAdminDB.getActiveRole();
+      const acc = GreenwoodAdminDB.getActiveAccount ? GreenwoodAdminDB.getActiveAccount() : null;
+      if (role === 'Barber' && acc && acc.barberId && barberId !== acc.barberId) {
+        const profSelect = document.getElementById('barberProfileSelect');
+        if (profSelect) profSelect.value = acc.barberId;
+        alert('Akses Terisolasi: Setiap Barber hanya dapat mengakses kursi & data akunnya sendiri.');
+        return;
+      }
       const staffList = GreenwoodAdminDB.getStaff();
       const staff = staffList.find(s => s.id === barberId);
       const name = staff ? staff.name : 'Barber';
       GreenwoodAdminDB.setActiveBarber(barberId, name);
-
-      // Update badge text in top header
-      const badgeText = document.getElementById('userRoleBadgeText');
-      if (badgeText) {
-        badgeText.textContent = `Barber: ${name}`;
-      }
 
       // Sync select elements
       const profSelect = document.getElementById('barberProfileSelect');
@@ -13133,6 +14110,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             if (typeof renderDurationEfficiencyView === 'function') {
               renderDurationEfficiencyView();
             }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
+              GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((syncRes) => {
+                if (syncRes && (syncRes.accounts || syncRes.cards)) {
+                  const r = GreenwoodAdminDB.getActiveRole();
+                  if (r === 'Owner' || r === 'Manager') {
+                    renderCrmTable();
+                    renderActivityLogs();
+                  }
+                }
+              }).catch(() => {});
+            }
           } else {
             if (dot) dot.className = 'sync-dot dot-offline';
             if (txt) txt.textContent = 'Mode Penyimpanan Lokal (Offline Storage Aktif)';
@@ -13237,22 +14225,148 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       closeWalkinModal();
     }
 
-    function openPinModal() {
-      if (typeof GreenwoodAdminDB !== 'undefined' && !GreenwoodAdminDB.isSuperAdmin()) {
-        alert("Akses Ditolak: Hanya Owner (Super Admin) yang berwenang melihat atau memperbarui PIN otorisasi peran.");
+    function showAccMgrFeedback(msg, isError) {
+      const box = document.getElementById('accMgrStatusMsg');
+      if (!box) return;
+      box.style.display = 'block';
+      box.style.background = isError ? 'rgba(220,38,38,0.2)' : 'rgba(16,185,129,0.2)';
+      box.style.border = isError ? '1px solid rgba(248,113,113,0.6)' : '1px solid rgba(32,201,151,0.6)';
+      box.style.color = isError ? '#ef4444' : '#10b981';
+      box.textContent = msg;
+      clearTimeout(window._accMgrTimer);
+      window._accMgrTimer = setTimeout(() => { box.style.display = 'none'; }, 4000);
+    }
+
+    function renderAccountsManagerTable() {
+      const tbody = document.getElementById('accountsManagerTableBody');
+      if (!tbody || typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getAccounts) return;
+      const accounts = GreenwoodAdminDB.getAccounts();
+      const roleClass = {
+        Owner: 'acc-role-owner',
+        Manager: 'acc-role-manager',
+        Cashier: 'acc-role-cashier',
+        Barber: 'acc-role-barber'
+      };
+      tbody.innerHTML = accounts.map(a => {
+        const u = escapeHtml(a.username);
+        const isOwner = a.username === 'owner';
+        const isActive = a.active !== false;
+        return `
+          <tr class="${isActive ? '' : 'is-inactive'}" data-acc-row="${u}">
+            <td>
+              <code style="font-weight:700; font-size:12px;">@${u}</code>
+              ${(a.chair && a.chair !== '-') ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">${escapeHtml(a.chair)}</div>` : ''}
+            </td>
+            <td>
+              <span class="acc-role-pill ${roleClass[a.role] || 'acc-role-barber'}">${escapeHtml(a.role)}</span>
+              <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">${escapeHtml(a.jobTitle || '')}</div>
+            </td>
+            <td>
+              <input type="text" id="accName_${u}" class="acc-mgr-input" value="${escapeHtml(a.displayName)}" aria-label="Nama pegawai ${u}">
+            </td>
+            <td>
+              <input type="text" id="accShift_${u}" class="acc-mgr-input" value="${escapeHtml(a.shiftLabel || '')}" placeholder="Contoh: 10:00 - 15:00" aria-label="Shift ${u}">
+            </td>
+            <td>
+              <input type="password" id="accPin_${u}" class="acc-mgr-input" value="" placeholder="Kosong = tetap" minlength="4" maxlength="16" autocomplete="new-password" aria-label="PIN baru ${u}">
+            </td>
+            <td>
+              <button type="button" class="acc-status-btn ${isActive ? '' : 'is-off'}" ${isOwner ? 'disabled title="Akun Owner utama tidak dapat dinonaktifkan"' : `onclick="handleToggleAccountActive('${u}')"`}>
+                ${isActive ? 'Aktif' : 'Nonaktif'}
+              </button>
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button type="button" class="btn-gold-action" style="font-size:11px; padding:6px 11px;" onclick="handleSaveSingleAccount('${u}')">Simpan</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleSaveSingleAccount(username) {
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      const nameEl = document.getElementById('accName_' + username);
+      const shiftEl = document.getElementById('accShift_' + username);
+      const pinEl = document.getElementById('accPin_' + username);
+      const patch = {
+        displayName: nameEl ? nameEl.value.trim() : '',
+        shiftLabel: shiftEl ? shiftEl.value.trim() : '',
+        newPin: pinEl ? pinEl.value.trim() : ''
+      };
+      if (!patch.displayName) {
+        showAccMgrFeedback(`Nama pegawai untuk @${username} tidak boleh kosong.`, true);
         return;
       }
-      const pins = GreenwoodAdminDB.getRolePins();
-      if (document.getElementById('modalPinOwner')) document.getElementById('modalPinOwner').value = pins.Owner || '2050';
-      if (document.getElementById('modalPinManager')) document.getElementById('modalPinManager').value = pins.Manager || '3030';
-      if (document.getElementById('modalPinCashier')) document.getElementById('modalPinCashier').value = pins.Cashier || '1010';
-      if (document.getElementById('modalPinBarber')) document.getElementById('modalPinBarber').value = pins.Barber || '0000';
+      const res = GreenwoodAdminDB.updateAccount(username, patch);
+      if (!res || !res.ok) {
+        showAccMgrFeedback((res && res.error) || 'Gagal menyimpan akun.', true);
+        return;
+      }
+      if (res.unchanged) {
+        showAccMgrFeedback(`Tidak ada perubahan pada akun @${username}.`, false);
+        return;
+      }
+      if (pinEl) pinEl.value = '';
+      renderAccountsManagerTable();
+      populateSettingsPinInputs();
+      applyRolePermissionsToUI();
+      if (typeof renderStaffCards === 'function') renderStaffCards();
+      if (typeof renderActivityLogs === 'function') renderActivityLogs();
+      showAccMgrFeedback(`Akun @${username} (${res.account.displayName}) berhasil diperbarui${patch.newPin ? ' & PIN baru aktif' : ''} serta disinkronkan ke cloud.`, false);
+    }
+
+    function handleToggleAccountActive(username) {
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      const acc = (GreenwoodAdminDB.getAccounts() || []).find(a => a.username === username);
+      if (!acc) return;
+      const nextState = acc.active === false;
+      const msg = nextState
+        ? `Aktifkan kembali akses login akun @${username} (${acc.displayName})?`
+        : `Nonaktifkan akses login akun @${username} (${acc.displayName})? Pegawai tidak akan bisa login lagi sampai diaktifkan kembali.`;
+      if (!confirm(msg)) return;
+      const res = GreenwoodAdminDB.updateAccount(username, { active: nextState });
+      if (!res || !res.ok) {
+        showAccMgrFeedback((res && res.error) || 'Gagal mengubah status akun.', true);
+        return;
+      }
+      renderAccountsManagerTable();
+      populateSettingsPinInputs();
+      if (typeof renderActivityLogs === 'function') renderActivityLogs();
+      showAccMgrFeedback(`Akun @${username} sekarang berstatus ${nextState ? 'AKTIF' : 'NONAKTIF'}.`, false);
+    }
+
+    function handleManualAccountsCloudSync() {
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      const btn = document.getElementById('btnSyncAccountsCloud');
+      if (btn) btn.disabled = true;
+      GreenwoodAdminDB.pushAccountsToCloud(GreenwoodAdminDB.getAccounts());
+      GreenwoodAdminDB.syncAccountsAndCardsFromCloud()
+        .then(() => {
+          renderAccountsManagerTable();
+          populateSettingsPinInputs();
+          showAccMgrFeedback('Daftar 9 akun (hash SHA-256) telah dikirim & disinkronkan dengan Google Sheets Master Vault.', false);
+        })
+        .catch(() => {
+          showAccMgrFeedback('Tersimpan lokal. Google Sheets akan tersinkron otomatis saat koneksi/webhook aktif.', false);
+        })
+        .finally(() => {
+          if (btn) btn.disabled = false;
+        });
+    }
+
+    function openPinModal() {
+      if (typeof GreenwoodAdminDB !== 'undefined' && !GreenwoodAdminDB.isSuperAdmin()) {
+        alert("Akses Ditolak: Hanya Owner (Super Admin) yang berwenang mengelola akun & PIN pegawai.");
+        return;
+      }
+      renderAccountsManagerTable();
+      const box = document.getElementById('accMgrStatusMsg');
+      if (box) box.style.display = 'none';
       document.getElementById('modalPin').style.display = 'flex';
     }
 
     function closePinModal() {
       document.getElementById('modalPin').style.display = 'none';
-      document.getElementById('changePinForm').reset();
     }
 
     // Mobile More Actions Dropdown Helpers
@@ -13278,33 +14392,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     });
 
     function handleSaveNewPin(e) {
-      e.preventDefault();
-      const pOwner = document.getElementById('modalPinOwner')?.value.trim();
-      const pManager = document.getElementById('modalPinManager')?.value.trim();
-      const pCashier = document.getElementById('modalPinCashier')?.value.trim();
-      const pBarber = document.getElementById('modalPinBarber')?.value.trim();
-
-      if (!pOwner || !pManager || !pCashier || !pBarber) {
-        alert('Semua PIN peran wajib diisi!');
-        return;
-      }
-
-      const list = [pOwner, pManager, pCashier, pBarber];
-      const unique = new Set(list);
-      if (unique.size !== list.length) {
-        alert("Peringatan: Setiap peran wajib memiliki PIN yang berbeda (unik) agar sistem dapat mendeteksi peran secara akurat.");
-        return;
-      }
-
-      GreenwoodAdminDB.saveRolePins({
-        Owner: pOwner,
-        Manager: pManager,
-        Cashier: pCashier,
-        Barber: pBarber
-      });
-
-      alert('PIN otentikasi peran berhasil diperbarui!');
-      closePinModal();
+      if (e) e.preventDefault();
+      handleManualAccountsCloudSync();
     }
 
     function openCloudHelpModal() { document.getElementById('modalCloudHelp').style.display = 'flex'; }
