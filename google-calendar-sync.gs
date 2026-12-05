@@ -113,6 +113,11 @@ function doPost(e) {
     if (data.action === "log_moderation_event") {
       return handleLogModerationEvent(data);
     }
+
+    // FITUR B.12: Payment Gateway Callback & Status Vault Sync (Midtrans / Xendit / Sandbox)
+    if (data.action === "pg_callback_sync") {
+      return handlePgCallbackSync(data);
+    }
     
     // Ambil Kalender Utama akun Google ini
     var calendar = CalendarApp.getDefaultCalendar();
@@ -642,6 +647,12 @@ function doGet(e) {
   // FITUR B.10 (GET): Ambil Daftar Kartu Tamu Tersinkron (wajib API Key)
   if (action === "get_guest_cards") {
     return handleGetGuestCards(clientKey);
+  }
+
+  // FITUR B.12 (GET): Cek Status Transaksi Payment Gateway dari Master Vault (POS Kasir & CRM)
+  if (action === "get_pg_transactions") {
+    var reqOrderId = (e && e.parameter && (e.parameter.orderId || e.parameter.order_id)) ? String(e.parameter.orderId || e.parameter.order_id).trim() : "";
+    return handleGetPgTransactions(clientKey, reqOrderId);
   }
 
   return ContentService.createTextOutput("Greenwood Barbers Google Calendar Sync & Shadow Monitoring Webhook is Active.")
@@ -1215,6 +1226,174 @@ function sendTelegramModerationAlert(evt, tsWib) {
     }
   } catch (tgErr) {
     Logger.log("Telegram moderation alert failed: " + tgErr);
+  }
+}
+
+// =========================================================================
+// FITUR B.12: PAYMENT GATEWAY VAULT (PG_Transactions) & TELEGRAM PAID ALERT
+// =========================================================================
+function handlePgCallbackSync(data) {
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rec = data.record || data;
+    var orderId = String(rec.orderId || rec.order_id || "").trim();
+    if (!orderId) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "orderId wajib diisi" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var headers = [
+      "Timestamp (WIB)", "Order ID", "PG Reference", "Provider", "Channel",
+      "Amount (Rp)", "PG Status", "Customer Name", "Customer Phone",
+      "Receipt / Booking", "Paid At", "Verified By", "Raw Payload JSON"
+    ];
+    var tab = getOrCreateNamedTab("PG_Transactions", headers);
+    if (!tab) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Spreadsheet vault unavailable" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var tsWib = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss");
+    var newStatus = String(rec.status || "PENDING").toUpperCase();
+    var rawStr = "";
+    try {
+      rawStr = JSON.stringify(rec.raw || rec).slice(0, 8000);
+    } catch (e) {}
+
+    var rowVals = [
+      tsWib,
+      sanitizeSpreadsheetCell(orderId),
+      sanitizeSpreadsheetCell(rec.pgReference || ""),
+      sanitizeSpreadsheetCell(rec.provider || "sandbox"),
+      sanitizeSpreadsheetCell(rec.channel || "QRIS"),
+      Number(rec.amount) || 0,
+      sanitizeSpreadsheetCell(newStatus),
+      sanitizeSpreadsheetCell(rec.customerName || ""),
+      sanitizeSpreadsheetCell(rec.customerPhone || ""),
+      sanitizeSpreadsheetCell(rec.receiptId || orderId),
+      String(rec.paidAt || (newStatus === "PAID" ? tsWib : "")),
+      sanitizeSpreadsheetCell(rec.verifiedBy || "pg-callback"),
+      rawStr
+    ];
+
+    var targetRow = -1;
+    var prevStatus = "";
+    var lastRow = tab.getLastRow();
+    if (lastRow > 1) {
+      var existing = tab.getRange(2, 2, lastRow - 1, 6).getValues();
+      for (var i = 0; i < existing.length; i++) {
+        if (String(existing[i][0] || "").replace(/^'/, "").trim().toLowerCase() === orderId.toLowerCase()) {
+          targetRow = i + 2;
+          prevStatus = String(existing[i][5] || "").replace(/^'/, "").trim().toUpperCase();
+          break;
+        }
+      }
+    }
+
+    if (targetRow !== -1) {
+      tab.getRange(targetRow, 1, 1, headers.length).setValues([rowVals]);
+    } else {
+      tab.appendRow(rowVals);
+    }
+
+    // Kirim notifikasi Telegram instan saat status baru masuk sebagai PAID
+    if (newStatus === "PAID" && prevStatus !== "PAID") {
+      sendTelegramPgPaidAlert(rec, tsWib);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      orderId: orderId,
+      pgStatus: newStatus,
+      updatedRow: targetRow !== -1 ? targetRow : tab.getLastRow()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetPgTransactions(clientKey, orderIdFilter) {
+  try {
+    if (!ADMIN_API_KEY || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized", transactions: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var mainSheet = getOrCreateShadowSheet();
+    if (!mainSheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: 0, transactions: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var tab = mainSheet.getParent().getSheetByName("PG_Transactions");
+    if (!tab || tab.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: 0, transactions: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 12).getValues();
+    var out = [];
+    var filterLower = String(orderIdFilter || "").trim().toLowerCase();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var r = rows[i];
+      var oid = String(r[1] || "").replace(/^'/, "").trim();
+      if (!oid) continue;
+      if (filterLower && oid.toLowerCase() !== filterLower) continue;
+      out.push({
+        timestampWib: r[0] instanceof Date ? Utilities.formatDate(r[0], "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss") : String(r[0] || ""),
+        orderId: oid,
+        pgReference: String(r[2] || "").replace(/^'/, ""),
+        provider: String(r[3] || "sandbox").replace(/^'/, ""),
+        channel: String(r[4] || "").replace(/^'/, ""),
+        amount: Number(r[5]) || 0,
+        status: String(r[6] || "PENDING").replace(/^'/, "").toUpperCase(),
+        customerName: String(r[7] || "").replace(/^'/, ""),
+        customerPhone: String(r[8] || "").replace(/^'/, ""),
+        receiptId: String(r[9] || "").replace(/^'/, ""),
+        paidAt: r[10] instanceof Date ? r[10].toISOString() : String(r[10] || ""),
+        verifiedBy: String(r[11] || "").replace(/^'/, "")
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: out.length,
+      transactions: out
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString(), transactions: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function sendTelegramPgPaidAlert(rec, tsWib) {
+  try {
+    if (!DEV_TELEGRAM_BOT_TOKEN || !DEV_TELEGRAM_CHAT_ID) return;
+    var amtFmt = "Rp " + Number(rec.amount || 0).toLocaleString("id-ID");
+    var msg =
+      "💳 <b>[PAYMENT GATEWAY - PEMBAYARAN LUNAS]</b> ✅\n\n" +
+      "• <b>Order ID</b> : <code>" + escapeTelegramHtml(rec.orderId || "-") + "</code>\n" +
+      "• <b>Ref PG</b> : <code>" + escapeTelegramHtml(rec.pgReference || "-") + "</code>\n" +
+      "• <b>Provider</b> : " + escapeTelegramHtml(String(rec.provider || "sandbox").toUpperCase()) + " (" + escapeTelegramHtml(rec.channel || "-") + ")\n" +
+      "• <b>Nominal</b> : <b>" + escapeTelegramHtml(amtFmt) + "</b>\n" +
+      "• <b>Tamu</b> : " + escapeTelegramHtml(rec.customerName || "Walk-In Guest") + "\n" +
+      "• <b>Verifikasi</b> : " + escapeTelegramHtml(rec.verifiedBy || "pg-callback") + "\n" +
+      "⏰ <i>" + escapeTelegramHtml(tsWib || "") + " WIB</i>";
+
+    var url = "https://api.telegram.org/bot" + DEV_TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
+    UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        chat_id: DEV_TELEGRAM_CHAT_ID.trim(),
+        text: msg,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (e) {
+    Logger.log("Telegram PG alert failed: " + e);
   }
 }
 

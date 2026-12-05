@@ -30,7 +30,8 @@
     SHIFTS: DB_PREFIX + 'shifts_v1',
     ACTIVE_SHIFT: DB_PREFIX + 'active_shift_v1',
     ACCOUNTS: DB_PREFIX + 'accounts_v1',
-    ACTIVE_ACCOUNT_SESSION: 'greenwood_active_account_v1'
+    ACTIVE_ACCOUNT_SESSION: 'greenwood_active_account_v1',
+    PG_TRANSACTIONS: DB_PREFIX + 'pg_transactions_v1'
   };
 
   // Synchronous pure-JS SHA-256 (per-username salted PIN hashing; works identically on HTTP & HTTPS)
@@ -485,6 +486,9 @@
       if (!localStorage.getItem(KEYS.ACCOUNTS)) {
         setStorage(KEYS.ACCOUNTS, buildDefaultAccounts());
       }
+      if (!localStorage.getItem(KEYS.PG_TRANSACTIONS)) {
+        setStorage(KEYS.PG_TRANSACTIONS, []);
+      }
       // One-time safe migration: switch cached legacy 5-barber roster to 3 active barbers (Jay, Aden, Nando) while preserving custom PIN hashes
       const ROSTER_MIG_KEY = 'greenwood_barber_roster_3_jay_aden_nando_v1';
       if (localStorage.getItem(ROSTER_MIG_KEY) !== 'done') {
@@ -529,6 +533,7 @@
       setStorage(KEYS.ATTENDANCE, []);
       setStorage(KEYS.LOGS, []);
       setStorage(KEYS.SHIFTS, []);
+      setStorage(KEYS.PG_TRANSACTIONS, []);
       localStorage.removeItem(KEYS.ACTIVE_SHIFT);
       localStorage.removeItem('greenwood_guest_feedbacks_v1');
       // Reset staff clock-in status to cleanly clocked out while keeping commission & shift config
@@ -748,6 +753,16 @@
       const tipAmount = Number(txData.tip || 0);
       const totalBarberComm = serviceComm + productComm + tipAmount;
 
+      const isPgMethod = /payment gateway|pg\b|qris|transfer|card/i.test(txData.paymentMethod || '') && Boolean(txData.pgOrderId);
+      const isExplicitPg = /^payment gateway/i.test(txData.paymentMethod || '');
+      const pgCfg = this.getPgConfig ? this.getPgConfig() : { provider: 'sandbox' };
+      const resolvedPgOrderId = (txData.pgOrderId && String(txData.pgOrderId).trim())
+        ? String(txData.pgOrderId).trim()
+        : (isExplicitPg ? `GW-PG-${dateStr}-${String(countToday).padStart(3, '0')}` : '');
+      const initialPgStatus = (isExplicitPg || isPgMethod)
+        ? String(txData.pgStatus || 'PENDING').toUpperCase()
+        : 'PAID';
+
       const record = {
         id: txId,
         receiptNumber: receiptNum,
@@ -764,19 +779,41 @@
         discount: txData.discount || 0,
         tip: tipAmount,
         total: txData.total || 0,
-        paymentMethod: txData.paymentMethod || "Cash", // Cash | Transfer | QRIS Statis | Card
+        paymentMethod: txData.paymentMethod || "Cash", // Cash | Transfer | QRIS Statis | Card | Payment Gateway
+        pgOrderId: resolvedPgOrderId,
+        pgProvider: resolvedPgOrderId ? (txData.pgProvider || pgCfg.provider || 'sandbox') : '',
+        pgStatus: initialPgStatus,
+        pgReference: txData.pgReference || '',
+        pgPaidAt: initialPgStatus === 'PAID' ? now.toISOString() : '',
+        pgCheckedAt: '',
         cashTendered: txData.cashTendered || 0,
         changeDue: txData.changeDue || 0,
         barberServiceCommission: serviceComm,
         barberProductCommission: productComm,
         totalBarberCommission: totalBarberComm,
-        status: "Paid",
+        status: initialPgStatus === 'PENDING' ? "Pending PG" : "Paid",
         notes: txData.notes || "",
         branch_id: DEFAULT_BRANCH_ID
       };
 
       transactions.unshift(record);
       setStorage(KEYS.TRANSACTIONS, transactions);
+
+      if (resolvedPgOrderId && this.upsertPgTransaction) {
+        this.upsertPgTransaction({
+          orderId: resolvedPgOrderId,
+          pgReference: record.pgReference || '',
+          provider: record.pgProvider || 'sandbox',
+          channel: record.paymentMethod,
+          amount: record.total,
+          status: initialPgStatus,
+          customerName: record.customerName,
+          customerPhone: record.customerPhone,
+          receiptId: receiptNum,
+          paidAt: record.pgPaidAt,
+          verifiedBy: 'pos-checkout'
+        }, true);
+      }
 
       // Kurangi stok produk secara otomatis dan catat pergerakan inventory
       (txData.items || []).forEach(it => {
@@ -816,6 +853,11 @@
           serviceName: itemSummary,
           total: txRecord.total,
           tip: txRecord.tip,
+          paymentMethod: txRecord.paymentMethod || 'Cash',
+          pgOrderId: txRecord.pgOrderId || '',
+          pgProvider: txRecord.pgProvider || '',
+          pgStatus: txRecord.pgStatus || 'PAID',
+          pgReference: txRecord.pgReference || '',
           notes: txRecord.notes
         });
       } else {
@@ -843,6 +885,11 @@
             serviceName: itemSummary,
             total: txRecord.total,
             tip: txRecord.tip,
+            paymentMethod: txRecord.paymentMethod || 'Cash',
+            pgOrderId: txRecord.pgOrderId || '',
+            pgProvider: txRecord.pgProvider || '',
+            pgStatus: txRecord.pgStatus || 'PAID',
+            pgReference: txRecord.pgReference || '',
             notes: txRecord.notes
           }]
         };
@@ -2723,6 +2770,263 @@
         }).catch(() => false);
 
       return Promise.all([pAcc, pCards]).then(([accounts, cards]) => ({ accounts, cards }));
+    },
+
+    // =========================================================================
+    // PAYMENT GATEWAY (PG) CALLBACK VAULT & LIVE STATUS CHECK (POS & CRM)
+    // =========================================================================
+    getPgConfig: function() {
+      const cfg = this.getConfig() || {};
+      return {
+        provider: cfg.pgProvider || 'sandbox',        // 'sandbox' | 'midtrans' | 'xendit'
+        environment: cfg.pgEnvironment || 'sandbox',  // 'sandbox' | 'production'
+        apiBaseUrl: String(cfg.pgApiBaseUrl || '').trim().replace(/\/+$/, '')
+      };
+    },
+
+    savePgConfig: function(patch) {
+      if (!this.isSuperAdmin()) {
+        return { ok: false, error: 'Hanya Owner yang berwenang mengubah konfigurasi Payment Gateway.' };
+      }
+      const cleanUrl = String((patch && patch.apiBaseUrl) || '').trim().replace(/\/+$/, '');
+      this.saveConfig({
+        pgProvider: (patch && patch.provider) || 'sandbox',
+        pgEnvironment: (patch && patch.environment) || 'sandbox',
+        pgApiBaseUrl: cleanUrl
+      });
+      this.logActivity('Konfigurasi Payment Gateway', `Provider: ${(patch && patch.provider) || 'sandbox'} • Env: ${(patch && patch.environment) || 'sandbox'} • API Base: ${cleanUrl || 'Google Sheets Vault (Default)'}`, 'system');
+      return { ok: true, config: this.getPgConfig() };
+    },
+
+    getPgTransactions: function() {
+      return getStorage(KEYS.PG_TRANSACTIONS, []);
+    },
+
+    upsertPgTransaction: function(rec, pushToCloud) {
+      if (!rec || !rec.orderId) return null;
+      const cleanOid = String(rec.orderId).trim();
+      const normStatus = String(rec.status || 'PENDING').toUpperCase();
+      const nowIso = new Date().toISOString();
+
+      const list = getStorage(KEYS.PG_TRANSACTIONS, []);
+      const idx = list.findIndex(x => String(x.orderId || '').toLowerCase() === cleanOid.toLowerCase());
+      const prev = idx !== -1 ? list[idx] : {};
+      const merged = Object.assign({}, prev, {
+        orderId: cleanOid,
+        pgReference: rec.pgReference !== undefined ? String(rec.pgReference || '') : (prev.pgReference || ''),
+        provider: rec.provider || prev.provider || 'sandbox',
+        channel: rec.channel || prev.channel || 'QRIS',
+        amount: Number(rec.amount) || Number(prev.amount) || 0,
+        status: normStatus,
+        customerName: rec.customerName || prev.customerName || '',
+        customerPhone: rec.customerPhone || prev.customerPhone || '',
+        receiptId: rec.receiptId || prev.receiptId || cleanOid,
+        paidAt: rec.paidAt || (normStatus === 'PAID' ? (prev.paidAt || nowIso) : (prev.paidAt || '')),
+        verifiedBy: rec.verifiedBy || prev.verifiedBy || 'pg-check',
+        updatedAt: nowIso
+      });
+
+      if (idx !== -1) list[idx] = merged;
+      else list.unshift(merged);
+      setStorage(KEYS.PG_TRANSACTIONS, list.slice(0, 300));
+
+      // Propagate updated PG status into matching POS Transactions
+      const txs = getStorage(KEYS.TRANSACTIONS, []);
+      let txChanged = false;
+      txs.forEach(t => {
+        const matchOrder = (t.pgOrderId && String(t.pgOrderId).toLowerCase() === cleanOid.toLowerCase()) ||
+          (t.receiptNumber && String(t.receiptNumber).toLowerCase() === cleanOid.toLowerCase()) ||
+          (merged.receiptId && t.receiptNumber && String(t.receiptNumber).toLowerCase() === String(merged.receiptId).toLowerCase());
+        if (matchOrder) {
+          t.pgOrderId = cleanOid;
+          t.pgProvider = merged.provider;
+          t.pgStatus = normStatus;
+          t.pgReference = merged.pgReference || t.pgReference || '';
+          t.pgPaidAt = merged.paidAt || t.pgPaidAt || '';
+          t.pgCheckedAt = nowIso;
+          if (normStatus === 'PAID') t.status = 'Paid';
+          else if (normStatus === 'FAILED' || normStatus === 'EXPIRED') t.status = normStatus;
+          txChanged = true;
+        }
+      });
+      if (txChanged) setStorage(KEYS.TRANSACTIONS, txs);
+
+      // Propagate updated PG status into CRM Customer Visit History
+      const customers = getStorage(KEYS.CUSTOMERS, []);
+      let custChanged = false;
+      customers.forEach(c => {
+        (c.visitHistory || []).forEach(v => {
+          const matchVisit = (v.pgOrderId && String(v.pgOrderId).toLowerCase() === cleanOid.toLowerCase()) ||
+            (v.receiptId && String(v.receiptId).toLowerCase() === cleanOid.toLowerCase()) ||
+            (merged.receiptId && v.receiptId && String(v.receiptId).toLowerCase() === String(merged.receiptId).toLowerCase());
+          if (matchVisit) {
+            v.pgOrderId = cleanOid;
+            v.pgProvider = merged.provider;
+            v.pgStatus = normStatus;
+            v.pgReference = merged.pgReference || v.pgReference || '';
+            custChanged = true;
+          }
+        });
+      });
+      if (custChanged) setStorage(KEYS.CUSTOMERS, customers);
+
+      if (pushToCloud && typeof fetch !== 'undefined') {
+        try {
+          fetch(getDbCloudWebhookUrl(), {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'pg_callback_sync',
+              key: 'gw_ledger_sec_2050',
+              record: merged
+            })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      return merged;
+    },
+
+    checkPgTransactionStatus: async function(opts) {
+      const params = opts || {};
+      const orderId = String(params.orderId || '').trim();
+      if (!orderId) return { ok: false, error: 'Masukkan Order ID / No. Referensi PG terlebih dahulu.' };
+
+      const pgCfg = this.getPgConfig();
+      const provider = params.provider || pgCfg.provider || 'sandbox';
+      const localExisting = this.getPgTransactions().find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase());
+
+      // 1. If Serverless PG API base URL is configured (Vercel / Netlify), query live PG Status API
+      if (pgCfg.apiBaseUrl && typeof fetch !== 'undefined') {
+        const endpoint = pgCfg.apiBaseUrl.includes('netlify')
+          ? `${pgCfg.apiBaseUrl}/.netlify/functions/pg-check-status`
+          : `${pgCfg.apiBaseUrl}/api/pg-check-status`;
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-gw-api-key': 'gw_ledger_sec_2050'
+            },
+            body: JSON.stringify({
+              orderId: orderId,
+              provider: provider,
+              environment: pgCfg.environment,
+              referenceId: params.referenceId || (localExisting && localExisting.pgReference) || '',
+              customerName: params.customerName || (localExisting && localExisting.customerName) || '',
+              customerPhone: params.customerPhone || (localExisting && localExisting.customerPhone) || '',
+              receiptId: params.receiptId || (localExisting && localExisting.receiptId) || orderId
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.status && data.status !== 'NOT_FOUND') {
+            const saved = this.upsertPgTransaction(data, false);
+            this.logActivity('Cek Status PG', `Order ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} via ${data.source || 'PG API'}.`, 'shift');
+            return { ok: true, source: data.source || 'serverless_pg_api', record: saved };
+          }
+          if (data && data.error) {
+            return { ok: false, source: data.source || 'serverless_pg_api', error: data.error, record: localExisting || null };
+          }
+        } catch (err) {
+          // Fall through gracefully to Google Sheets PG Vault
+        }
+      }
+
+      // 2. Query Google Sheets PG_Transactions Cloud Vault (works out of the box with Apps Script)
+      if (typeof fetch !== 'undefined') {
+        try {
+          const base = getDbCloudWebhookUrl();
+          const sep = base.includes('?') ? '&' : '?';
+          const r = await fetch(`${base}${sep}action=get_pg_transactions&key=gw_ledger_sec_2050&orderId=${encodeURIComponent(orderId)}&t=${Date.now()}`);
+          const res = await r.json();
+          if (res && res.status === 'success' && Array.isArray(res.transactions) && res.transactions.length > 0) {
+            const cloudRec = res.transactions[0];
+            const saved = this.upsertPgTransaction(cloudRec, false);
+            this.logActivity('Cek Status PG', `Order ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} (Google Sheets PG Vault).`, 'shift');
+            return { ok: true, source: 'google_sheets_pg_vault', record: saved };
+          }
+        } catch (e) {}
+      }
+
+      // 3. Offline / Local Vault Fallback
+      if (localExisting) {
+        this.logActivity('Cek Status PG', `Order ${orderId} -> ${localExisting.status} (Cache Lokal).`, 'shift');
+        return { ok: true, source: 'local_cache', record: localExisting };
+      }
+
+      return {
+        ok: true,
+        found: false,
+        source: 'local_cache',
+        record: {
+          orderId: orderId,
+          provider: provider,
+          status: 'PENDING',
+          amount: Number(params.amount) || 0,
+          pgReference: '',
+          channel: '-',
+          paidAt: ''
+        },
+        message: 'Belum ada callback PG yang masuk untuk Order ID ini (status PENDING).'
+      };
+    },
+
+    simulatePgCallback: async function(opts) {
+      const params = opts || {};
+      const orderId = String(params.orderId || '').trim();
+      if (!orderId) return { ok: false, error: 'Order ID wajib diisi untuk simulasi callback.' };
+      const pgCfg = this.getPgConfig();
+      const targetStatus = String(params.status || 'PAID').toUpperCase();
+      const payload = {
+        orderId: orderId,
+        pgReference: params.pgReference || ('SBX-' + Date.now().toString().slice(-8)),
+        provider: params.provider || pgCfg.provider || 'sandbox',
+        channel: params.channel || 'QRIS_SANDBOX',
+        amount: Number(params.amount) || 0,
+        status: targetStatus,
+        customerName: params.customerName || '',
+        customerPhone: params.customerPhone || '',
+        receiptId: params.receiptId || orderId,
+        paidAt: targetStatus === 'PAID' ? new Date().toISOString() : '',
+        verifiedBy: `sandbox-sim (${this.getActiveActorLabel()})`
+      };
+
+      // If Serverless API URL is configured, fire real HTTP POST to /api/pg-callback too
+      if (pgCfg.apiBaseUrl && typeof fetch !== 'undefined') {
+        const cbEndpoint = pgCfg.apiBaseUrl.includes('netlify')
+          ? `${pgCfg.apiBaseUrl}/.netlify/functions/pg-callback`
+          : `${pgCfg.apiBaseUrl}/api/pg-callback`;
+        try {
+          await fetch(cbEndpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-gw-api-key': 'gw_ledger_sec_2050'
+            },
+            body: JSON.stringify(payload)
+          });
+        } catch (e) {}
+      }
+
+      const saved = this.upsertPgTransaction(payload, true);
+      this.logActivity('Callback PG Diterima', `Order ${orderId} (${saved.provider.toUpperCase()} • ${saved.channel}) status: ${saved.status} senilai Rp ${Number(saved.amount).toLocaleString('id-ID')}.`, 'shift');
+      return { ok: true, record: saved };
+    },
+
+    syncPgTransactionsFromCloud: function() {
+      if (typeof fetch === 'undefined') return Promise.resolve(false);
+      const base = getDbCloudWebhookUrl();
+      const sep = base.includes('?') ? '&' : '?';
+      return fetch(`${base}${sep}action=get_pg_transactions&key=gw_ledger_sec_2050&t=${Date.now()}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.transactions) && res.transactions.length > 0) {
+            res.transactions.forEach(t => this.upsertPgTransaction(t, false));
+            return true;
+          }
+          return false;
+        }).catch(() => false);
     },
 
     /**

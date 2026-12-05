@@ -14,9 +14,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v9">
-  <script src="assets/config.js?v=20261205_v9"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261205_v9"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v11">
+  <script src="assets/config.js?v=20261205_v11"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261205_v11"></script>
 
   <style>
     :root {
@@ -6002,6 +6002,166 @@
       color: #991B1B !important;
     }
 
+    /* =====================================================================
+       PAYMENT GATEWAY (PG) STATUS CHECK & CALLBACK PANEL (POS & CRM v11)
+       ===================================================================== */
+    .pg-panel-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(3, 12, 8, 0.72);
+    }
+
+    .pg-panel-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .pg-check-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pg-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .pg-status-pill.is-paid {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .pg-status-pill.is-pending {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .pg-status-pill.is-failed {
+      background: rgba(220, 38, 38, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+    }
+
+    .pg-result-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: rgba(9, 28, 19, 0.85);
+      border: 1px solid var(--card-border);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .pg-recent-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .pg-recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(14, 31, 24, 0.65);
+      border: 1px solid rgba(197, 155, 72, 0.16);
+      font-size: 11px;
+    }
+
+    .btn-pg-mini {
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    .btn-pg-mini:hover {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .btn-pg-sim {
+      border-color: rgba(197, 155, 72, 0.5);
+      background: rgba(197, 155, 72, 0.16);
+      color: #fde68a;
+    }
+
+    body.portal-theme-light .pg-panel-box {
+      background: #F4F7FA !important;
+      border-color: #93C5FD !important;
+      color: #16241D !important;
+    }
+
+    body.portal-theme-light .pg-panel-title {
+      color: #0369A1 !important;
+    }
+
+    body.portal-theme-light .pg-result-card,
+    body.portal-theme-light .pg-recent-item {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #1E293B !important;
+    }
+
+    body.portal-theme-light .pg-status-pill.is-paid {
+      background: #D1FAE5 !important;
+      border-color: #059669 !important;
+      color: #065F46 !important;
+    }
+
+    body.portal-theme-light .pg-status-pill.is-pending {
+      background: #FEF3C7 !important;
+      border-color: #D97706 !important;
+      color: #78350F !important;
+    }
+
+    body.portal-theme-light .pg-status-pill.is-failed {
+      background: #FEE2E2 !important;
+      border-color: #DC2626 !important;
+      color: #991B1B !important;
+    }
+
+    body.portal-theme-light .btn-pg-mini {
+      background: #E0F2FE !important;
+      border-color: #0284C7 !important;
+      color: #075985 !important;
+    }
+
+    body.portal-theme-light .btn-pg-sim {
+      background: #FEF3C7 !important;
+      border-color: #D97706 !important;
+      color: #78350F !important;
+    }
+
 </style>
 </head>
 
@@ -6406,12 +6566,25 @@
             <div class="payment-methods-grid">
               <button type="button" class="btn-payment-method active" onclick="setPosPayment('Cash', this)">💵 Tunai
                 (Cash)</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Payment Gateway', this)">⚡
+                Payment Gateway</button>
               <button type="button" class="btn-payment-method" onclick="setPosPayment('Transfer', this)">🏦 Transfer
                 Bank</button>
               <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS Statis', this)">📱 QRIS
                 Statis / EDC</button>
               <button type="button" class="btn-payment-method" onclick="setPosPayment('Card', this)">💳 Kartu
                 Debit/Kredit</button>
+            </div>
+
+            <!-- PAYMENT GATEWAY ORDER ID INPUT (OPTIONAL / AUTO) -->
+            <div id="pgOrderIdBox"
+              style="display: none; margin-top: 10px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.32); border-radius: 6px; padding: 9px 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px;">
+                <span style="font-size: 11px; font-weight: 700; color: #7dd3fc;">Order ID Payment Gateway (Midtrans / Xendit)</span>
+                <span style="font-size: 10px; color: var(--text-muted);">Kosong = otomatis</span>
+              </div>
+              <input type="text" id="posPgOrderIdInput" class="form-control"
+                style="padding: 6px 8px; font-size: 12px;" placeholder="Contoh: GW-PG-20261205-001">
             </div>
 
             <!-- CASH TENDERED & CHANGE CALCULATOR -->
@@ -6441,6 +6614,24 @@
             <button type="button" class="btn-gate-unlock" style="margin-top: 14px;" onclick="executeCheckout()">
               ✓ Selesaikan Pembayaran &amp; Cetak Nota
             </button>
+
+            <!-- PANEL CEK TRANSAKSI PAYMENT GATEWAY (POS KASIR) -->
+            <div class="pg-panel-box" id="posPgCheckPanel">
+              <div class="pg-panel-title">
+                <span>⚡ Cek Transaksi Payment Gateway</span>
+                <span id="posPgProviderBadge" style="font-size: 10px; opacity: 0.9;">SANDBOX</span>
+              </div>
+              <div class="pg-check-row">
+                <input type="text" id="posPgCheckOrderInput" class="form-control"
+                  style="padding: 6px 8px; font-size: 12px; flex: 1;"
+                  placeholder="Order ID / No. Nota PG...">
+                <button type="button" class="btn-pg-mini" id="btnPosCheckPg" onclick="handlePosCheckPgStatus()">
+                  🔍 Cek PG
+                </button>
+              </div>
+              <div id="posPgCheckResult" class="pg-result-card" style="display: none;"></div>
+              <div id="posRecentPgList" class="pg-recent-list"></div>
+            </div>
           </div>
 
         </div>
@@ -7373,7 +7564,7 @@
 
       <!-- SETTINGS SUB-TABS -->
       <div
-        style="display: flex; gap: 8px; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; margin-bottom: 18px; overflow-x: auto;">
+        style="display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; margin-bottom: 18px;">
         <button type="button" class="pos-cat-pill active" id="btnSetTabSandbox"
           onclick="switchSettingsSection('sandbox')">🧪 Google API Sandbox</button>
         <button type="button" class="pos-cat-pill" id="btnSetTabBranch" onclick="switchSettingsSection('branch')">🏛️
@@ -7382,6 +7573,8 @@
           Akses &amp; Role</button>
         <button type="button" class="pos-cat-pill" id="btnSetTabPasskey" onclick="switchSettingsSection('passkey')">🔑
           Kunci Pengaman (Passkey)</button>
+        <button type="button" class="pos-cat-pill" id="btnSetTabPg" onclick="switchSettingsSection('pg')">💳
+          Payment Gateway</button>
       </div>
 
       <!-- SECTION 1: SANDBOX SIMULATOR -->
@@ -7511,6 +7704,49 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           </button>
         </div>
         <div id="settingsAccountsQuickList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;"></div>
+      </div>
+
+      <!-- SECTION 5: PAYMENT GATEWAY (MULTI-PG: MIDTRANS, XENDIT, SANDBOX) -->
+      <div id="setSectionPg" style="display: none;">
+        <div class="acc-mgr-banner">
+          <div>
+            <strong>Integrasi API Callback &amp; Cek Status Payment Gateway</strong><br>
+            <span style="font-size: 11.5px; color: var(--text-muted);">
+              Mendukung Midtrans (SHA-512), Xendit (x-callback-token), dan mode Sandbox. Callback masuk tersimpan otomatis di Google Sheets <code>PG_Transactions</code>.
+            </span>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-row">
+            <label class="form-label">Provider Payment Gateway</label>
+            <select id="setPgProvider" class="form-control">
+              <option value="sandbox">Sandbox / Simulasi Internal</option>
+              <option value="midtrans">Midtrans (QRIS / VA / Snap)</option>
+              <option value="xendit">Xendit (Invoice / QRIS / VA)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Environment</label>
+            <select id="setPgEnv" class="form-control">
+              <option value="sandbox">Sandbox (Uji Coba)</option>
+              <option value="production">Production (Live)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom: 12px;">
+          <label class="form-label">Base URL Serverless API Callback (Vercel / Netlify)</label>
+          <input type="url" id="setPgApiBaseUrl" class="form-control"
+            placeholder="Contoh: https://greenwood-pg-api.vercel.app (kosong = pakai Google Sheets Vault)">
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px; line-height: 1.5;">
+            Endpoint Callback PG (HTTP 200): <code id="pgCallbackEndpointPreview">/api/pg-callback</code><br>
+            Endpoint Cek Status POS/CRM: <code id="pgCheckEndpointPreview">/api/pg-check-status</code>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-gold-action" onclick="handleSavePgConfig()">Simpan Konfigurasi PG</button>
+          <button type="button" class="btn-portal-action" onclick="handleSettingsTestPgCallback()">⚡ Uji Callback Sandbox</button>
+        </div>
+        <div id="setPgStatusMsg" class="pg-result-card" style="display: none; margin-top: 10px;"></div>
       </div>
 
       <!-- SECTION 4: ROLES SHORTCUT -->
@@ -8086,6 +8322,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
                   <th>Layanan</th>
                   <th>Formula Resep</th>
                   <th>Total</th>
+                  <th>Status PG</th>
                   <th>Status Kartu</th>
                 </tr>
               </thead>
@@ -8770,6 +9007,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (authRole !== 'Barber') {
         initPosCatalog();
         refreshPosCustomerDropdown();
+        if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
       }
 
       if (authRole === 'Owner' || authRole === 'Manager') {
@@ -9532,11 +9770,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (btnSettings) btnSettings.style.display = (isSA || activeRole === 'Manager') ? 'inline-flex' : 'none';
       if (btnMoreSettings) btnMoreSettings.style.display = (isSA || activeRole === 'Manager') ? 'flex' : 'none';
 
-      // Inside settings modal: Hide passkey and roles subtabs for Store Manager
+      // Inside settings modal: Hide passkey, roles & PG subtabs for Store Manager
       const btnSetTabPasskey = document.getElementById('btnSetTabPasskey');
       const btnSetTabRoles = document.getElementById('btnSetTabRoles');
+      const btnSetTabPg = document.getElementById('btnSetTabPg');
       if (btnSetTabPasskey) btnSetTabPasskey.style.display = isSA ? 'inline-block' : 'none';
       if (btnSetTabRoles) btnSetTabRoles.style.display = isSA ? 'inline-block' : 'none';
+      if (btnSetTabPg) btnSetTabPg.style.display = isSA ? 'inline-block' : 'none';
 
       // 3. Strict Tab Navigation Visibility per Role
       const tabPos = document.getElementById('tabNavPos');
@@ -10043,10 +10283,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       btn.classList.add('active');
 
       const cashBox = document.getElementById('cashCalculatorBox');
-      if (method === 'Cash') {
-        cashBox.style.display = 'block';
-      } else {
-        cashBox.style.display = 'none';
+      if (cashBox) cashBox.style.display = (method === 'Cash') ? 'block' : 'none';
+
+      const pgBox = document.getElementById('pgOrderIdBox');
+      if (pgBox) {
+        pgBox.style.display = (method === 'Payment Gateway' || method === 'QRIS Statis' || method === 'Transfer') ? 'block' : 'none';
       }
     }
 
@@ -10210,6 +10451,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const tendered = Number(document.getElementById('posCashTendered').value) || total;
       const change = tendered >= total ? tendered - total : 0;
 
+      const pgOrderInput = document.getElementById('posPgOrderIdInput');
+      const manualPgOrderId = pgOrderInput ? pgOrderInput.value.trim() : '';
+
       const txRecord = GreenwoodAdminDB.createTransaction({
         customerId: currentSelectedCustomerId || null,
         customerName: custName,
@@ -10222,10 +10466,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         tip: tip,
         total: total,
         paymentMethod: posPaymentMethod,
+        pgOrderId: manualPgOrderId,
         cashTendered: tendered,
         changeDue: change,
         notes: (currentSelectedCustomerId ? (document.getElementById('posInternalNotesText').textContent || "") : "Kasir POS Walk-in")
       });
+      if (pgOrderInput) pgOrderInput.value = '';
+      if (txRecord && txRecord.pgOrderId) {
+        const chkInp = document.getElementById('posPgCheckOrderInput');
+        if (chkInp) chkInp.value = txRecord.pgOrderId;
+      }
+      if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
 
       // OPSI 1 AUTO-STOP LOCK: Automatically stop & lock active booking stopwatch on POS payment
       let completedSession = null;
@@ -10343,6 +10594,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <span>Pembayaran:</span>
           <strong>${tx.paymentMethod}</strong>
         </div>
+        ${tx.pgOrderId ? `
+        <div class="thermal-receipt-row">
+          <span>Order ID PG:</span>
+          <span>${escapeHtml(tx.pgOrderId)}</span>
+        </div>
+        <div class="thermal-receipt-row">
+          <span>Status PG:</span>
+          <strong>${escapeHtml(tx.pgStatus || 'PENDING')}</strong>
+        </div>` : ''}
         ${tx.paymentMethod === 'Cash' ? `
         <div class="thermal-receipt-row">
           <span>Uang Diterima:</span>
@@ -11821,9 +12081,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const tbody = document.getElementById('custDetailHistoryBody');
       if (!tbody) return;
       if (!history || history.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:15px; color:var(--text-muted);">Belum ada riwayat pangkas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:15px; color:var(--text-muted);">Belum ada riwayat pangkas.</td></tr>';
         return;
       }
+
+      const activeRole = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : '';
+      const canCheckPg = activeRole !== 'Barber';
 
       tbody.innerHTML = history.map(h => {
         const cut = h.cutRecord;
@@ -11832,18 +12095,209 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ? '<span style="color:#4ade80; font-weight:600;">✓ Lengkap (Resep+Foto)</span>'
           : '<span style="color:var(--text-muted);">Resep Belum Lengkap</span>';
 
+        const pgOid = h.pgOrderId || h.receiptId || '';
+        const pgSt = String(h.pgStatus || (h.paymentMethod && /payment gateway/i.test(h.paymentMethod) ? 'PENDING' : 'PAID')).toUpperCase();
+        const pillCls = pgSt === 'PAID' ? 'is-paid' : (pgSt === 'PENDING' ? 'is-pending' : 'is-failed');
+        const safeOid = escapeHtml(pgOid).replace(/'/g, "\\'");
+        const safeCustId = escapeHtml(activeCustomerDetail ? activeCustomerDetail.id : '').replace(/'/g, "\\'");
+        const pgCell = `
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+            <span class="pg-status-pill ${pillCls}">${pgSt === 'PAID' ? '✓ PAID' : (pgSt === 'PENDING' ? '⏳ PENDING' : '✕ ' + escapeHtml(pgSt))}</span>
+            ${canCheckPg && pgOid ? `<button type="button" class="btn-pg-mini" onclick="handleCrmCheckPgStatus('${safeOid}', '${safeCustId}', ${Number(h.total) || 0})">🔍 Cek PG</button>` : ''}
+          </div>
+        `;
+
         return `
           <tr>
             <td>${escapeHtml(h.date)}</td>
-            <td><code>${escapeHtml(h.receiptId || '-')}</code></td>
+            <td><code>${escapeHtml(h.receiptId || '-')}</code>${h.pgOrderId && h.pgOrderId !== h.receiptId ? `<div style="font-size:10px; color:var(--text-muted);">${escapeHtml(h.pgOrderId)}</div>` : ''}</td>
             <td>${escapeHtml(h.barberName)}</td>
             <td>${escapeHtml(h.serviceName)}</td>
             <td><span style="font-size:11px; color:var(--accent-gold);">${escapeHtml(recipeSummary)}</span></td>
             <td><strong>${formatRupiah(h.total || 0)}</strong></td>
+            <td>${pgCell}</td>
             <td>${completeBadge}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    function formatPgStatusPillHtml(status) {
+      const st = String(status || 'PENDING').toUpperCase();
+      const cls = st === 'PAID' ? 'is-paid' : (st === 'PENDING' ? 'is-pending' : 'is-failed');
+      const icon = st === 'PAID' ? '✓' : (st === 'PENDING' ? '⏳' : '✕');
+      return `<span class="pg-status-pill ${cls}">${icon} ${escapeHtml(st)}</span>`;
+    }
+
+    function renderPosRecentPgList() {
+      const container = document.getElementById('posRecentPgList');
+      const badge = document.getElementById('posPgProviderBadge');
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      const cfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { provider: 'sandbox' };
+      if (badge) badge.textContent = String(cfg.provider || 'sandbox').toUpperCase();
+      if (!container) return;
+
+      const list = (GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : []).slice(0, 5);
+      if (list.length === 0) {
+        container.innerHTML = '<div style="font-size:11px; color:var(--text-muted); font-style:italic; padding:4px 2px;">Belum ada transaksi Payment Gateway. Pilih metode ⚡ Payment Gateway saat checkout atau masukkan Order ID di atas.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const safeOid = escapeHtml(t.orderId).replace(/'/g, "\\'");
+        return `
+          <div class="pg-recent-item">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><code>${escapeHtml(t.orderId)}</code></div>
+              <div style="font-size:10px; color:var(--text-muted);">${escapeHtml(t.customerName || 'Walk-In')} &bull; ${formatRupiah(t.amount || 0)}</div>
+            </div>
+            ${formatPgStatusPillHtml(t.status)}
+            <button type="button" class="btn-pg-mini" onclick="document.getElementById('posPgCheckOrderInput').value='${safeOid}'; handlePosCheckPgStatus();">Cek</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handlePosCheckPgStatus() {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.checkPgTransactionStatus) return;
+      const inp = document.getElementById('posPgCheckOrderInput');
+      const resBox = document.getElementById('posPgCheckResult');
+      const btn = document.getElementById('btnPosCheckPg');
+      const orderId = inp ? inp.value.trim() : '';
+      if (!orderId) {
+        alert('Masukkan Order ID atau No. Nota PG terlebih dahulu.');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Mengecek...'; }
+      if (resBox) {
+        resBox.style.display = 'block';
+        resBox.innerHTML = 'Memeriksa status transaksi ke Payment Gateway...';
+      }
+
+      try {
+        const res = await GreenwoodAdminDB.checkPgTransactionStatus({ orderId: orderId });
+        const rec = res && res.record;
+        const cfg = GreenwoodAdminDB.getPgConfig();
+        if (res && res.ok && rec) {
+          const safeOid = escapeHtml(rec.orderId).replace(/'/g, "\\'");
+          const canSim = (cfg.environment === 'sandbox' || cfg.provider === 'sandbox') && rec.status !== 'PAID';
+          resBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
+              <strong><code>${escapeHtml(rec.orderId)}</code></strong>
+              ${formatPgStatusPillHtml(rec.status)}
+            </div>
+            <div style="font-size:11px; color:var(--text-muted);">
+              Provider: <strong>${escapeHtml(String(rec.provider || 'sandbox').toUpperCase())}</strong> &bull;
+              Ref: <code>${escapeHtml(rec.pgReference || '-')}</code> &bull;
+              Sumber: ${escapeHtml(res.source || 'vault')}
+            </div>
+            ${res.message ? `<div style="font-size:10.5px; color:var(--accent-gold); margin-top:3px;">${escapeHtml(res.message)}</div>` : ''}
+            ${canSim ? `<div style="margin-top:6px;"><button type="button" class="btn-pg-mini btn-pg-sim" onclick="handlePosSimulatePgCallback('${safeOid}', ${Number(rec.amount) || 0})">⚡ Simulasi Callback PAID (Sandbox)</button></div>` : ''}
+          `;
+        } else {
+          resBox.innerHTML = `<span style="color:#f87171;">Gagal cek status PG: ${escapeHtml((res && res.error) || 'Tidak diketahui')}</span>`;
+        }
+        renderPosRecentPgList();
+        const role = GreenwoodAdminDB.getActiveRole();
+        if (role === 'Owner' || role === 'Manager') {
+          renderCrmTable();
+          renderActivityLogs();
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔍 Cek PG'; }
+      }
+    }
+
+    async function handlePosSimulatePgCallback(orderId, amount) {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.simulatePgCallback) return;
+      const existing = (GreenwoodAdminDB.getPgTransactions() || []).find(t => t.orderId === orderId);
+      const res = await GreenwoodAdminDB.simulatePgCallback({
+        orderId: orderId,
+        status: 'PAID',
+        amount: amount || (existing && existing.amount) || 0,
+        customerName: (existing && existing.customerName) || 'Walk-In Guest',
+        customerPhone: (existing && existing.customerPhone) || '',
+        receiptId: (existing && existing.receiptId) || orderId
+      });
+      if (res && res.ok) {
+        const inp = document.getElementById('posPgCheckOrderInput');
+        if (inp) inp.value = orderId;
+        await handlePosCheckPgStatus();
+      }
+    }
+
+    async function handleCrmCheckPgStatus(orderId, custId, amount) {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.checkPgTransactionStatus) return;
+      const cust = custId ? GreenwoodAdminDB.getCustomerById(custId) : null;
+      const res = await GreenwoodAdminDB.checkPgTransactionStatus({
+        orderId: orderId,
+        amount: amount || 0,
+        customerName: cust ? cust.name : '',
+        customerPhone: cust ? cust.phone : '',
+        receiptId: orderId
+      });
+      const rec = res && res.record;
+      if (res && res.ok && rec) {
+        alert(`Status Payment Gateway (${rec.provider.toUpperCase()}):\n\nOrder ID: ${rec.orderId}\nStatus: ${rec.status}\nRef PG: ${rec.pgReference || '-'}\nSumber: ${res.source || 'PG Vault'}`);
+      } else {
+        alert(`Cek PG gagal: ${(res && res.error) || 'Silakan periksa koneksi API PG.'}`);
+      }
+      if (custId && activeCustomerDetail && activeCustomerDetail.id === custId) {
+        openCustomerDetailModal(custId);
+      }
+      renderPosRecentPgList();
+      const role = GreenwoodAdminDB.getActiveRole();
+      if (role === 'Owner' || role === 'Manager') renderActivityLogs();
+    }
+
+    function populatePgSettingsInputs() {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getPgConfig) return;
+      const cfg = GreenwoodAdminDB.getPgConfig();
+      const provEl = document.getElementById('setPgProvider');
+      const envEl = document.getElementById('setPgEnv');
+      const urlEl = document.getElementById('setPgApiBaseUrl');
+      if (provEl) provEl.value = cfg.provider || 'sandbox';
+      if (envEl) envEl.value = cfg.environment || 'sandbox';
+      if (urlEl) urlEl.value = cfg.apiBaseUrl || '';
+      const base = cfg.apiBaseUrl || 'https://<domain-vercel-anda>';
+      const cbPrev = document.getElementById('pgCallbackEndpointPreview');
+      const chkPrev = document.getElementById('pgCheckEndpointPreview');
+      if (cbPrev) cbPrev.textContent = base.includes('netlify') ? `${base}/.netlify/functions/pg-callback` : `${base}/api/pg-callback`;
+      if (chkPrev) chkPrev.textContent = base.includes('netlify') ? `${base}/.netlify/functions/pg-check-status` : `${base}/api/pg-check-status`;
+    }
+
+    function handleSavePgConfig() {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.savePgConfig) return;
+      const res = GreenwoodAdminDB.savePgConfig({
+        provider: document.getElementById('setPgProvider')?.value || 'sandbox',
+        environment: document.getElementById('setPgEnv')?.value || 'sandbox',
+        apiBaseUrl: document.getElementById('setPgApiBaseUrl')?.value || ''
+      });
+      populatePgSettingsInputs();
+      renderPosRecentPgList();
+      const box = document.getElementById('setPgStatusMsg');
+      if (box) {
+        box.style.display = 'block';
+        box.innerHTML = res.ok
+          ? `✅ Konfigurasi Payment Gateway disimpan (${escapeHtml(res.config.provider.toUpperCase())} &bull; ${escapeHtml(res.config.environment)}).`
+          : `❌ ${escapeHtml(res.error || 'Gagal menyimpan')}`;
+      }
+    }
+
+    async function handleSettingsTestPgCallback() {
+      const testOid = 'GW-PG-TEST-' + Date.now().toString().slice(-5);
+      const res = await GreenwoodAdminDB.simulatePgCallback({
+        orderId: testOid,
+        status: 'PAID',
+        amount: 240000,
+        customerName: 'Uji Callback Sandbox'
+      });
+      renderPosRecentPgList();
+      const box = document.getElementById('setPgStatusMsg');
+      if (box && res && res.ok) {
+        box.style.display = 'block';
+        box.innerHTML = `✅ Callback Sandbox berhasil diterima &amp; disinkronkan! Order <code>${escapeHtml(testOid)}</code> &rarr; ${formatPgStatusPillHtml(res.record.status)} (Ref: <code>${escapeHtml(res.record.pgReference)}</code>).`;
+      }
     }
 
     /**
@@ -13167,6 +13621,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (tipToggle) tipToggle.checked = cfg.enableBarberTips !== false;
 
         populateSettingsPinInputs();
+        if (typeof populatePgSettingsInputs === 'function') populatePgSettingsInputs();
         initSandboxState();
       }
     }
@@ -13216,21 +13671,25 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const secBranch = document.getElementById('setSectionBranch');
       const secRoles = document.getElementById('setSectionRoles');
       const secPasskey = document.getElementById('setSectionPasskey');
+      const secPg = document.getElementById('setSectionPg');
 
       const btnSandbox = document.getElementById('btnSetTabSandbox');
       const btnBranch = document.getElementById('btnSetTabBranch');
       const btnRoles = document.getElementById('btnSetTabRoles');
       const btnPasskey = document.getElementById('btnSetTabPasskey');
+      const btnPg = document.getElementById('btnSetTabPg');
 
       if (secSandbox) secSandbox.style.display = (section === 'sandbox') ? 'block' : 'none';
       if (secBranch) secBranch.style.display = (section === 'branch') ? 'block' : 'none';
       if (secRoles) secRoles.style.display = (section === 'roles') ? 'block' : 'none';
       if (secPasskey) secPasskey.style.display = (section === 'passkey') ? 'block' : 'none';
+      if (secPg) secPg.style.display = (section === 'pg') ? 'block' : 'none';
 
       if (btnSandbox) btnSandbox.classList.toggle('active', section === 'sandbox');
       if (btnBranch) btnBranch.classList.toggle('active', section === 'branch');
       if (btnRoles) btnRoles.classList.toggle('active', section === 'roles');
       if (btnPasskey) btnPasskey.classList.toggle('active', section === 'passkey');
+      if (btnPg) btnPg.classList.toggle('active', section === 'pg');
     }
 
     function saveBranchConfig() {
@@ -14105,6 +14564,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
                     renderActivityLogs();
                   }
                 }
+              }).catch(() => {});
+            }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPgTransactionsFromCloud) {
+              GreenwoodAdminDB.syncPgTransactionsFromCloud().then((pgUpdated) => {
+                if (pgUpdated && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
               }).catch(() => {});
             }
           } else {
