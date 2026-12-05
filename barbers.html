@@ -1,18 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Barbers &amp; Artisans | Greenwood Barbers &bull; Kota Baru Parahyangan</title>
-  <meta name="description" content="Meet our 3 barbers in Kota Baru Parahyangan: Jay, Aden, and Nando.">
+  <meta name="google" content="notranslate">
+  <title data-i18n="barbersPageTitle">Tim Barber &middot; Greenwood Barbers Kota Baru Parahyangan</title>
+  <meta name="description" content="Kenali 3 barber senior kami di Kota Baru Parahyangan: Jay, Aden, dan Nando.">
   <link rel="icon" type="image/png" href="assets/greenwood_monogram_cropped.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261018_4">
+  <script src="assets/greenwood-i18n.js?v=20261205_v10" defer></script>
 
   <style>
     .barbers-roster {
@@ -148,25 +150,25 @@
       <img src="assets/greenwood_logo_transparent.png?v=20261018_v3" alt="Greenwood Barbers" class="brand-logo-img">
     </a>
 
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="index.html">Home</a>
-      <a href="about.html">About Us</a>
-      <a href="contact.html">Contact Us</a>
+    <nav class="main-nav" aria-label="Navigasi Utama">
+      <a href="index.html" data-i18n="navHome">Beranda</a>
+      <a href="about.html" data-i18n="navAbout">Tentang Kami</a>
+      <a href="contact.html" data-i18n="navContact">Hubungi Kami</a>
     </nav>
 
     <div class="header-cta-group">
-      <a href="booking.html" class="btn-header-book">RESERVE A CHAIR</a>
-      <button class="menu-toggle-btn" onclick="toggleMobileNav()" aria-label="Toggle navigation menu">&#9776;</button>
+      <a href="booking.html" class="btn-header-book" data-i18n="navReserve">RESERVASI KURSI</a>
+      <button class="menu-toggle-btn" onclick="toggleMobileNav()" aria-label="Buka menu navigasi">&#9776;</button>
     </div>
   </header>
 
   <!-- MOBILE NAV OVERLAY -->
   <div class="mobile-nav-overlay" id="mobileNavOverlay">
-    <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Close menu">&times;</button>
-    <a href="index.html" onclick="closeMobileNav()">Home</a>
-    <a href="about.html" onclick="closeMobileNav()">About Us</a>
-    <a href="contact.html" onclick="closeMobileNav()">Contact Us</a>
-    <a href="booking.html" class="btn-primary" style="margin-top: 16px; background: linear-gradient(135deg, var(--color-gold) 0%, #9a7428 100%); color: #030c08; font-weight: 700; border: 1px solid var(--color-gold);" onclick="closeMobileNav()">RESERVE A CHAIR</a>
+    <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Tutup menu">&times;</button>
+    <a href="index.html" onclick="closeMobileNav()" data-i18n="navHome">Beranda</a>
+    <a href="about.html" onclick="closeMobileNav()" data-i18n="navAbout">Tentang Kami</a>
+    <a href="contact.html" onclick="closeMobileNav()" data-i18n="navContact">Hubungi Kami</a>
+    <a href="booking.html" class="btn-primary" style="margin-top: 16px; background: linear-gradient(135deg, var(--color-gold) 0%, #9a7428 100%); color: #030c08; font-weight: 700; border: 1px solid var(--color-gold);" onclick="closeMobileNav()" data-i18n="navReserve">RESERVASI KURSI</a>
   </div>
 
 <main>
@@ -174,11 +176,11 @@
   <!-- PAGE HERO -->
   <section class="page-hero">
     <div class="page-hero-inner">
-      <div class="breadcrumbs"><a href="home.html">Home</a> &bull; <span class="current">Barbers</span></div>
-      <div class="page-eyebrow">THE ARTISAN BARBERS &bull; KOTA BARU PARAHYANGAN</div>
-      <h1 class="page-hero-title">Barbers of Greenwood</h1>
-      <p class="page-hero-subtitle">
-        Trained in Savile Row standards and classical European barbering arts, our artisans embody the highest level of craftsmanship in West Java.
+      <div class="breadcrumbs"><a href="index.html" data-i18n="navHome">Beranda</a> &bull; <span class="current" data-i18n="barbersBreadcrumb">Tim Barber</span></div>
+      <div class="page-eyebrow" data-i18n="barbersEyebrow">TIM BARBER ARTISAN &bull; KOTA BARU PARAHYANGAN</div>
+      <h1 class="page-hero-title" data-i18n="barbersHeroTitle">Tim Barber Greenwood</h1>
+      <p class="page-hero-subtitle" data-i18n="barbersHeroSub">
+        Terlatih dengan standar Savile Row dan seni pangkas rambut klasik Eropa, barber kami menghadirkan ketelitian terbaik di Jawa Barat.
       </p>
       <div class="page-hero-divider"></div>
     </div>
@@ -193,23 +195,23 @@
         <article class="barber-dossier-card">
           <div class="barber-portrait-wrap">
             <img src="assets/barber_bramantyo.jpg" alt="Barber Jay" class="barber-portrait-img">
-            <div class="barber-tenure">CHAIR #1 &bull; SENIOR BARBER</div>
+            <div class="barber-tenure" data-i18n="barber1Tenure">KURSI #1 &bull; BARBER SENIOR</div>
           </div>
           <div class="barber-details">
-            <span class="barber-badge">HEAD OF BARBERING &bull; SENIOR ARTISAN</span>
+            <span class="barber-badge" data-i18n="barber1Badge">KEPALA BARBER &bull; ARTISAN SENIOR</span>
             <h2 class="barber-name">Jay</h2>
-            <p class="barber-origin">Savile Row Standards &bull; Classic Scissor Cuts</p>
-            <p class="barber-bio">
-              Serving as Greenwood's lead artisan, Jay specializes in microscopic scissor-over-comb architecture, sculpting bespoke tapers aligned to cranial bone structure and natural hair growth direction.
+            <p class="barber-origin" data-i18n="barber1Origin">Standar Savile Row &bull; Pangkas Gunting Klasik</p>
+            <p class="barber-bio" data-i18n="barber1Bio">
+              Bertugas sebagai barber utama Greenwood, Jay ahli dalam teknik gunting-atas-sisir presisi tinggi, membentuk taper rapi yang selaras dengan kontur kepala dan arah tumbuh rambut alami.
             </p>
             <div class="barber-signatures">
-              <div class="sig-item"><strong>Signature Technique:</strong> Hand-Tapered Scissor Architecture &amp; Contour</div>
-              <div class="sig-item"><strong>Specialty:</strong> Classic Executive Cuts &amp; Tailored Silhouettes</div>
+              <div class="sig-item" data-i18n-html="barber1Sig1"><strong>Teknik Andalan:</strong> Arsitektur Gunting Taper &amp; Kontur Manual</div>
+              <div class="sig-item" data-i18n-html="barber1Sig2"><strong>Keahlian:</strong> Potongan Klasik Eksekutif &amp; Siluet Rapi</div>
             </div>
-            <div class="barber-quote">
-              &ldquo;A great haircut does not simply trim the hair; it harmonizes cranial architecture with natural masculine presence.&rdquo;
+            <div class="barber-quote" data-i18n-html="barber1Quote">
+              &ldquo;Potongan rambut terbaik bukan sekadar memangkas, melainkan menyelaraskan bentuk kepala dengan karakter maskulin alami.&rdquo;
             </div>
-            <a href="booking.html?barber=jay" class="btn-primary">Reserve Chair with Jay &rarr;</a>
+            <a href="booking.html?barber=jay" class="btn-primary" data-i18n-html="barber1Cta">Reservasi Kursi bersama Jay &rarr;</a>
           </div>
         </article>
 
@@ -217,23 +219,23 @@
         <article class="barber-dossier-card">
           <div class="barber-portrait-wrap">
             <img src="assets/barber_rian.jpg" alt="Barber Aden" class="barber-portrait-img">
-            <div class="barber-tenure">CHAIR #2 &bull; SENIOR BARBER</div>
+            <div class="barber-tenure" data-i18n="barber2Tenure">KURSI #2 &bull; BARBER SENIOR</div>
           </div>
           <div class="barber-details">
-            <span class="barber-badge">SENIOR FADE &amp; SCISSOR ARTISAN</span>
+            <span class="barber-badge" data-i18n="barber2Badge">ARTISAN FADE &amp; GUNTING SENIOR</span>
             <h2 class="barber-name">Aden</h2>
-            <p class="barber-origin">Classical Shear Craftsmanship &bull; Fades &amp; Tapers</p>
-            <p class="barber-bio">
-              Focused on seamless fade graduation, textured weight balance, and disciplined shear control. Aden transforms haircutting into an unhurried restorative ritual that grows out cleanly over weeks.
+            <p class="barber-origin" data-i18n="barber2Origin">Teknik Gunting Klasik &bull; Fade &amp; Taper Presisi</p>
+            <p class="barber-bio" data-i18n="barber2Bio">
+              Berfokus pada gradasi fade halus, keseimbangan tekstur, dan kontrol gunting yang tenang. Aden menjadikan setiap sesi pangkas rambut sebagai perawatan nyaman yang tetap rapi saat rambut tumbuh.
             </p>
             <div class="barber-signatures">
-              <div class="sig-item"><strong>Signature Technique:</strong> Seamless Fades &amp; Low-Contrast Tapers</div>
-              <div class="sig-item"><strong>Specialty:</strong> Natural Growth Direction Sculpting &amp; Texture Balance</div>
+              <div class="sig-item" data-i18n-html="barber2Sig1"><strong>Teknik Andalan:</strong> Gradasi Fade Halus &amp; Taper Kontras Rendah</div>
+              <div class="sig-item" data-i18n-html="barber2Sig2"><strong>Keahlian:</strong> Penyesuaian Arah Tumbuh &amp; Keseimbangan Tekstur</div>
             </div>
-            <div class="barber-quote">
-              &ldquo;The shears should move with the breath. When precision replaces haste, hair falls exactly where it belongs.&rdquo;
+            <div class="barber-quote" data-i18n-html="barber2Quote">
+              &ldquo;Gunting bergerak seiring napas. Ketika ketelitian menggantikan ketergesaan, rambut jatuh tepat pada tempatnya.&rdquo;
             </div>
-            <a href="booking.html?barber=aden" class="btn-primary">Reserve Chair with Aden &rarr;</a>
+            <a href="booking.html?barber=aden" class="btn-primary" data-i18n-html="barber2Cta">Reservasi Kursi bersama Aden &rarr;</a>
           </div>
         </article>
 
@@ -241,23 +243,23 @@
         <article class="barber-dossier-card">
           <div class="barber-portrait-wrap">
             <img src="assets/barber_dimas.jpg" alt="Barber Nando" class="barber-portrait-img">
-            <div class="barber-tenure">CHAIR #3 &bull; SENIOR BARBER</div>
+            <div class="barber-tenure" data-i18n="barber3Tenure">KURSI #3 &bull; BARBER SENIOR</div>
           </div>
           <div class="barber-details">
-            <span class="barber-badge">HOT-TOWEL SHAVE &amp; STYLING SPECIALIST</span>
+            <span class="barber-badge" data-i18n="barber3Badge">SPESIALIS CUKUR HANDUK HANGAT &amp; PENATAAN</span>
             <h2 class="barber-name">Nando</h2>
-            <p class="barber-origin">Razor Blade Mastery &amp; Beard Architecture</p>
-            <p class="barber-bio">
-              Dedicated to ceremonial hot-towel wet shaves, beard symmetry, and clean tailored styling. Nando pairs warm towel preparation with composed single-edge control, finished with chilled mineral alum and botanical balm.
+            <p class="barber-origin" data-i18n="barber3Origin">Keahlian Pisau Cukur &amp; Pembentukan Janggut</p>
+            <p class="barber-bio" data-i18n="barber3Bio">
+              Berdedikasi pada ritual cukur basah handuk hangat, simetri janggut, dan penataan rambut rapi. Nando memadukan uap handuk hangat dengan kontrol pisau cukur halus, ditutup batu tawas dingin dan balsem botani.
             </p>
             <div class="barber-signatures">
-              <div class="sig-item"><strong>Signature Technique:</strong> Ceremonial Hot-Towel Shaves &amp; Clean Contours</div>
-              <div class="sig-item"><strong>Focus:</strong> Sensitive Skin Care &amp; Beard Shaping</div>
+              <div class="sig-item" data-i18n-html="barber3Sig1"><strong>Teknik Andalan:</strong> Cukur Handuk Hangat &amp; Garis Kontur Bersih</div>
+              <div class="sig-item" data-i18n-html="barber3Sig2"><strong>Fokus:</strong> Perawatan Kulit Sensitif &amp; Pembentukan Janggut</div>
             </div>
-            <div class="barber-quote">
-              &ldquo;A classical straight-razor shave is an act of trust. We honor that trust with calm preparation and effortless glide.&rdquo;
+            <div class="barber-quote" data-i18n-html="barber3Quote">
+              &ldquo;Cukur pisau lurus klasik adalah bentuk kepercayaan. Kami menjaganya dengan persiapan matang dan sapuan lembut.&rdquo;
             </div>
-            <a href="booking.html?barber=nando" class="btn-primary">Reserve Chair with Nando &rarr;</a>
+            <a href="booking.html?barber=nando" class="btn-primary" data-i18n-html="barber3Cta">Reservasi Kursi bersama Nando &rarr;</a>
           </div>
         </article>
 
@@ -266,11 +268,14 @@
   </section>
 
 </main>
-  <!-- MINIMAL ROYAL MAYFAIR FOOTER -->
+  <!-- FOOTER -->
   <footer>
     <div class="footer-copy">
-      &copy; 2026 Greenwood Barbers. All rights reserved. Ruko PancaTengah, Kota Baru Parahyangan, Padalarang, Bandung Barat.<br>
-      WhatsApp: +62 819-9115-3322 &bull; Email: salretailventures@gmail.com &bull; Buka Rabu&ndash;Senin 10:00&ndash;20:00 WIB (Selasa TUTUP).
+      <div style="margin-bottom: 4px;" data-i18n="footerHours">Buka Rabu&ndash;Senin, 10:00&ndash;20:00 WIB &bull; Tutup Setiap Hari Selasa</div>
+      <div style="margin-bottom: 4px;">
+        <a href="https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang</a> &middot; WhatsApp <a href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">+62 819-9115-3322</a> &middot; <a href="mailto:salretailventures@gmail.com" style="color: inherit; text-decoration: underline;">salretailventures@gmail.com</a>
+      </div>
+      <div data-i18n="footerCopyright">&copy; 2026 Greenwood Barbers. Hak cipta dilindungi undang-undang.</div>
     </div>
   </footer>
   <!-- SHARED SPOTLIGHT MOUSE EFFECT & SCRIPTS -->

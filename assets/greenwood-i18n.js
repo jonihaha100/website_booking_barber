@@ -50,7 +50,7 @@
       pkg3Title: "The Ritual",
       pkg3Price: "Rp 590.000",
       pkg3Dur: "95 Menit",
-      pkg3Desc: "Perawatan paripurna untuk momen istimewa Anda. Seluruh layanan tercakup: pemotongan rambut presisi, cukur handuk hangat atau perapian janggut, hair spa kulit kepala, masker wajah, dan pijat punggung & bahu.",
+      pkg3Desc: "Perawatan paripurna untuk momen istimewa Anda. Seluruh layanan tercakup: pemotongan rambut presisi, cukur handuk hangat atau perapian janggut, spa rambut & kulit kepala, masker wajah hitam, dan pijat punggung & bahu.",
       
       btnReserve: "RESERVASI KURSI",
       
@@ -58,7 +58,7 @@
       valueTitle1: "Kebersihan yang Nyata Terlihat dan Terasa",
       valueDesc1: "Satu silet baru sekali pakai untuk setiap tamu. Handuk hangat higienis. Seluruh peralatan disterilkan tuntas setiap sesi.",
       valueTitle2: "Perawatan Tenang Tanpa Terburu-buru",
-      valueDesc2: "Kami mendedikasikan 45 hingga 95 menit untuk setiap sesi. Dimulai dengan konsultasi mendalam di depan cermin sebelum pemotongan.",
+      valueDesc2: "Kami mendedikasikan 30 hingga 95 menit untuk setiap sesi. Dimulai dengan konsultasi mendalam di depan cermin sebelum pemotongan.",
       valueTitle3: "Parkir Gratis Tepat di Depan Pintu",
       valueDesc3: "Bebas biaya parkir dan tanpa perlu berputar-putar. Parkir tepat di depan Ruko PancaTengah, hanya 7 menit dari Stasiun Whoosh.",
       
@@ -66,7 +66,8 @@
       footerHours: "Buka Rabu–Senin, 10:00–20:00 WIB • Tutup Setiap Hari Selasa",
       footerTagline: "Tempat Singgah Perawatan Pria Pertama di Bandung • Kota Baru Parahyangan",
       footerCopyright: "© 2026 Greenwood Barbers. Hak cipta dilindungi undang-undang.",
-      footerContactBtn: "Hubungi WhatsApp Concierge",
+      footerContactBtn: "Hubungi WhatsApp Kami",
+      mobileLangLabel: "BAHASA:",
 
       // ======================================================================
       // ABOUT PAGE TRANSLATIONS (about.html)
@@ -83,7 +84,7 @@
       aboutValuesEyebrow: "PRINSIP KAMI",
       aboutValuesTitle: "Tiga hal yang tak pernah kami kompromikan",
       aboutVal1Title: "Waktu seutuhnya milik Anda",
-      aboutVal1Desc: "Setiap sesi direservasi khusus selama 45 hingga 95 menit. Barber kami mendampingi Anda sepanjang waktu, dan kami tak pernah memburu-buru pengerjaan demi tamu berikutnya.",
+      aboutVal1Desc: "Setiap sesi direservasi khusus selama 30 hingga 95 menit. Barber kami mendampingi Anda sepanjang waktu, dan kami tak pernah memburu-buru pengerjaan demi tamu berikutnya.",
       aboutVal2Title: "Kebersihan nyata terlihat dan terasa",
       aboutVal2Desc: "Silet baru, peralatan disterilkan, dan ruangan higienis. Menjaga kebersihan adalah tugas kami, agar Anda dapat beristirahat dengan tenang.",
       aboutVal3Title: "Ruangan yang memberi ketenangan",
@@ -96,7 +97,7 @@
       contactMetaDesc: "Ruko PancaTengah, Kota Baru Parahyangan. Hubungi kami melalui WhatsApp atau telepon setiap hari operasional. Rabu sampai Senin, 10:00–20:00 WIB.",
       contactBadge: "KUNJUNGI · TELEPON · PESAN",
       contactHeroTitle: "Kunjungi Tempat Singgah Kami.",
-      contactHeroSub: "Kami berada di Ruko PancaTengah, Kota Baru Parahyangan. Kirim pesan WhatsApp atau hubungi kami kapan saja selama jam operasional, staf concierge kami siap menyambut Anda.",
+      contactHeroSub: "Kami berada di Ruko PancaTengah, Kota Baru Parahyangan. Kirim pesan WhatsApp atau hubungi kami kapan saja selama jam operasional, tim resepsionis kami siap menyambut Anda.",
       contactWaSub: "Cara tercepat untuk reservasi, ubah jadwal, atau bertanya &rarr;",
       contactPhoneTitle: "Telepon",
       contactPhoneSub: "Ingin berbincang langsung? Hubungi meja resepsionis kami &rarr;",
@@ -111,6 +112,79 @@
       contactTuesdayText: "<strong>Selasa:</strong> Hari libur untuk pembersihan & sterilisasi",
       contactBadgeClosed: "TUTUP",
       contactOpenMapsBtn: "Buka di Google Maps &nearr;",
+      contactMapTitle: "Buka Greenwood Barbers di Google Maps",
+
+      // ======================================================================
+      // BARBERS PAGE TRANSLATIONS (barbers.html)
+      // ======================================================================
+      barbersPageTitle: "Tim Barber · Greenwood Barbers Kota Baru Parahyangan",
+      barbersMetaDesc: "Kenali 3 barber senior kami di Kota Baru Parahyangan: Jay, Aden, dan Nando.",
+      barbersBreadcrumb: "Tim Barber",
+      barbersEyebrow: "TIM BARBER ARTISAN • KOTA BARU PARAHYANGAN",
+      barbersHeroTitle: "Tim Barber Greenwood",
+      barbersHeroSub: "Terlatih dengan standar Savile Row dan seni pangkas rambut klasik Eropa, barber kami menghadirkan ketelitian terbaik di Jawa Barat.",
+      barber1Tenure: "KURSI #1 • BARBER SENIOR",
+      barber1Badge: "KEPALA BARBER • ARTISAN SENIOR",
+      barber1Origin: "Standar Savile Row • Pangkas Gunting Klasik",
+      barber1Bio: "Bertugas sebagai barber utama Greenwood, Jay ahli dalam teknik gunting-atas-sisir presisi tinggi, membentuk taper rapi yang selaras dengan kontur kepala dan arah tumbuh rambut alami.",
+      barber1Sig1: "<strong>Teknik Andalan:</strong> Arsitektur Gunting Taper &amp; Kontur Manual",
+      barber1Sig2: "<strong>Keahlian:</strong> Potongan Klasik Eksekutif &amp; Siluet Rapi",
+      barber1Quote: "&ldquo;Potongan rambut terbaik bukan sekadar memangkas, melainkan menyelaraskan bentuk kepala dengan karakter maskulin alami.&rdquo;",
+      barber1Cta: "Reservasi Kursi bersama Jay &rarr;",
+      barber2Tenure: "KURSI #2 • BARBER SENIOR",
+      barber2Badge: "ARTISAN FADE & GUNTING SENIOR",
+      barber2Origin: "Teknik Gunting Klasik • Fade & Taper Presisi",
+      barber2Bio: "Berfokus pada gradasi fade halus, keseimbangan tekstur, dan kontrol gunting yang tenang. Aden menjadikan setiap sesi pangkas rambut sebagai perawatan nyaman yang tetap rapi saat rambut tumbuh.",
+      barber2Sig1: "<strong>Teknik Andalan:</strong> Gradasi Fade Halus &amp; Taper Kontras Rendah",
+      barber2Sig2: "<strong>Keahlian:</strong> Penyesuaian Arah Tumbuh &amp; Keseimbangan Tekstur",
+      barber2Quote: "&ldquo;Gunting bergerak seiring napas. Ketika ketelitian menggantikan ketergesaan, rambut jatuh tepat pada tempatnya.&rdquo;",
+      barber2Cta: "Reservasi Kursi bersama Aden &rarr;",
+      barber3Tenure: "KURSI #3 • BARBER SENIOR",
+      barber3Badge: "SPESIALIS CUKUR HANDUK HANGAT & PENATAAN",
+      barber3Origin: "Keahlian Pisau Cukur & Pembentukan Janggut",
+      barber3Bio: "Berdedikasi pada ritual cukur basah handuk hangat, simetri janggut, dan penataan rambut rapi. Nando memadukan uap handuk hangat dengan kontrol pisau cukur halus, ditutup batu tawas dingin dan balsem botani.",
+      barber3Sig1: "<strong>Teknik Andalan:</strong> Cukur Handuk Hangat &amp; Garis Kontur Bersih",
+      barber3Sig2: "<strong>Fokus:</strong> Perawatan Kulit Sensitif &amp; Pembentukan Janggut",
+      barber3Quote: "&ldquo;Cukur pisau lurus klasik adalah bentuk kepercayaan. Kami menjaganya dengan persiapan matang dan sapuan lembut.&rdquo;",
+      barber3Cta: "Reservasi Kursi bersama Nando &rarr;",
+
+      // ======================================================================
+      // REVIEW PAGE TRANSLATIONS (review.html)
+      // ======================================================================
+      reviewPageTitle: "Ulasan & Masukan Tamu · Greenwood Barbers Kota Baru Parahyangan",
+      reviewEyebrow: "Ulasan Pengalaman Tamu",
+      reviewBrandSub: "Gerai Utama • Kota Baru Parahyangan",
+      reviewGuestLabel: "Tamu Terhormat",
+      reviewDefaultGuest: "Tamu Terhormat",
+      reviewBarberLabel: "Barber Bertugas",
+      reviewStarPrompt: "Beri nilai pengalaman perawatan Anda:",
+      reviewSelectStars: "Pilih bintang di atas",
+      reviewComplimentsLabel: "Aspek layanan yang paling memuaskan:",
+      reviewPill1: "Presisi Gunting & Kerapian Rambut",
+      reviewPill2: "Pijat Relaksasi Kepala",
+      reviewPill3: "Ritual Cukur Handuk Hangat",
+      reviewPill4: "Ketenangan & Privasi Ruangan",
+      reviewPill5: "Ketepatan Waktu Tanpa Antre",
+      reviewPill6: "Keramahan & Jamuan Hangat",
+      reviewNotesLabel: "Catatan Tambahan atau Masukan (Opsional)",
+      reviewNotesPh: "Tuliskan pengalaman Anda atau detail potongan rambut yang Anda sukai...",
+      reviewNameLabel: "Nama Lengkap",
+      reviewNamePh: "Nama Anda",
+      reviewPhoneLabel: "No. WhatsApp",
+      reviewSubmitBtn: "Kirim Ulasan Resmi &rarr;",
+      reviewSending: "Mengirimkan Ulasan...",
+      reviewSuccessTitle: "Ulasan Diterima dengan Hormat",
+      reviewSuccessBefore: "Terima kasih banyak atas waktu dan penilaian Anda. Catatan ini telah otomatis tersimpan dalam portofolio layanan",
+      reviewSuccessAfter: "dan sistem The Greenwood Ledger.",
+      reviewGmapsTitle: "DUKUNG KAMI DI GOOGLE MAPS",
+      reviewGmapsDesc: "Sebagai apresiasi atas kepuasan Anda, apakah Anda berkenan membagikan ulasan ini di Google Maps Greenwood Barbers? Ulasan Anda sangat berarti bagi kami di Kota Baru Parahyangan.",
+      reviewGmapsBtn: "Salin Ulasan &amp; Buka Google Maps &rarr;",
+      reviewBackHome: "&larr; Kembali ke Beranda Greenwood Barbers",
+      reviewCap1: "Perlu Perbaikan Menyeluruh",
+      reviewCap2: "Di Bawah Ekspektasi",
+      reviewCap3: "Sesuai Standar Layanan",
+      reviewCap4: "Sangat Memuaskan & Rapi",
+      reviewCap5: "Layanan Sangat Istimewa",
 
       // ======================================================================
       // BOOKING PAGE TRANSLATIONS (booking.html)
@@ -131,11 +205,14 @@
       step1Badge: "Langkah 1 dari 4",
       step1Sub: "Pilih satu paket utama. Anda dapat menambahkan layanan pelengkap di bawah.",
       step1UpgradeTitle: "Otomatis Ditingkatkan ke The Ritual",
-      step1UpgradeDesc: "Anda memilih Cut & Shave ditambah Black Mask & Hair Spa. Kami otomatis menggabungkannya ke dalam paket <strong>The Ritual</strong> seharga <strong>Rp 590.000</strong> (menghemat Rp 10.000 dan 20 menit)!",
+      step1UpgradeDesc: "Anda memilih The Cut &amp; Shave / Trim ditambah Masker Wajah Hitam &amp; Spa Rambut. Kami otomatis menggabungkannya ke dalam paket <strong>The Ritual</strong> seharga <strong>Rp 590.000</strong> (menghemat Rp 10.000 dan 20 menit)!",
       addonsHeading: "Layanan Tambahan",
       step1NextBtn: "Lanjut: pilih barber Anda &rarr;",
       addonAlreadyIncluded: "✓ Sudah termasuk dalam paket",
+      viewDetailsTooltip: "Lihat rincian layanan",
       minsLabel: "Menit",
+      calPrevAria: "Minggu sebelumnya",
+      calNextAria: "Minggu berikutnya",
 
       // Step 2: Select Barber
       step2Title: "Pilih Barber Pilihan Anda",
@@ -193,7 +270,7 @@
       passLabelTotal: "Total",
       passBtnWa: "Hubungi Kami di WhatsApp",
       passBtnMaps: "Buka di Google Maps",
-      feedbackTitle: "Beri Ulasan Layanan • Rate Your Experience",
+      feedbackTitle: "Beri Ulasan Layanan",
       feedbackSubtitle: "Bantu kami menyempurnakan ritual perawatan Anda di Greenwood Barbers.",
       feedbackPlaceholder: "Tuliskan ulasan atau preferensi Anda untuk kunjungan berikutnya...",
       feedbackSubmitBtn: "Kirim Ulasan &rarr;",
@@ -260,7 +337,7 @@
       valueTitle1: "Clean you can see and smell",
       valueDesc1: "New razor blade for every guest. Steamed hot towels freshly laundered. All tools sanitized between chairs.",
       valueTitle2: "Unhurried appointments",
-      valueDesc2: "We dedicate 45 to 95 minutes per session. Nothing is rushed; every cut begins with a thorough mirror consultation.",
+      valueDesc2: "We dedicate 30 to 95 minutes per session. Nothing is rushed; every cut begins with a thorough mirror consultation.",
       valueTitle3: "Free parking at the door",
       valueDesc3: "No circling or parking fees. Pull up directly in front of Ruko PancaTengah, 7 minutes from Whoosh Padalarang.",
       
@@ -269,6 +346,7 @@
       footerTagline: "Bandung's First Gentlemen's Retreat • Kota Baru Parahyangan",
       footerCopyright: "© 2026 Greenwood Barbers. All rights reserved.",
       footerContactBtn: "Chat WhatsApp Concierge",
+      mobileLangLabel: "LANGUAGE:",
 
       // ======================================================================
       // ABOUT PAGE TRANSLATIONS (about.html)
@@ -313,6 +391,79 @@
       contactTuesdayText: "<strong>Tuesday:</strong> Our day to rest, clean and sharpen",
       contactBadgeClosed: "CLOSED",
       contactOpenMapsBtn: "Open in Google Maps &nearr;",
+      contactMapTitle: "Open Greenwood Barbers in Google Maps",
+
+      // ======================================================================
+      // BARBERS PAGE TRANSLATIONS (barbers.html)
+      // ======================================================================
+      barbersPageTitle: "Barbers & Artisans · Greenwood Barbers Kota Baru Parahyangan",
+      barbersMetaDesc: "Meet our 3 senior barbers in Kota Baru Parahyangan: Jay, Aden, and Nando.",
+      barbersBreadcrumb: "Barbers",
+      barbersEyebrow: "THE ARTISAN BARBERS • KOTA BARU PARAHYANGAN",
+      barbersHeroTitle: "Barbers of Greenwood",
+      barbersHeroSub: "Trained in Savile Row standards and classical European barbering arts, our artisans embody the highest level of craftsmanship in West Java.",
+      barber1Tenure: "CHAIR #1 • SENIOR BARBER",
+      barber1Badge: "HEAD OF BARBERING • SENIOR ARTISAN",
+      barber1Origin: "Savile Row Standards • Classic Scissor Cuts",
+      barber1Bio: "Serving as Greenwood's lead artisan, Jay specializes in microscopic scissor-over-comb architecture, sculpting bespoke tapers aligned to cranial bone structure and natural hair growth direction.",
+      barber1Sig1: "<strong>Signature Technique:</strong> Hand-Tapered Scissor Architecture &amp; Contour",
+      barber1Sig2: "<strong>Specialty:</strong> Classic Executive Cuts &amp; Tailored Silhouettes",
+      barber1Quote: "&ldquo;A great haircut does not simply trim the hair; it harmonizes cranial architecture with natural masculine presence.&rdquo;",
+      barber1Cta: "Reserve Chair with Jay &rarr;",
+      barber2Tenure: "CHAIR #2 • SENIOR BARBER",
+      barber2Badge: "SENIOR FADE & SCISSOR ARTISAN",
+      barber2Origin: "Classical Shear Craftsmanship • Fades & Tapers",
+      barber2Bio: "Focused on seamless fade graduation, textured weight balance, and disciplined shear control. Aden transforms haircutting into an unhurried restorative ritual that grows out cleanly over weeks.",
+      barber2Sig1: "<strong>Signature Technique:</strong> Seamless Fades &amp; Low-Contrast Tapers",
+      barber2Sig2: "<strong>Specialty:</strong> Natural Growth Direction Sculpting &amp; Texture Balance",
+      barber2Quote: "&ldquo;The shears should move with the breath. When precision replaces haste, hair falls exactly where it belongs.&rdquo;",
+      barber2Cta: "Reserve Chair with Aden &rarr;",
+      barber3Tenure: "CHAIR #3 • SENIOR BARBER",
+      barber3Badge: "HOT-TOWEL SHAVE & STYLING SPECIALIST",
+      barber3Origin: "Razor Blade Mastery & Beard Architecture",
+      barber3Bio: "Dedicated to ceremonial hot-towel wet shaves, beard symmetry, and clean tailored styling. Nando pairs warm towel preparation with composed single-edge control, finished with chilled mineral alum and botanical balm.",
+      barber3Sig1: "<strong>Signature Technique:</strong> Ceremonial Hot-Towel Shaves &amp; Clean Contours",
+      barber3Sig2: "<strong>Focus:</strong> Sensitive Skin Care &amp; Beard Shaping",
+      barber3Quote: "&ldquo;A classical straight-razor shave is an act of trust. We honor that trust with calm preparation and effortless glide.&rdquo;",
+      barber3Cta: "Reserve Chair with Nando &rarr;",
+
+      // ======================================================================
+      // REVIEW PAGE TRANSLATIONS (review.html)
+      // ======================================================================
+      reviewPageTitle: "Guest Review & Feedback · Greenwood Barbers Kota Baru Parahyangan",
+      reviewEyebrow: "Guest Feedback",
+      reviewBrandSub: "Flagship Parlour • Kota Baru Parahyangan",
+      reviewGuestLabel: "Valued Guest",
+      reviewDefaultGuest: "Valued Guest",
+      reviewBarberLabel: "Your Barber",
+      reviewStarPrompt: "Rate your grooming experience:",
+      reviewSelectStars: "Tap a star above",
+      reviewComplimentsLabel: "What stood out the most:",
+      reviewPill1: "Scissor Precision & Clean Finish",
+      reviewPill2: "Relaxing Scalp Massage",
+      reviewPill3: "Hot-Towel Shave Ritual",
+      reviewPill4: "Quiet & Private Atmosphere",
+      reviewPill5: "Punctual with Zero Queue",
+      reviewPill6: "Warm Hospitality & Refreshments",
+      reviewNotesLabel: "Additional Notes or Feedback (Optional)",
+      reviewNotesPh: "Share your experience or haircut details you liked...",
+      reviewNameLabel: "Full Name",
+      reviewNamePh: "Your name",
+      reviewPhoneLabel: "WhatsApp Number",
+      reviewSubmitBtn: "Submit Official Review &rarr;",
+      reviewSending: "Submitting Review...",
+      reviewSuccessTitle: "Review Received with Thanks",
+      reviewSuccessBefore: "Thank you for your time and thoughtful rating. Your feedback has been saved to the service portfolio of",
+      reviewSuccessAfter: "and The Greenwood Ledger.",
+      reviewGmapsTitle: "SUPPORT US ON GOOGLE MAPS",
+      reviewGmapsDesc: "If you enjoyed your visit, would you consider sharing your review on Google Maps? Your feedback helps fellow gentlemen discover Greenwood Barbers in Kota Baru Parahyangan.",
+      reviewGmapsBtn: "Copy Review &amp; Open Google Maps &rarr;",
+      reviewBackHome: "&larr; Back to Greenwood Barbers Home",
+      reviewCap1: "Needs Major Improvement",
+      reviewCap2: "Below Expectations",
+      reviewCap3: "Met Expectations",
+      reviewCap4: "Very Satisfying & Sharp",
+      reviewCap5: "Exceptional Service",
 
       // ======================================================================
       // BOOKING PAGE TRANSLATIONS (booking.html)
@@ -333,11 +484,14 @@
       step1Badge: "Step 1 of 4",
       step1Sub: "Pick one. You can add a little more below.",
       step1UpgradeTitle: "Automatically Upgraded to The Ritual",
-      step1UpgradeDesc: "You selected Cut & Shave plus Black Mask & Hair Spa. We’ve automatically bundled this into <strong>The Ritual</strong> package at <strong>Rp 590.000</strong> (saving you Rp 10.000 and 20 mins)!",
+      step1UpgradeDesc: "You selected The Cut &amp; Shave / Trim plus Black Mask &amp; Hair Spa. We’ve automatically bundled this into <strong>The Ritual</strong> package at <strong>IDR 590,000</strong> (saving you IDR 10,000 and 20 mins)!",
       addonsHeading: "Add a little more",
       step1NextBtn: "Next: choose your barber &rarr;",
       addonAlreadyIncluded: "✓ Already in your package",
+      viewDetailsTooltip: "View service details",
       minsLabel: "Mins",
+      calPrevAria: "Previous week",
+      calNextAria: "Next week",
 
       // Step 2: Select Barber
       step2Title: "Pick your favourite barber",
@@ -395,7 +549,7 @@
       passLabelTotal: "Total",
       passBtnWa: "WhatsApp Us",
       passBtnMaps: "Open in Maps",
-      feedbackTitle: "Rate Your Experience • Beri Ulasan Layanan",
+      feedbackTitle: "Rate Your Experience",
       feedbackSubtitle: "Help us refine your grooming ritual at Greenwood Barbers.",
       feedbackPlaceholder: "Leave a note or style preference for your next visit...",
       feedbackSubmitBtn: "Submit Review &rarr;",
@@ -455,6 +609,10 @@
       document.title = dict.aboutPageTitle;
     } else if (pathname.indexOf('contact.html') !== -1 && dict.contactPageTitle) {
       document.title = dict.contactPageTitle;
+    } else if (pathname.indexOf('barbers.html') !== -1 && dict.barbersPageTitle) {
+      document.title = dict.barbersPageTitle;
+    } else if (pathname.indexOf('review.html') !== -1 && dict.reviewPageTitle) {
+      document.title = dict.reviewPageTitle;
     } else if (dict.pageTitle && document.title) {
       document.title = dict.pageTitle;
     }
@@ -466,6 +624,8 @@
         metaDesc.setAttribute('content', dict.aboutMetaDesc);
       } else if (pathname.indexOf('contact.html') !== -1 && dict.contactMetaDesc) {
         metaDesc.setAttribute('content', dict.contactMetaDesc);
+      } else if (pathname.indexOf('barbers.html') !== -1 && dict.barbersMetaDesc) {
+        metaDesc.setAttribute('content', dict.barbersMetaDesc);
       } else if (dict.metaDesc) {
         metaDesc.setAttribute('content', dict.metaDesc);
       }
@@ -535,6 +695,22 @@
       }
     });
 
+    // Update Elements with data-i18n-title or data-i18n-aria attributes
+    document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-title');
+      if (dict[key]) el.setAttribute('title', dict[key]);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-aria');
+      if (dict[key]) el.setAttribute('aria-label', dict[key]);
+    });
+
+    // Update mobile switcher label
+    var mobileLangLbl = document.querySelector('.lang-switch-mobile-label');
+    if (mobileLangLbl && dict.mobileLangLabel) {
+      mobileLangLbl.textContent = dict.mobileLangLabel;
+    }
+
     // Fallback for homepage elements if missing data-i18n
     var heroBadge = document.querySelector('.clean-hero-badge');
     if (heroBadge && !heroBadge.hasAttribute('data-i18n')) heroBadge.textContent = dict.heroBadge;
@@ -586,7 +762,7 @@
       mobileSwitch.className = 'lang-switch-wrap lang-switch-mobile notranslate';
       mobileSwitch.setAttribute('translate', 'no');
       mobileSwitch.innerHTML = 
-        '<span style="font-size:11px; letter-spacing:1.5px; color:var(--text-muted); text-transform:uppercase; margin-right:8px;">BAHASA:</span>' +
+        '<span class="lang-switch-mobile-label" style="font-size:11px; letter-spacing:1.5px; color:var(--text-muted); text-transform:uppercase; margin-right:8px;">' + (translations[currentLang].mobileLangLabel || 'BAHASA:') + '</span>' +
         '<button type="button" class="lang-btn ' + (currentLang === 'id' ? 'active' : '') + '" data-lang="id">ID</button>' +
         '<span class="lang-divider">|</span>' +
         '<button type="button" class="lang-btn ' + (currentLang === 'en' ? 'active' : '') + '" data-lang="en">EN</button>';

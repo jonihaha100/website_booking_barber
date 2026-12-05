@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261025_v3fixed">
-  <script src="assets/config.js?v=20261205_v9"></script>
-  <script src="assets/greenwood-i18n.js?v=20261122_v5" defer></script>
+  <script src="assets/config.js?v=20261205_v10"></script>
+  <script src="assets/greenwood-i18n.js?v=20261205_v10" defer></script>
 
   <style>
     /* ==========================================================================
@@ -255,6 +255,12 @@
       font-size: 17px;
       font-weight: 700;
       color: var(--text-main);
+    }
+    .pkg-tagline-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 2px;
     }
     .pkg-badge-pill {
       font-size: 10.5px;
@@ -1011,8 +1017,16 @@
     .info-modal-meta {
       font-size: 13px;
       color: var(--accent-gold-bright);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       font-weight: 600;
+    }
+    .info-modal-summary {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(197, 155, 72, 0.2);
     }
     .info-steps-list {
       list-style: none;
@@ -1250,25 +1264,25 @@
       <img src="assets/greenwood_logo_transparent.png?v=20261018_v3" alt="Greenwood Barbers" class="brand-logo-img">
     </a>
 
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="index.html">Home</a>
-      <a href="about.html">About Us</a>
-      <a href="contact.html">Contact Us</a>
+    <nav class="main-nav" aria-label="Navigasi Utama">
+      <a href="index.html" data-i18n="navHome">Beranda</a>
+      <a href="about.html" data-i18n="navAbout">Tentang Kami</a>
+      <a href="contact.html" data-i18n="navContact">Hubungi Kami</a>
     </nav>
 
     <div class="header-cta-group">
-      <a href="booking.html" class="btn-header-book">RESERVE A CHAIR</a>
-      <button class="menu-toggle-btn" onclick="toggleMobileNav()" aria-label="Toggle navigation menu">&#9776;</button>
+      <a href="booking.html" class="btn-header-book" data-i18n="navReserve">RESERVASI KURSI</a>
+      <button class="menu-toggle-btn" onclick="toggleMobileNav()" aria-label="Buka menu navigasi">&#9776;</button>
     </div>
   </header>
 
   <!-- MOBILE NAV OVERLAY -->
   <div class="mobile-nav-overlay" id="mobileNavOverlay">
-    <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Close menu">&times;</button>
-    <a href="index.html" onclick="closeMobileNav()">Home</a>
-    <a href="about.html" onclick="closeMobileNav()">About Us</a>
-    <a href="contact.html" onclick="closeMobileNav()">Contact Us</a>
-    <a href="booking.html" class="btn-primary" style="margin-top: 16px; background: linear-gradient(135deg, var(--accent-gold) 0%, #9a7428 100%); color: #030c08; font-weight: 700; border: 1px solid var(--accent-gold);" onclick="closeMobileNav()">RESERVE A CHAIR</a>
+    <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Tutup menu">&times;</button>
+    <a href="index.html" onclick="closeMobileNav()" data-i18n="navHome">Beranda</a>
+    <a href="about.html" onclick="closeMobileNav()" data-i18n="navAbout">Tentang Kami</a>
+    <a href="contact.html" onclick="closeMobileNav()" data-i18n="navContact">Hubungi Kami</a>
+    <a href="booking.html" class="btn-primary" style="margin-top: 16px; background: linear-gradient(135deg, var(--accent-gold) 0%, #9a7428 100%); color: #030c08; font-weight: 700; border: 1px solid var(--accent-gold);" onclick="closeMobileNav()" data-i18n="navReserve">RESERVASI KURSI</a>
   </div>
 
   <main class="booking-wrapper">
@@ -1330,7 +1344,7 @@
             <span data-i18n="step1UpgradeTitle">Otomatis Ditingkatkan ke The Ritual</span>
           </div>
           <div style="font-size: 13px; color: #e0ded6; line-height: 1.5;" data-i18n-html="step1UpgradeDesc">
-            Anda memilih Cut &amp; Shave ditambah Black Mask &amp; Hair Spa. Kami otomatis menggabungkannya ke dalam paket <strong>The Ritual</strong> seharga <strong>Rp 590.000</strong> (menghemat Rp 10.000 dan 20 menit)!
+            Anda memilih The Cut &amp; Shave / Trim ditambah Masker Wajah Hitam &amp; Spa Rambut. Kami otomatis menggabungkannya ke dalam paket <strong>The Ritual</strong> seharga <strong>Rp 590.000</strong> (menghemat Rp 10.000 dan 20 menit)!
           </div>
         </div>
 
@@ -1415,11 +1429,11 @@
         </p>
 
         <div class="calendar-strip-wrap">
-          <button type="button" class="btn-cal-nav" id="btnCalPrev" onclick="navigateCalendarWeek(-1)" aria-label="Previous Week">&larr;</button>
+          <button type="button" class="btn-cal-nav" id="btnCalPrev" onclick="navigateCalendarWeek(-1)" data-i18n-aria="calPrevAria" aria-label="Minggu sebelumnya">&larr;</button>
           <div class="date-grid-scroll" id="calendarDaysStrip">
             <!-- Dynamically populated 7 days at a time -->
           </div>
-          <button type="button" class="btn-cal-nav" id="btnCalNext" onclick="navigateCalendarWeek(1)" aria-label="Next Week">&rarr;</button>
+          <button type="button" class="btn-cal-nav" id="btnCalNext" onclick="navigateCalendarWeek(1)" data-i18n-aria="calNextAria" aria-label="Minggu berikutnya">&rarr;</button>
         </div>
         <div style="display: none;" id="calendarWeekCaption"></div>
 
@@ -1591,7 +1605,7 @@
           <!-- POST-SERVICE GUEST RATING & FEEDBACK FORM -->
           <div class="feedback-card" id="guestFeedbackBox" style="margin-top: 24px; background: rgba(9, 28, 19, 0.7); border: 1px solid var(--accent-gold); border-radius: 8px; padding: 20px; text-align: center;">
             <div style="font-family: 'Lora', Georgia, serif; font-size: 16px; color: #fff; margin-bottom: 6px;" data-i18n="feedbackTitle">
-              Beri Ulasan Layanan &bull; Rate Your Experience
+              Beri Ulasan Layanan
             </div>
             <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;" data-i18n="feedbackSubtitle">
               Bantu kami menyempurnakan ritual perawatan Anda di Greenwood Barbers.
@@ -1641,6 +1655,7 @@
     <div class="info-modal-box">
       <h3 class="info-modal-title" id="modalPkgTitle" data-i18n="modalWhatIncluded">Rincian Layanan</h3>
       <div class="info-modal-meta" id="modalPkgMeta">45 Menit &bull; Rp 240.000</div>
+      <p class="info-modal-summary" id="modalPkgSummary" style="display: none;"></p>
       <ul class="info-steps-list" id="modalPkgStepsList">
         <!-- Injected dynamically -->
       </ul>
@@ -1690,6 +1705,37 @@
       return isEn ? `${mins} Mins` : `${mins} Menit`;
     }
 
+    // Localized display helpers (canonical .name stays intact for backend webhook/Google Sheets sync)
+    function isEnglishMode() {
+      return (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
+    }
+    function getLocalizedPkgName(pkg) {
+      if (!pkg) return 'The Cut';
+      return isEnglishMode() ? pkg.name : (pkg.name_id || pkg.name);
+    }
+    function getLocalizedPkgTagline(pkg) {
+      if (!pkg) return '';
+      return isEnglishMode() ? (pkg.tagline_en || '') : (pkg.tagline_id || '');
+    }
+    function getLocalizedPkgSummary(pkg) {
+      if (!pkg) return '';
+      return isEnglishMode() ? (pkg.summary || '') : (pkg.summary_id || pkg.summary || '');
+    }
+    function getLocalizedPkgSteps(pkg) {
+      if (!pkg) return [];
+      return isEnglishMode() ? (pkg.steps || []) : (pkg.steps_id || pkg.steps || []);
+    }
+    function getLocalizedAddonName(addon) {
+      if (!addon) return '';
+      return isEnglishMode() ? addon.name : (addon.name_id || addon.name);
+    }
+    function getLocalizedAddonSummary(addon) {
+      if (!addon) return '';
+      return isEnglishMode() ? (addon.summary || '') : (addon.summary_id || addon.summary || '');
+    }
+    let activeDetailsModal = null;
+    let lastConfirmedSnapshot = null;
+
     // 1. Initialize Packages & Add-ons (Step 1)
     function initServices() {
       // Set default package (The Cut) if not yet set
@@ -1700,16 +1746,18 @@
       // Render Package Cards
       const pkgContainer = document.getElementById('packageListContainer');
       if (!pkgContainer) return;
-      const viewDetailsText = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('modalWhatIncluded') : 'Lihat Rincian';
+      const viewDetailsText = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('viewDetailsTooltip') : (isEnglishMode() ? 'View service details' : 'Lihat rincian layanan');
       pkgContainer.innerHTML = GREENWOOD_CONFIG.packages.map(pkg => {
         const isSelected = selectedPackage && selectedPackage.id === pkg.id;
+        const tagline = getLocalizedPkgTagline(pkg);
         return `
           <div class="package-radio-card ${isSelected ? 'selected' : ''}" id="pkgCard-${pkg.id}" onclick="selectPackage('${pkg.id}')">
             <div class="pkg-info-left">
               <div class="pkg-title-row">
-                <span class="pkg-name">${pkg.name}</span>
-                <button type="button" class="btn-pkg-info" onclick="openPackageDetails('${pkg.id}', event)" title="${viewDetailsText}">i</button>
+                <span class="pkg-name">${getLocalizedPkgName(pkg)}</span>
+                <button type="button" class="btn-pkg-info" onclick="openPackageDetails('${pkg.id}', event)" title="${viewDetailsText}" aria-label="${viewDetailsText}">i</button>
               </div>
+              ${tagline ? `<div class="pkg-tagline-sub">${tagline}</div>` : ''}
             </div>
             <div class="pkg-price-col">
               <div class="pkg-price-val">${formatRupiah(pkg.price)}</div>
@@ -1756,23 +1804,25 @@
       const addonContainer = document.getElementById('addonListContainer');
       if (!addonContainer || !selectedPackage) return;
 
-      const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
+      const isEn = isEnglishMode();
       const includedBadgeText = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('addonAlreadyIncluded') : (isEn ? '✓ Already in your package' : '✓ Sudah termasuk dalam paket');
+      const viewDetailsText = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('viewDetailsTooltip') : (isEn ? 'View service details' : 'Lihat rincian layanan');
       const includedTitle = isEn 
-        ? `This treatment is already included in ${selectedPackage.name}`
-        : `Layanan ini sudah termasuk dalam paket ${selectedPackage.name}`;
+        ? `This treatment is already included in ${getLocalizedPkgName(selectedPackage)}`
+        : `Layanan ini sudah termasuk dalam paket ${getLocalizedPkgName(selectedPackage)}`;
 
       addonContainer.innerHTML = GREENWOOD_CONFIG.addons.map(addon => {
         const isIncludedInPkg = selectedPackage.components.includes(addon.component);
         const isSelected = selectedAddons.some(a => a.id === addon.id);
+        const addonDisplayName = getLocalizedAddonName(addon);
 
         if (isIncludedInPkg) {
           return `
             <div class="addon-card disabled" title="${includedTitle}">
               <div class="addon-info-left">
                 <div class="addon-title-row">
-                  <span class="addon-name">${addon.name}</span>
-                  <button type="button" class="btn-pkg-info" onclick="openAddonDetails('${addon.id}', event)" title="View details">i</button>
+                  <span class="addon-name">${addonDisplayName}</span>
+                  <button type="button" class="btn-pkg-info" onclick="openAddonDetails('${addon.id}', event)" title="${viewDetailsText}" aria-label="${viewDetailsText}">i</button>
                   <span class="addon-included-badge">${includedBadgeText}</span>
                 </div>
               </div>
@@ -1787,8 +1837,8 @@
             <div class="addon-card ${isSelected ? 'selected' : ''}" onclick="toggleAddon('${addon.id}')">
               <div class="addon-info-left">
                 <div class="addon-title-row">
-                  <span class="addon-name">${addon.name}</span>
-                  <button type="button" class="btn-pkg-info" onclick="openAddonDetails('${addon.id}', event)" title="View details">i</button>
+                  <span class="addon-name">${addonDisplayName}</span>
+                  <button type="button" class="btn-pkg-info" onclick="openAddonDetails('${addon.id}', event)" title="${viewDetailsText}" aria-label="${viewDetailsText}">i</button>
                 </div>
               </div>
               <div class="addon-price-col">
@@ -1871,7 +1921,7 @@
       const barberName = (barber && barber.id !== 'any') ? barber.name : defaultBarberTitle;
       
       let addonText = selectedAddons.length > 0 
-        ? ` + ${selectedAddons.map(a => a.name).join(', ')}` 
+        ? ` + ${selectedAddons.map(a => getLocalizedAddonName(a)).join(', ')}` 
         : '';
 
       const pickNotice = typeof GreenwoodI18n !== 'undefined'
@@ -1886,7 +1936,7 @@
 
       const valTreatment = document.getElementById('summaryValTreatment');
       if (valTreatment) {
-        valTreatment.textContent = `${selectedPackage ? selectedPackage.name : 'The Cut'}${addonText}`;
+        valTreatment.textContent = `${selectedPackage ? getLocalizedPkgName(selectedPackage) : 'The Cut'}${addonText}`;
       }
       const valBarber = document.getElementById('summaryValBarber');
       if (valBarber) {
@@ -2233,6 +2283,10 @@
       const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
       const defaultBarberTitle = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('step2AnyBarberTitle') : (isEn ? 'First available barber' : 'Barber Pertama yang Tersedia');
 
+      const dayFullFormatted = isEn
+        ? `${selectedDateObj.dayName}, ${selectedDateObj.monthName} ${selectedDateObj.dayNum}, ${selectedDateObj.year}`
+        : `${selectedDateObj.dayName}, ${selectedDateObj.dayNum} ${selectedDateObj.monthName} ${selectedDateObj.year}`;
+
       const bookingRecord = {
         bookingCode: bookingCode,
         guestName: name,
@@ -2240,7 +2294,7 @@
         guestEmail: email,
         guestNotes: notes,
         dateKey: selectedDateObj.dateKey,
-        dayFull: `${selectedDateObj.dayName}, ${selectedDateObj.monthName} ${selectedDateObj.dayNum}, ${selectedDateObj.year}`,
+        dayFull: dayFullFormatted,
         timeSlot: selectedTimeSlot,
         totalDuration: totalDur,
         totalPrice: totalPrc,
@@ -2268,8 +2322,21 @@
       if (selectedAddons.length > 0) {
         servicesListText += ` + ${selectedAddons.map(a => a.name).join(', ')}`;
       }
-      document.getElementById('passServicesList').textContent = servicesListText;
+      let servicesListDisplay = getLocalizedPkgName(selectedPackage);
+      if (selectedAddons.length > 0) {
+        servicesListDisplay += ` + ${selectedAddons.map(a => getLocalizedAddonName(a)).join(', ')}`;
+      }
+      document.getElementById('passServicesList').textContent = servicesListDisplay;
       document.getElementById('passTotalPrice').textContent = formatRupiah(totalPrc);
+
+      lastConfirmedSnapshot = {
+        pkg: selectedPackage,
+        addons: selectedAddons.slice(),
+        barber: assignedBarber || null,
+        dateKey: selectedDateObj.dateKey,
+        timeSlot: selectedTimeSlot,
+        totalPrice: totalPrc
+      };
 
       // Populate Automated Confirmation Notices
       const emailNoticeEl = document.getElementById('passGuestEmailNotice');
@@ -2293,9 +2360,12 @@
       const dayName = selectedDateObj 
         ? (selectedDateObj.dayName && selectedDateObj.dayName.length > 3 ? selectedDateObj.dayName : fullDayList[selectedDateObj.dayOfWeek]) 
         : '';
-      const dateFormatted = selectedDateObj ? `${selectedDateObj.monthName} ${selectedDateObj.dayNum}` : '';
+      const dateFormatted = selectedDateObj
+        ? (isEn ? `${selectedDateObj.monthName} ${selectedDateObj.dayNum}` : `${selectedDateObj.dayNum} ${selectedDateObj.monthName}`)
+        : '';
       const pkgName = selectedPackage ? selectedPackage.name : 'The Cut';
       const addonsStr = selectedAddons.length > 0 ? selectedAddons.map(a => a.name).join(', ') : '';
+      const addonsDisplayStr = selectedAddons.length > 0 ? selectedAddons.map(a => getLocalizedAddonName(a)).join(', ') : '';
       const barberDisplayName = assignedBarber ? assignedBarber.name : defaultBarberTitle;
       const mapsLink = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.mapsUrl) 
         ? GREENWOOD_CONFIG.brand.mapsUrl 
@@ -2323,8 +2393,8 @@
           `Halo ${name}, kursi Anda di Greenwood telah terkonfirmasi.`,
           `*${pkgName}* bersama ${barberDisplayName}`
         ];
-        if (addonsStr) {
-          waLines.push(`Layanan Tambahan: ${addonsStr}`);
+        if (addonsDisplayStr) {
+          waLines.push(`Layanan Tambahan: ${addonsDisplayStr}`);
         }
         waLines.push(`${dayName}, ${dateFormatted} · ${selectedTimeSlot}–${endSlot} WIB`);
         waLines.push(`Total: Rp ${totalAmountNumber}`);
@@ -2343,13 +2413,13 @@
       const statusGcalBadge = document.getElementById('passGcalStatusBadge');
       const statusWaBadge = document.getElementById('passWaStatusBadge');
       if (statusGcalBadge) {
-        statusGcalBadge.textContent = 'Syncing...';
+        statusGcalBadge.textContent = isEn ? 'Syncing...' : 'Menyinkronkan...';
         statusGcalBadge.style.color = '#e5b95f';
         statusGcalBadge.style.background = 'rgba(229, 185, 95, 0.12)';
         statusGcalBadge.style.borderColor = 'rgba(229, 185, 95, 0.3)';
       }
       if (statusWaBadge) {
-        statusWaBadge.textContent = 'Sending WA...';
+        statusWaBadge.textContent = isEn ? 'Sending WA...' : 'Mengirim WA...';
         statusWaBadge.style.color = '#e5b95f';
         statusWaBadge.style.background = 'rgba(229, 185, 95, 0.12)';
         statusWaBadge.style.borderColor = 'rgba(229, 185, 95, 0.3)';
@@ -2407,13 +2477,13 @@
             var resJson = JSON.parse(txt);
             console.log('Google Calendar Sync success:', resJson);
             if (statusGcalBadge) {
-              statusGcalBadge.textContent = '✓ Scheduled on Calendar';
+              statusGcalBadge.textContent = isEn ? '✓ Scheduled on Calendar' : '✓ Terjadwal di Kalender';
               statusGcalBadge.style.color = '#4ade80';
               statusGcalBadge.style.background = 'rgba(74, 222, 128, 0.12)';
               statusGcalBadge.style.borderColor = 'rgba(74, 222, 128, 0.3)';
             }
             if (statusWaBadge) {
-              statusWaBadge.textContent = '✓ WhatsApp Dispatched';
+              statusWaBadge.textContent = isEn ? '✓ WhatsApp Dispatched' : '✓ WhatsApp Terkirim';
               statusWaBadge.style.color = '#25d366';
               statusWaBadge.style.background = 'rgba(37, 211, 102, 0.12)';
               statusWaBadge.style.borderColor = 'rgba(37, 211, 102, 0.3)';
@@ -2424,10 +2494,10 @@
         }).catch(function(err) {
           console.warn('GCal fetch warning:', err);
           if (statusGcalBadge) {
-            statusGcalBadge.textContent = '✓ Saved in System';
+            statusGcalBadge.textContent = isEn ? '✓ Saved in System' : '✓ Tersimpan di Sistem';
           }
           if (statusWaBadge) {
-            statusWaBadge.textContent = '✓ Ready via WhatsApp';
+            statusWaBadge.textContent = isEn ? '✓ Ready via WhatsApp' : '✓ Siap via WhatsApp';
           }
         });
 
@@ -2581,10 +2651,20 @@
       const pkg = GREENWOOD_CONFIG.packages.find(p => p.id === pkgId);
       if (!pkg) return;
 
-      const title = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('modalWhatIncluded') : "Rincian Layanan";
-      document.getElementById('modalPkgTitle').textContent = title;
-      document.getElementById('modalPkgMeta').textContent = `${getDurationText(pkg.duration)} &bull; ${formatRupiah(pkg.price)}`;
-      document.getElementById('modalPkgStepsList').innerHTML = pkg.steps.map(s => `
+      activeDetailsModal = { type: 'package', id: pkgId };
+      const label = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('modalWhatIncluded') : (isEnglishMode() ? "What’s included" : "Rincian Layanan");
+      document.getElementById('modalPkgTitle').textContent = `${getLocalizedPkgName(pkg)} · ${label}`;
+      document.getElementById('modalPkgMeta').textContent = `${getDurationText(pkg.duration)} • ${formatRupiah(pkg.price)}`;
+
+      const summaryEl = document.getElementById('modalPkgSummary');
+      const summaryText = getLocalizedPkgSummary(pkg);
+      if (summaryEl) {
+        summaryEl.textContent = summaryText;
+        summaryEl.style.display = summaryText ? 'block' : 'none';
+      }
+
+      const steps = getLocalizedPkgSteps(pkg);
+      document.getElementById('modalPkgStepsList').innerHTML = steps.map(s => `
         <li class="info-step-item">
           <span style="color: var(--accent-gold-bright); font-weight: 700;">&bull;</span>
           <span>${s}</span>
@@ -2600,12 +2680,20 @@
       const addon = GREENWOOD_CONFIG.addons.find(a => a.id === addonId);
       if (!addon) return;
 
-      document.getElementById('modalPkgTitle').textContent = addon.name;
-      document.getElementById('modalPkgMeta').textContent = `${getDurationText(addon.duration)} &bull; ${formatRupiah(addon.price)}`;
+      activeDetailsModal = { type: 'addon', id: addonId };
+      document.getElementById('modalPkgTitle').textContent = getLocalizedAddonName(addon);
+      document.getElementById('modalPkgMeta').textContent = `${getDurationText(addon.duration)} • ${formatRupiah(addon.price)}`;
+
+      const summaryEl = document.getElementById('modalPkgSummary');
+      if (summaryEl) {
+        summaryEl.textContent = '';
+        summaryEl.style.display = 'none';
+      }
+
       document.getElementById('modalPkgStepsList').innerHTML = `
         <li class="info-step-item">
           <span style="color: var(--accent-gold-bright); font-weight: 700;">&bull;</span>
-          <span>${addon.summary}</span>
+          <span>${getLocalizedAddonSummary(addon)}</span>
         </li>
       `;
 
@@ -2615,18 +2703,20 @@
     function closePkgModal(e) {
       if (e.target.id === 'pkgInfoModal') {
         document.getElementById('pkgInfoModal').classList.remove('open');
+        activeDetailsModal = null;
       }
     }
     function closePkgModalDirect() {
       document.getElementById('pkgInfoModal').classList.remove('open');
+      activeDetailsModal = null;
     }
 
     // Dynamic Language Changed Listener
     window.addEventListener('greenwood-language-changed', function(e) {
+      const isEn = e.detail && e.detail.lang === 'en';
       initServices();
       initCalendar();
       if (selectedDateObj) {
-        const isEn = e.detail && e.detail.lang === 'en';
         const titleEl = document.getElementById('selectedDateTitle');
         if (titleEl) {
           titleEl.textContent = isEn
@@ -2636,6 +2726,34 @@
       }
       renderTimeSlots();
       updateBookingCalculations();
+
+      // Re-render details modal live if currently open
+      const modalEl = document.getElementById('pkgInfoModal');
+      if (modalEl && modalEl.classList.contains('open') && activeDetailsModal) {
+        if (activeDetailsModal.type === 'package') openPackageDetails(activeDetailsModal.id);
+        else if (activeDetailsModal.type === 'addon') openAddonDetails(activeDetailsModal.id);
+      }
+
+      // Re-render confirmed pass screen live if visible
+      const passScreen = document.getElementById('confirmedPassScreen');
+      if (passScreen && passScreen.style.display !== 'none' && lastConfirmedSnapshot) {
+        const snap = lastConfirmedSnapshot;
+        const defaultBarberTitle = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('step2AnyBarberTitle') : (isEn ? 'First available barber' : 'Barber Pertama yang Tersedia');
+        document.getElementById('passBarberName').textContent = snap.barber ? snap.barber.name : defaultBarberTitle;
+        const matchedDay = calendarDays.find(d => d.dateKey === snap.dateKey);
+        if (matchedDay) {
+          const formatted = isEn
+            ? `${matchedDay.dayName}, ${matchedDay.monthName} ${matchedDay.dayNum}, ${matchedDay.year}`
+            : `${matchedDay.dayName}, ${matchedDay.dayNum} ${matchedDay.monthName} ${matchedDay.year}`;
+          document.getElementById('passScheduleTime').textContent = `${formatted} @ ${snap.timeSlot} WIB`;
+        }
+        let disp = getLocalizedPkgName(snap.pkg);
+        if (snap.addons && snap.addons.length > 0) {
+          disp += ` + ${snap.addons.map(a => getLocalizedAddonName(a)).join(', ')}`;
+        }
+        document.getElementById('passServicesList').textContent = disp;
+        document.getElementById('passTotalPrice').textContent = formatRupiah(snap.totalPrice);
+      }
     });
 
     // Live Multi-Device Cloud Slot Sync (pulls real-time booked/early-release/overrun slots without exposing internal barber metrics)

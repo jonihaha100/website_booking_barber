@@ -60,11 +60,15 @@ const GREENWOOD_CONFIG = {
     {
       id: "pkg-cut",
       name: "The Cut",
+      name_id: "The Cut",
+      tagline_id: "Pangkas rambut utama & konsultasi cermin",
+      tagline_en: "Signature haircut & mirror consultation",
       duration: 45,
       price: 240000,
       components: ["haircut", "wash", "styling"],
       badge: "",
       summary: "Our flagship. We listen first, then take 45 minutes to make you look as good as you deserve.",
+      summary_id: "Layanan pangkas rambut utama kami. Kami mendengarkan keinginan Anda terlebih dahulu di depan cermin, lalu meluangkan 45 menit penuh untuk hasil terbaik.",
       steps: [
         "A conversation at the mirror; nothing is cut until we agree",
         "Cold towel",
@@ -75,44 +79,77 @@ const GREENWOOD_CONFIG = {
         "Hot towel",
         "Neck and shoulder massage",
         "Styled, with a quick lesson for home"
+      ],
+      steps_id: [
+        "Konsultasi di depan cermin; tidak ada rambut yang dipotong sebelum kita sepakat",
+        "Handuk dingin penyegar",
+        "Keramas, kondisioner, dan pijat kulit kepala",
+        "Pangkas rambut presisi dengan gunting dan alat cukur",
+        "Perapian garis rambut serta cukur tengkuk dengan pisau cukur lurus",
+        "Perapian area telinga, hidung, dan alis",
+        "Handuk hangat",
+        "Pijat relaksasi leher dan bahu",
+        "Penataan rambut beserta panduan singkat perawatan di rumah"
       ]
     },
     {
       id: "pkg-shave-trim",
       name: "The Shave / Trim",
+      name_id: "The Shave / Trim",
+      tagline_id: "Cukur bersih atau rapikan janggut",
+      tagline_en: "Straight-razor shave or beard trim",
       duration: 30,
       price: 180000,
       components: ["shave"],
       badge: "",
       summary: "A straight-razor shave or a beard trim. Tell your barber at the mirror. Same time, same price.",
+      summary_id: "Cukur bersih dengan pisau lurus atau perapian janggut. Cukup sampaikan pilihan Anda kepada barber di depan cermin. Durasi dan harga sama.",
       steps: [
         "Shave: hot towel · pre-shave oil · brushed lather · first pass with the grain · second pass against it · cold towel · balm · ears, nose and brows · face massage.",
         "Trim: hot towel · trim and shape · lather · clean lines on the cheeks and neck · ears, nose and brows · oil and balm"
+      ],
+      steps_id: [
+        "Cukur Bersih: handuk hangat · minyak pra-cukur · busa cukur dengan kuas · sapuan pertama searah tumbuh rambut · sapuan kedua berlawanan arah · handuk dingin · balsem penenang · perapian telinga, hidung, dan alis · pijat wajah.",
+        "Rapikan Janggut: handuk hangat · pemangkasan dan pembentukan janggut · busa cukur · garis tepi rapi di pipi dan leher · perapian telinga, hidung, dan alis · minyak dan balsem janggut."
       ]
     },
     {
       id: "pkg-cut-shave-trim",
       name: "The Cut & Shave / Trim",
+      name_id: "The Cut & Shave / Trim",
+      tagline_id: "Pangkas rambut, cukur/janggut & pijat 15 menit",
+      tagline_en: "Haircut, shave or trim & 15-min massage",
       duration: 75,
       price: 420000,
       components: ["haircut", "wash", "styling", "shave", "massage"],
       badge: "",
       summary: "Our go-to package. The Cut, then a hot towel shave or beard trim in the same chair, finished with a 15-minute back and shoulder massage.",
+      summary_id: "Paket terfavorit kami. Layanan The Cut dilanjutkan cukur handuk hangat atau perapian janggut di kursi yang sama, ditutup pijat punggung dan bahu selama 15 menit.",
       steps: [
         "Everything in The Cut",
         "A hot towel shave or beard trim, your choice at the mirror",
         "A 15-minute back and shoulder massage",
         "Styled last, so you walk out fresh"
+      ],
+      steps_id: [
+        "Seluruh tahapan layanan The Cut",
+        "Cukur handuk hangat atau perapian janggut sesuai pilihan Anda di depan cermin",
+        "Pijat relaksasi punggung dan bahu selama 15 menit",
+        "Penataan rambut di akhir sesi agar Anda pulang dalam kondisi segar"
       ]
     },
     {
       id: "pkg-ritual",
       name: "The Ritual",
+      name_id: "The Ritual",
+      tagline_id: "Paket lengkap: pangkas, cukur, spa rambut & masker",
+      tagline_en: "Complete cut, shave, hair spa & black mask",
       duration: 95,
       price: 590000,
       components: ["haircut", "wash", "styling", "shave", "massage", "scalp", "mask"],
       badge: "",
       summary: "For the days that matter. Everything included: the cut, a hot towel shave or beard trim, a hair spa and a black mask, finished with a back and shoulder massage.",
+      summary_id: "Untuk hari-hari istimewa Anda. Seluruh perawatan tercakup lengkap: pangkas rambut, cukur handuk hangat atau perapian janggut, spa rambut, dan masker wajah hitam, ditutup pijat punggung dan bahu.",
       steps: [
         "Everything in The Cut",
         "A hot towel shave or beard trim",
@@ -120,6 +157,14 @@ const GREENWOOD_CONFIG = {
         "Black mask",
         "Back and shoulder massage",
         "Styled last, so you walk out fresh"
+      ],
+      steps_id: [
+        "Seluruh tahapan layanan The Cut",
+        "Cukur handuk hangat atau perapian janggut",
+        "Spa rambut dan kulit kepala",
+        "Masker wajah hitam pembersih pori",
+        "Pijat relaksasi punggung dan bahu",
+        "Penataan rambut di akhir sesi agar Anda pulang dalam kondisi segar"
       ]
     }
   ],
@@ -130,26 +175,32 @@ const GREENWOOD_CONFIG = {
     {
       id: "addon-massage",
       name: "Back & Shoulder Massage",
+      name_id: "Pijat Punggung & Bahu",
       duration: 15,
       price: 60000,
       component: "massage",
-      summary: "Shoulders, then upper back, then a hot towel across the neck."
+      summary: "Shoulders, then upper back, then a hot towel across the neck.",
+      summary_id: "Pijat relaksasi pada area bahu, dilanjutkan punggung atas, lalu ditutup handuk hangat di bagian leher."
     },
     {
       id: "addon-mask",
       name: "Black Mask",
+      name_id: "Masker Wajah Hitam",
       duration: 20,
       price: 90000,
       component: "mask",
-      summary: "A cleansing peel-off mask that dries while we massage your neck and shoulders, finished with a cold towel."
+      summary: "A cleansing peel-off mask that dries while we massage your neck and shoulders, finished with a cold towel.",
+      summary_id: "Masker wajah kelupas pembersih pori yang mengering sembari leher dan bahu Anda dipijat, lalu ditutup handuk dingin."
     },
     {
       id: "addon-spa",
       name: "Hair Spa",
+      name_id: "Spa Rambut & Kulit Kepala",
       duration: 20,
       price: 90000,
       component: "scalp",
-      summary: "A hair mask worked in, a scalp massage, then warm steam and a rinse."
+      summary: "A hair mask worked in, a scalp massage, then warm steam and a rinse.",
+      summary_id: "Aplikasi masker rambut menyeluruh, pijat kulit kepala, penguapan hangat, lalu pembilasan hingga bersih."
     }
   ],
 
@@ -158,29 +209,38 @@ const GREENWOOD_CONFIG = {
     {
       id: "any",
       name: "First available barber",
+      name_id: "Barber Pertama yang Tersedia",
       role: "First Available Senior Barber",
+      role_id: "Barber Senior Pertama Tersedia",
       badge: "We’ll match you with the best barber free at your time.",
+      badge_id: "Kami pilihkan barber terbaik yang siap melayani pada jadwal Anda.",
       avatarUrl: "assets/greenwood_monogram_cropped.png"
     },
     {
       id: "jay",
       name: "Jay",
       role: "Senior Barber",
+      role_id: "Barber Senior",
       badge: "Classic scissor cuts",
+      badge_id: "Pangkas gunting klasik",
       avatarUrl: "assets/barber_bramantyo.jpg"
     },
     {
       id: "aden",
       name: "Aden",
       role: "Senior Barber",
+      role_id: "Barber Senior",
       badge: "Fades and tapers",
+      badge_id: "Fade dan taper presisi",
       avatarUrl: "assets/barber_rian.jpg"
     },
     {
       id: "nando",
       name: "Nando",
       role: "Senior Barber",
+      role_id: "Barber Senior",
       badge: "Hot-towel shaves & styling",
+      badge_id: "Cukur handuk hangat & penataan",
       avatarUrl: "assets/barber_dimas.jpg"
     }
   ]
