@@ -111,11 +111,11 @@
       { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager',       role: 'Manager', shiftLabel: 'Operasional Penuh',       barberId: '',                 chair: '-',        defaultPin: '3030' },
       { username: 'kasir1',  displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1 (Pagi)',role: 'Cashier', shiftLabel: 'Shift 1 (10:00 - 15:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1011' },
       { username: 'kasir2',  displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2 (Sore)',role: 'Cashier', shiftLabel: 'Shift 2 (15:00 - 20:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1012' },
-      { username: 'barber1', displayName: 'Bramantyo',     jobTitle: 'Barber 1',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-bramantyo', chair: 'Kursi #1', defaultPin: '4101' },
-      { username: 'barber2', displayName: 'Rian Pratama',  jobTitle: 'Barber 2',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-rian',      chair: 'Kursi #2', defaultPin: '4102' },
-      { username: 'barber3', displayName: 'Dimas Setiawan',jobTitle: 'Barber 3',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-dimas',     chair: 'Kursi #3', defaultPin: '4103' },
-      { username: 'barber4', displayName: 'Farhan Akbar',  jobTitle: 'Barber 4',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-farhan',    chair: 'Kursi #4', defaultPin: '4104' },
-      { username: 'barber5', displayName: 'Aldi Maulana',  jobTitle: 'Barber 5',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aldi',      chair: 'Kursi #5', defaultPin: '4105' }
+      { username: 'barber1', displayName: 'Jay',                       jobTitle: 'Barber 1',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-jay',   chair: 'Kursi #1', defaultPin: '4101', active: true },
+      { username: 'barber2', displayName: 'Aden',                      jobTitle: 'Barber 2',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aden',  chair: 'Kursi #2', defaultPin: '4102', active: true },
+      { username: 'barber3', displayName: 'Nando',                     jobTitle: 'Barber 3',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-nando', chair: 'Kursi #3', defaultPin: '4103', active: true },
+      { username: 'barber4', displayName: 'Slot Barber 4 (Cadangan)',  jobTitle: 'Barber 4 (Cadangan)', role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot4', chair: 'Kursi #4', defaultPin: '4104', active: false },
+      { username: 'barber5', displayName: 'Slot Barber 5 (Cadangan)',  jobTitle: 'Barber 5 (Cadangan)', role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot5', chair: 'Kursi #5', defaultPin: '4105', active: false }
     ];
     return defs.map(d => ({
       username: d.username,
@@ -126,7 +126,7 @@
       barberId: d.barberId,
       chair: d.chair,
       pinHash: hashAccountPin(d.username, d.defaultPin),
-      active: true,
+      active: d.active !== false,
       updatedAt: nowIso,
       updatedBy: 'system'
     }));
@@ -146,11 +146,9 @@
   };
 
   const DEFAULT_BARBER_PINS = {
-    "barber-bramantyo": "4101",
-    "barber-rian": "4102",
-    "barber-dimas": "4103",
-    "barber-farhan": "4104",
-    "barber-aldi": "4105"
+    "barber-jay": "4101",
+    "barber-aden": "4102",
+    "barber-nando": "4103"
   };
 
   const DEFAULT_BRANCH_ID = 'kbp-main'; // Kota Baru Parahyangan Main Branch
@@ -170,8 +168,8 @@
 
   const SEED_STAFF = [
     {
-      id: "barber-bramantyo",
-      name: "Bramantyo",
+      id: "barber-jay",
+      name: "Jay",
       role: "Barber",
       phone: "081991153322",
       serviceCommissionRate: 45,
@@ -184,10 +182,10 @@
       branch_id: DEFAULT_BRANCH_ID
     },
     {
-      id: "barber-rian",
-      name: "Rian Pratama",
+      id: "barber-aden",
+      name: "Aden",
       role: "Barber",
-      phone: "081223344556",
+      phone: "081991153322",
       serviceCommissionRate: 40,
       productCommissionRate: 10,
       shift: "12:00 - 20:00",
@@ -198,41 +196,13 @@
       branch_id: DEFAULT_BRANCH_ID
     },
     {
-      id: "barber-dimas",
-      name: "Dimas Setiawan",
+      id: "barber-nando",
+      name: "Nando",
       role: "Barber",
-      phone: "081334455667",
+      phone: "081991153322",
       serviceCommissionRate: 40,
       productCommissionRate: 10,
       shift: "10:00 - 18:00",
-      offDays: ["Tuesday"],
-      isClockedIn: false,
-      clockInTime: null,
-      lastClockOutTime: null,
-      branch_id: DEFAULT_BRANCH_ID
-    },
-    {
-      id: "barber-farhan",
-      name: "Farhan Akbar",
-      role: "Barber",
-      phone: "081445566778",
-      serviceCommissionRate: 35,
-      productCommissionRate: 10,
-      shift: "10:00 - 18:00",
-      offDays: ["Tuesday"],
-      isClockedIn: false,
-      clockInTime: null,
-      lastClockOutTime: null,
-      branch_id: DEFAULT_BRANCH_ID
-    },
-    {
-      id: "barber-aldi",
-      name: "Aldi Maulana",
-      role: "Barber",
-      phone: "081556677889",
-      serviceCommissionRate: 35,
-      productCommissionRate: 10,
-      shift: "12:00 - 20:00",
       offDays: ["Tuesday"],
       isClockedIn: false,
       clockInTime: null,
@@ -514,6 +484,39 @@
       }
       if (!localStorage.getItem(KEYS.ACCOUNTS)) {
         setStorage(KEYS.ACCOUNTS, buildDefaultAccounts());
+      }
+      // One-time safe migration: switch cached legacy 5-barber roster to 3 active barbers (Jay, Aden, Nando) while preserving custom PIN hashes
+      const ROSTER_MIG_KEY = 'greenwood_barber_roster_3_jay_aden_nando_v1';
+      if (localStorage.getItem(ROSTER_MIG_KEY) !== 'done') {
+        try {
+          const curStaff = getStorage(KEYS.STAFF, []);
+          const hasLegacyStaff = !curStaff.length || curStaff.some(s =>
+            ['barber-bramantyo', 'barber-rian', 'barber-dimas', 'barber-farhan', 'barber-aldi'].includes(s.id)
+          );
+          if (hasLegacyStaff) {
+            setStorage(KEYS.STAFF, SEED_STAFF.map(s => Object.assign({}, s)));
+          }
+          const curAccs = getStorage(KEYS.ACCOUNTS, []);
+          if (Array.isArray(curAccs) && curAccs.length > 0) {
+            const migMap = {
+              barber1: { displayName: 'Jay', barberId: 'barber-jay', jobTitle: 'Barber 1', chair: 'Kursi #1', shiftLabel: '10:00 - 18:00', active: true },
+              barber2: { displayName: 'Aden', barberId: 'barber-aden', jobTitle: 'Barber 2', chair: 'Kursi #2', shiftLabel: '12:00 - 20:00', active: true },
+              barber3: { displayName: 'Nando', barberId: 'barber-nando', jobTitle: 'Barber 3', chair: 'Kursi #3', shiftLabel: '10:00 - 18:00', active: true },
+              barber4: { displayName: 'Slot Barber 4 (Cadangan)', barberId: 'barber-slot4', jobTitle: 'Barber 4 (Cadangan)', chair: 'Kursi #4', shiftLabel: 'Nonaktif Sementara', active: false },
+              barber5: { displayName: 'Slot Barber 5 (Cadangan)', barberId: 'barber-slot5', jobTitle: 'Barber 5 (Cadangan)', chair: 'Kursi #5', shiftLabel: 'Nonaktif Sementara', active: false }
+            };
+            const legacyNames = new Set(['Bramantyo', 'Rian Pratama', 'Dimas Setiawan', 'Farhan Akbar', 'Aldi Maulana']);
+            const nextAccs = curAccs.map(a => {
+              const patch = migMap[a.username];
+              if (patch && (legacyNames.has(a.displayName) || String(a.barberId || '').startsWith('barber-bram') || String(a.barberId || '').startsWith('barber-rian') || String(a.barberId || '').startsWith('barber-dimas') || String(a.barberId || '').startsWith('barber-farhan') || String(a.barberId || '').startsWith('barber-aldi'))) {
+                return Object.assign({}, a, patch, { updatedAt: new Date().toISOString() });
+              }
+              return a;
+            });
+            setStorage(KEYS.ACCOUNTS, nextAccs);
+          }
+          localStorage.setItem(ROSTER_MIG_KEY, 'done');
+        } catch (migErr) {}
       }
       this.recalculatePassiveCustomers();
     },
@@ -1359,7 +1362,7 @@
         const s = sessionStorage.getItem('greenwood_active_barber_id');
         if (s) return s;
       }
-      return 'barber-bramantyo';
+      return 'barber-jay';
     },
 
     getActiveBarberName: function() {
@@ -1368,7 +1371,7 @@
         if (s) return s;
       }
       const staff = this.getStaff().find(x => x.id === this.getActiveBarberId());
-      return staff ? staff.name : 'Bramantyo';
+      return staff ? staff.name : 'Jay';
     },
 
     setActiveBarber: function(barberId, barberName) {
@@ -1774,7 +1777,7 @@
         hospitality: cust.hospitality || {
           drinkPreference: "Air Mineral / Kopi Hitam",
           chatPreference: "quiet",
-          preferredBarber: cust.lastBarber || "Bramantyo",
+          preferredBarber: cust.lastBarber || "Jay",
           sensitivities: "Tidak ada keluhan alergi",
           specialNotes: ""
         },
@@ -1837,7 +1840,7 @@
           date: nowStr,
           receiptId: 'RCP-' + Date.now().toString().slice(-8),
           barberName: this.getActiveBarberName() || 'Barber',
-          barberId: this.getActiveBarberId() || 'barber-bramantyo',
+          barberId: this.getActiveBarberId() || 'barber-jay',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
           total: 150000,
@@ -1893,7 +1896,7 @@
           date: nowStr,
           receiptId: 'RCP-' + Date.now().toString().slice(-8),
           barberName: this.getActiveBarberName() || 'Barber',
-          barberId: this.getActiveBarberId() || 'barber-bramantyo',
+          barberId: this.getActiveBarberId() || 'barber-jay',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
           total: 150000,
@@ -1966,7 +1969,7 @@
         portfolioUse: Boolean(consentData.portfolioUse),
         agreedAt: new Date().toISOString(),
         wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: this.getActiveBarberId() || 'barber-bramantyo',
+        agreedWithStaffId: this.getActiveBarberId() || 'barber-jay',
         withdrawnDate: null
       };
 
@@ -2747,8 +2750,8 @@
     getChairUtilisationHeatmap: function() {
       const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
       const hours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-      const chairCount = 5; // 5 Barber chairs (Kursi #1 - #5)
-      const capacityMinutesPerHour = chairCount * 60; // 300 menit kapasitas 5 kursi/jam
+      const chairCount = 3; // 3 Active barber chairs (Jay, Aden, Nando)
+      const capacityMinutesPerHour = chairCount * 60; // 180 menit kapasitas 3 kursi/jam
 
       // 100% real-data utilisation computed strictly from live bookings & POS transactions (0% when empty)
       const buckets = Array.from({ length: days.length }, () => Array(hours.length).fill(0));
@@ -2857,15 +2860,15 @@
       let totalVisits = 0;
       let completeVisits = 0;
       const barberMap = {
-        "Bramantyo": { total: 0, complete: 0 },
-        "Rian Pratama": { total: 0, complete: 0 },
-        "Dimas Setiawan": { total: 0, complete: 0 }
+        "Jay": { total: 0, complete: 0 },
+        "Aden": { total: 0, complete: 0 },
+        "Nando": { total: 0, complete: 0 }
       };
 
       customers.forEach(c => {
         (c.visitHistory || []).forEach(v => {
           totalVisits++;
-          const barber = v.barberName || "Bramantyo";
+          const barber = v.barberName || "Jay";
           if (!barberMap[barber]) barberMap[barber] = { total: 0, complete: 0 };
           barberMap[barber].total++;
 
@@ -2938,15 +2941,15 @@
       let total = 0;
       let rebooked = 0;
       const barberMap = {
-        "Bramantyo": { total: 0, rebooked: 0 },
-        "Rian Pratama": { total: 0, rebooked: 0 },
-        "Dimas Setiawan": { total: 0, rebooked: 0 }
+        "Jay": { total: 0, rebooked: 0 },
+        "Aden": { total: 0, rebooked: 0 },
+        "Nando": { total: 0, rebooked: 0 }
       };
 
       customers.forEach(c => {
         (c.visitHistory || []).forEach(v => {
           total++;
-          const barber = v.barberName || "Bramantyo";
+          const barber = v.barberName || "Jay";
           if (!barberMap[barber]) barberMap[barber] = { total: 0, rebooked: 0 };
           barberMap[barber].total++;
 

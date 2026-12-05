@@ -124,7 +124,7 @@ function doPost(e) {
     
     // Ekstraksi komponen copywriting sesuai feedback resmi Client
     var guestName = data.name || data.guestName || "Guest";
-    var barberName = data.barber || data.barberName || "Bramantyo";
+    var barberName = data.barber || data.barberName || "Jay";
     var serviceName = data.service || data.packageName || (data.serviceName ? data.serviceName.split(' + ')[0] : "The Cut");
     var addons = data.addons || data.addonsText || (data.serviceName && data.serviceName.indexOf(' + ') !== -1 ? data.serviceName.split(' + ').slice(1).join(', ') : "None");
     
@@ -565,8 +565,8 @@ function doGet(e) {
           guestName: String(row[2] || "Guest").trim(),
           guestPhone: String(row[3] || "").trim(),
           guestEmail: String(row[4] || "").trim(),
-          barberName: String(row[5] || "Bramantyo").trim(),
-          assignedBarberName: String(row[5] || "Bramantyo").trim(),
+          barberName: String(row[5] || "Jay").trim(),
+          assignedBarberName: String(row[5] || "Jay").trim(),
           dateKey: dateKeyStr,
           timeSlot: timeSlotStr,
           packageName: String(row[8] || "The Cut").trim(),
@@ -613,7 +613,7 @@ function doGet(e) {
       receiptId: (e.parameter && e.parameter.receiptId) ? e.parameter.receiptId : "GW-PARLOUR",
       guestName: (e.parameter && (e.parameter.name || e.parameter.guestName)) ? (e.parameter.name || e.parameter.guestName) : "Guest",
       guestPhone: (e.parameter && (e.parameter.phone || e.parameter.guestPhone)) ? (e.parameter.phone || e.parameter.guestPhone) : "",
-      barberName: (e.parameter && (e.parameter.barber || e.parameter.barberName)) ? (e.parameter.barber || e.parameter.barberName) : "Bramantyo",
+      barberName: (e.parameter && (e.parameter.barber || e.parameter.barberName)) ? (e.parameter.barber || e.parameter.barberName) : "Jay",
       rating: parseInt((e.parameter && e.parameter.rating) ? e.parameter.rating : "5"),
       tags: (e.parameter && e.parameter.tags) ? e.parameter.tags.split(',') : [],
       feedback: (e.parameter && e.parameter.feedback) ? e.parameter.feedback : ""
@@ -1372,7 +1372,7 @@ function testRunDirectly() {
         guestPhone: "6281991153322",
         guestEmail: "salretailventures@gmail.com",
         serviceName: "The Cut",
-        barberName: "Bramantyo",
+        barberName: "Jay",
         dateKey: "2026-11-08",
         timeSlot: "14:00",
         totalDuration: 45,
@@ -1403,7 +1403,7 @@ function handlePosTransaction(data) {
     var guestName = data.guestName || data.name || "Walk-In Guest";
     var guestPhone = data.guestPhone || data.phone || "-";
     var guestEmail = data.guestEmail || data.email || "-";
-    var barberName = data.barberName || data.barber || "Bramantyo";
+    var barberName = data.barberName || data.barber || "Jay";
     var dateKey = data.dateKey || Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd");
     var timeSlot = data.timeSlot || Utilities.formatDate(new Date(), "Asia/Jakarta", "HH:mm");
     
@@ -1504,7 +1504,7 @@ function handleReviewSubmission(data) {
     var receiptId = data.receiptId || "GW-PARLOUR";
     var guestName = data.guestName || "Tamu Terhormat";
     var guestPhone = data.guestPhone || "-";
-    var barberName = data.barberName || "Bramantyo";
+    var barberName = data.barberName || "Jay";
     var serviceName = data.serviceName || "Grooming Ritual";
     var rating = parseInt(data.rating || 5);
     var tagsStr = Array.isArray(data.tags) ? data.tags.join(", ") : (data.tags || "-");
@@ -1622,7 +1622,7 @@ function autoSendPassiveCustomerReminders() {
       if (!phone || phone.length < 9) return;
       
       var name = String(row[2] || "Tamu Terhormat").trim();
-      var barber = String(row[5] || "Bramantyo").trim();
+      var barber = String(row[5] || "Jay").trim();
       var dateVal = row[6] || row[0]; // Tanggal booking
       var visitDate = dateVal instanceof Date ? dateVal : new Date(dateVal);
       
