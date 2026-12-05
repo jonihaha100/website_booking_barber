@@ -14,9 +14,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261125_v6">
-  <script src="assets/config.js?v=20261125_v6"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261125_v6"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v7">
+  <script src="assets/config.js?v=20261205_v7"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261205_v7"></script>
 
   <style>
     :root {
@@ -4874,6 +4874,540 @@
       color: var(--text-muted);
     }
 
+    /* =========================================================================
+       EXECUTIVE REPORT PRINT LETTERHEAD & FOOTER (Hidden on screen, crisp on PDF)
+       ========================================================================= */
+    .mn-print-letterhead,
+    .mn-print-footer {
+      display: none;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm 13mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+
+      html,
+      body,
+      body.portal-theme-light {
+        background: #ffffff !important;
+        color: #111827 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+      }
+
+      /* Hide all interactive navigation, sidebars, topbars, buttons, and web-only chrome */
+      .portal-sidebar,
+      .sidebar-backdrop,
+      .portal-topbar,
+      .gate-overlay,
+      #gateOverlay,
+      #spotlightGlow,
+      .mn-header,
+      .mn-controls,
+      .mn-subtabs,
+      .mn-table-toolbar,
+      .mn-chart-mode-group,
+      .mn-panel-header button,
+      .mn-panel-header .mn-btn,
+      .mn-action-link,
+      .btn-portal-action,
+      .btn-gold-action,
+      .table-scroll-hint,
+      .sync-banner-shell,
+      .crm-toolbar,
+      .crm-pipeline-bar,
+      .tm15-barber-pills,
+      .tm15-controls,
+      .tm15-card-actions,
+      #mnToggleHeatmapBtn,
+      #mnHeatmapToggleWrap,
+      #tab-analytics button,
+      #tab-analytics .mn-btn {
+        display: none !important;
+      }
+
+      /* Empty Pie Chart circle prints as clean soft linen ring even when printed from Dark Mode */
+      #mnSalesPieSvg circle[fill="#04100a"],
+      #mnSalesPieSvg circle[fill="#030c08"],
+      #mnSalesPieSvg circle[fill="#0b1f15"],
+      #mnSalesPieSvg circle[fill="#091c13"],
+      #mnSalesPieSvg circle {
+        fill: #f3f2ed !important;
+        stroke: #c9c5b8 !important;
+      }
+
+      #mnSalesPieSvg text {
+        fill: #4b5563 !important;
+      }
+
+      .mn-panel-header span:not(.mn-panel-title) {
+        color: #4b5563 !important;
+      }
+
+      /* Hide modals during normal report printing unless actively printing receipt */
+      .portal-modal-backdrop {
+        display: none !important;
+      }
+
+      body.printing-thermal-receipt .portal-app-layout {
+        display: none !important;
+      }
+
+      body.printing-thermal-receipt #modalReceipt {
+        display: block !important;
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+
+      body.printing-thermal-receipt #modalReceipt .modal-actions,
+      body.printing-thermal-receipt #modalReceipt .modal-close-btn,
+      body.printing-thermal-receipt #modalReceipt .modal-title {
+        display: none !important;
+      }
+
+      /* Reset flex/fixed wrapper geometry to pure full-width A4 flow (prevents blank page 2) */
+      .portal-app-layout,
+      #portalMainContent {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .portal-main-wrapper,
+      body.portal-theme-light .portal-main-wrapper {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        --mn-bg: #ffffff;
+        --mn-surface: #ffffff;
+        --mn-surface-solid: #ffffff;
+        --mn-surface-alt: #f6f5f1;
+        --mn-border: #d1cfc7;
+        --mn-border-subtle: #e5e3dc;
+        --mn-panel-head-bg: #f3f2ed;
+        --mn-panel-head-border: #d1cfc7;
+        --mn-panel-head-text: #133a2a;
+        --mn-panel-head-sub: #4b5563;
+        --mn-text: #111827;
+        --mn-text-secondary: #374151;
+        --mn-text-muted: #4b5563;
+        --mn-accent: #133a2a;
+        --mn-track: #e8e6de;
+        --mn-pill-green-bg: #dcfce7;
+        --mn-pill-green-fg: #14532d;
+        --mn-pill-gold-bg: #fef3c7;
+        --mn-pill-gold-fg: #78350f;
+        --mn-pill-blue-bg: #e0f2fe;
+        --mn-pill-blue-fg: #075985;
+        --mn-pill-red-bg: #fee2e2;
+        --mn-pill-red-fg: #991b1b;
+        --mn-pill-gray-bg: #f3f4f6;
+        --mn-pill-gray-fg: #374151;
+        --mn-val-green: #14532d;
+        --mn-val-gold: #7c5410;
+        --mn-val-red: #991b1b;
+      }
+
+      .portal-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+      }
+
+      .tab-section {
+        display: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .tab-section.active {
+        display: block !important;
+      }
+
+      /* Official Greenwood Executive Letterhead */
+      .mn-print-letterhead {
+        display: block !important;
+        margin-bottom: 14px !important;
+        padding-bottom: 10px !important;
+        border-bottom: 2px solid #133a2a !important;
+        position: relative;
+      }
+
+      .mn-print-letterhead::after {
+        content: "";
+        display: block;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -5px;
+        height: 1px;
+        background: #b58c38;
+      }
+
+      .mn-print-lh-top {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        margin-bottom: 10px !important;
+      }
+
+      .mn-print-brand {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+      }
+
+      .mn-print-crest {
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 6px !important;
+        background: #133a2a !important;
+        padding: 4px !important;
+        object-fit: contain !important;
+        flex-shrink: 0 !important;
+      }
+
+      .mn-print-brand-name {
+        font-family: 'Lora', Georgia, serif !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        color: #133a2a !important;
+        letter-spacing: 0.4px !important;
+        line-height: 1.15 !important;
+      }
+
+      .mn-print-brand-sub {
+        font-size: 9px !important;
+        color: #7c5410 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 1px !important;
+        font-weight: 700 !important;
+        margin-top: 2px !important;
+      }
+
+      .mn-print-brand-addr {
+        font-size: 8.5px !important;
+        color: #4b5563 !important;
+        margin-top: 1px !important;
+      }
+
+      .mn-print-doc-badge {
+        text-align: right !important;
+      }
+
+      .mn-print-doc-kicker {
+        font-size: 8px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 1px !important;
+        color: #7c5410 !important;
+      }
+
+      .mn-print-doc-title {
+        font-family: 'Lora', Georgia, serif !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+        margin-top: 1px !important;
+      }
+
+      .mn-print-doc-section {
+        display: inline-block !important;
+        margin-top: 4px !important;
+        padding: 2px 8px !important;
+        border-radius: 3px !important;
+        background: #133a2a !important;
+        color: #ffffff !important;
+        font-size: 8.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.3px !important;
+      }
+
+      .mn-print-meta-bar {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 0 !important;
+        background: #f6f5f1 !important;
+        border: 1px solid #d1cfc7 !important;
+        border-radius: 4px !important;
+        overflow: hidden !important;
+      }
+
+      .mn-print-meta-cell {
+        padding: 5px 9px !important;
+        border-right: 1px solid #dcd9cf !important;
+      }
+
+      .mn-print-meta-cell:last-child {
+        border-right: none !important;
+      }
+
+      .mn-print-meta-lbl {
+        font-size: 7.5px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.5px !important;
+        color: #6b7280 !important;
+      }
+
+      .mn-print-meta-val {
+        font-size: 9.5px !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+        margin-top: 1px !important;
+      }
+
+      /* Full-width crisp KPI Strip (never leaves orphan card wrapped below!) */
+      .mn-kpi-strip {
+        display: grid !important;
+        grid-template-columns: repeat(5, 1fr) !important;
+        background: #ffffff !important;
+        border: 1px solid #c9c5b8 !important;
+        border-radius: 6px !important;
+        margin-top: 4px !important;
+        margin-bottom: 14px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        overflow: hidden !important;
+      }
+
+      #mnViewCustomers .mn-kpi-strip {
+        grid-template-columns: repeat(6, 1fr) !important;
+      }
+
+      .mn-kpi-item {
+        padding: 9px 10px !important;
+        border-right: 1px solid #e2e0d8 !important;
+        border-bottom: none !important;
+        min-width: 0 !important;
+        background: #fcfcfb !important;
+      }
+
+      .mn-kpi-item:last-child {
+        border-right: none !important;
+      }
+
+      .mn-kpi-label {
+        font-size: 7.5px !important;
+        font-weight: 700 !important;
+        color: #4b5563 !important;
+        letter-spacing: 0.3px !important;
+        line-height: 1.25 !important;
+      }
+
+      .mn-kpi-value {
+        font-size: 14.5px !important;
+        font-weight: 800 !important;
+        color: #111827 !important;
+        margin: 2px 0 !important;
+        line-height: 1.2 !important;
+      }
+
+      .mn-kpi-sub {
+        font-size: 7.5px !important;
+        color: #6b7280 !important;
+        line-height: 1.25 !important;
+      }
+
+      /* Panels & Tables: full width, zero clipping, crisp borders & dark ink */
+      .mn-panel {
+        background: #ffffff !important;
+        border: 1px solid #c9c5b8 !important;
+        border-radius: 6px !important;
+        margin-bottom: 12px !important;
+        overflow: visible !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .mn-panel-header {
+        background: #f3f2ed !important;
+        border-bottom: 1px solid #d1cfc7 !important;
+        padding: 7px 12px !important;
+        border-radius: 5px 5px 0 0 !important;
+      }
+
+      .mn-panel-title,
+      .mn-panel-title span {
+        color: #133a2a !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+      }
+
+      .mn-panel-header svg {
+        stroke: #133a2a !important;
+      }
+
+      .mn-panel-body {
+        padding: 10px 12px !important;
+        background: #ffffff !important;
+      }
+
+      /* Stack Duration tables vertically at 100% width so NO column ever clips! */
+      #mnViewDuration .mn-demo-grid {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+
+      /* Keep 2x2 bar charts neat on Demographics tab */
+      #mnViewInsights .mn-demo-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 10px !important;
+      }
+
+      /* Sales Pie + Barber Summary clean ratio on A4 */
+      .mn-sales-grid {
+        display: grid !important;
+        grid-template-columns: 205px 1fr !important;
+        gap: 12px !important;
+      }
+
+      .mn-table-wrap,
+      .crm-table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+        border: none !important;
+      }
+
+      .mn-table,
+      .mn-table.mn-table-compact,
+      .crm-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse !important;
+        table-layout: auto !important;
+        font-size: 9.5px !important;
+      }
+
+      .mn-table th,
+      .mn-table.mn-table-compact th,
+      .crm-table th {
+        background: #f6f5f1 !important;
+        color: #1f2937 !important;
+        border-top: 1px solid #d1cfc7 !important;
+        border-bottom: 1px solid #b8b5ab !important;
+        padding: 6px 8px !important;
+        font-size: 8.5px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.3px !important;
+        white-space: nowrap !important;
+      }
+
+      .mn-table td,
+      .mn-table.mn-table-compact td,
+      .crm-table td {
+        color: #111827 !important;
+        border-bottom: 1px solid #e5e3dc !important;
+        padding: 6px 8px !important;
+        font-size: 9.5px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+
+      /* Hide interactive Action column (Kartu/WA) in Customer print table */
+      #mnViewCustomers .mn-table th:last-child,
+      #mnViewCustomers .mn-table td:last-child {
+        display: none !important;
+      }
+
+      .mn-table tr,
+      .crm-table tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .mn-pill {
+        font-size: 8px !important;
+        padding: 2px 6px !important;
+        font-weight: 700 !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+      }
+
+      .mn-hbar-label,
+      .mn-hbar-val,
+      .mn-legend-name,
+      .mn-legend-val {
+        color: #111827 !important;
+        font-size: 9px !important;
+      }
+
+      .mn-pie-tooltip {
+        display: none !important;
+      }
+
+      /* Formal Executive Footer & Approval Signature */
+      .mn-print-footer {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+        margin-top: 18px !important;
+        padding-top: 10px !important;
+        border-top: 1px solid #d1cfc7 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        gap: 20px !important;
+      }
+
+      .mn-print-footer-note {
+        font-size: 8px !important;
+        color: #6b7280 !important;
+        line-height: 1.45 !important;
+        max-width: 65% !important;
+      }
+
+      .mn-print-footer-note strong {
+        color: #133a2a !important;
+      }
+
+      .mn-print-sign-box {
+        text-align: center !important;
+        min-width: 155px !important;
+      }
+
+      .mn-print-sign-label {
+        font-size: 8px !important;
+        color: #4b5563 !important;
+        margin-bottom: 28px !important;
+      }
+
+      .mn-print-sign-line {
+        border-top: 1px solid #374151 !important;
+        padding-top: 3px !important;
+        font-size: 8.5px !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+      }
+    }
+
 </style>
 </head>
 
@@ -5717,6 +6251,43 @@
       <!-- Tab 5: Minutes App Hybrid Light Reports Suite -->
       <section id="tab-analytics" class="tab-section">
 
+        <!-- OFFICIAL EXECUTIVE PRINT LETTERHEAD (ONLY VISIBLE IN PRINT / SAVE PDF) -->
+        <div class="mn-print-letterhead" id="mnPrintLetterhead" aria-hidden="true">
+          <div class="mn-print-lh-top">
+            <div class="mn-print-brand">
+              <img src="assets/greenwood_monogram_cropped.png" alt="Greenwood Barbers" class="mn-print-crest">
+              <div>
+                <div class="mn-print-brand-name">GREENWOOD BARBERS</div>
+                <div class="mn-print-brand-sub">The Greenwood Ledger &bull; Mayfair Executive Suite</div>
+                <div class="mn-print-brand-addr">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan &bull; WA +62 819-9115-3322</div>
+              </div>
+            </div>
+            <div class="mn-print-doc-badge">
+              <div class="mn-print-doc-kicker">Dokumen Laporan Resmi</div>
+              <div class="mn-print-doc-title">Laporan Omzet &amp; Operasional</div>
+              <div class="mn-print-doc-section" id="mnPrintSectionBadge">Penjualan &amp; Barber</div>
+            </div>
+          </div>
+          <div class="mn-print-meta-bar">
+            <div class="mn-print-meta-cell">
+              <div class="mn-print-meta-lbl">Cabang / Estate</div>
+              <div class="mn-print-meta-val" id="mnPrintMetaBranch">Kota Baru Parahyangan</div>
+            </div>
+            <div class="mn-print-meta-cell">
+              <div class="mn-print-meta-lbl">Periode Data</div>
+              <div class="mn-print-meta-val" id="mnPrintMetaPeriod">Bulan Ini</div>
+            </div>
+            <div class="mn-print-meta-cell">
+              <div class="mn-print-meta-lbl">Dicetak Oleh</div>
+              <div class="mn-print-meta-val" id="mnPrintMetaActor">Owner</div>
+            </div>
+            <div class="mn-print-meta-cell">
+              <div class="mn-print-meta-lbl">Tanggal &amp; Jam Cetak</div>
+              <div class="mn-print-meta-val" id="mnPrintMetaTimestamp">-</div>
+            </div>
+          </div>
+        </div>
+
         <!-- TOP HEADER: TITLE + BREADCRUMB + PERIOD & EXPORT -->
         <div class="mn-header">
           <div class="mn-title-wrap">
@@ -5747,7 +6318,7 @@
               </svg>
               <span>CSV</span>
             </button>
-            <button type="button" class="mn-btn" onclick="window.print()" title="Cetak / Simpan PDF">
+            <button type="button" class="mn-btn" onclick="printExecutiveReport()" title="Cetak / Simpan PDF (A4 Rapi)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="6 9 6 2 18 2 18 9" />
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
@@ -6176,6 +6747,18 @@
 
         </div>
 
+        <!-- OFFICIAL EXECUTIVE PRINT FOOTER & SIGNATURE (ONLY VISIBLE IN PRINT / SAVE PDF) -->
+        <div class="mn-print-footer" id="mnPrintFooter" aria-hidden="true">
+          <div class="mn-print-footer-note">
+            <strong>Dokumen Internal Rahasia &bull; The Greenwood Ledger</strong><br>
+            Data pada laporan ini dihasilkan langsung secara real-time dari sistem POS, CRM, dan monitor durasi kursi Greenwood Barbers (<span id="mnPrintFooterUrl">greenwood.id</span>).
+          </div>
+          <div class="mn-print-sign-box">
+            <div class="mn-print-sign-label">Diperiksa &amp; Disetujui Oleh,</div>
+            <div class="mn-print-sign-line">Owner / Store Manager</div>
+          </div>
+        </div>
+
         <!-- Hidden compatibility anchors for legacy references if any -->
         <span id="anRevenueToday" style="display:none;"></span>
         <span id="kpiAddonAvg" style="display:none;"></span>
@@ -6233,12 +6816,12 @@
               Webhook:</div>
             <div class="form-row" style="margin-bottom: 8px;">
               <label class="form-label">Nama Tamu</label>
-              <input type="text" id="sbGuestName" class="form-control" value="Syamhari Sandbox Test"
+              <input type="text" id="sbGuestName" class="form-control" placeholder="Nama tamu uji coba"
                 style="padding: 6px 10px; font-size: 12px;">
             </div>
             <div class="form-row" style="margin-bottom: 8px;">
               <label class="form-label">No. WhatsApp</label>
-              <input type="text" id="sbGuestPhone" class="form-control" value="08122147734"
+              <input type="text" id="sbGuestPhone" class="form-control" placeholder="08xxxxxxxxxx"
                 style="padding: 6px 10px; font-size: 12px;">
             </div>
             <div class="form-row" style="margin-bottom: 8px;">
@@ -6253,9 +6836,10 @@
               <label class="form-label">Barber</label>
               <select id="sbBarber" class="form-control" style="padding: 6px 10px; font-size: 12px;">
                 <option value="Bramantyo">Bramantyo</option>
-                <option value="Aris">Aris</option>
-                <option value="Dadan">Dadan</option>
-                <option value="Fahmi">Fahmi</option>
+                <option value="Rian Pratama">Rian Pratama</option>
+                <option value="Dimas Setiawan">Dimas Setiawan</option>
+                <option value="Farhan Akbar">Farhan Akbar</option>
+                <option value="Aldi Maulana">Aldi Maulana</option>
               </select>
             </div>
             <button type="button" class="btn-gold-action"
@@ -6309,6 +6893,18 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <button type="button" class="btn-gold-action" onclick="saveBranchConfig()" style="margin-top: 8px;">
           Simpan Konfigurasi Cabang
         </button>
+
+        <!-- CLEAN-SLATE PRODUCTION RESET (OWNER ONLY) -->
+        <div style="margin-top: 20px; padding: 14px; border: 1px solid rgba(185, 28, 28, 0.35); border-radius: 8px; background: rgba(185, 28, 28, 0.06);">
+          <div style="font-weight: 700; font-size: 13px; color: var(--danger); margin-bottom: 4px;">Reset Data Uji Coba (Kondisi Bersih / Siap Pakai)</div>
+          <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-bottom: 10px;">
+            Menghapus seluruh reservasi, pelanggan CRM, transaksi POS, shift, absensi, dan log audit uji coba hingga kembali nol (0). Daftar 5 barber, katalog layanan/produk, dan PIN peran tetap aman.
+          </div>
+          <button type="button" class="btn-portal-action" onclick="handleResetAllTestData()"
+            style="border-color: rgba(185, 28, 28, 0.55); color: var(--danger); font-weight: 700; font-size: 12px;">
+            Hapus Semua Data Uji Coba
+          </button>
+        </div>
       </div>
 
       <!-- SECTION 3: PASSKEY -->
@@ -10902,7 +11498,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (!el) return;
       const maxVal = Math.max(1, ...items.map(i => i.value));
       el.innerHTML = items.map(it => {
-        const w = Math.max(2, Math.round((it.value / maxVal) * 100));
+        const w = it.value > 0 ? Math.max(3, Math.round((it.value / maxVal) * 100)) : 0;
         return `
           <div class="mn-hbar-row">
             <div class="mn-hbar-label" title="${escapeHtml(it.label)}">${escapeHtml(it.label)}</div>
@@ -11065,39 +11661,163 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     }
 
+    function prepareExecutivePrintHeader() {
+      const subTabLabels = {
+        sales: 'Penjualan & Barber',
+        customers: 'Pelanggan & Retensi',
+        insights: 'Demografi & Jam Sibuk',
+        duration: 'Durasi & Efisiensi',
+        audit: 'Log Audit Terminal'
+      };
+      const periodLabels = {
+        today: 'Hari Ini',
+        week: '7 Hari Terakhir',
+        month: 'Bulan Berjalan',
+        all: 'Semua Periode'
+      };
+      const activeSub = activeAnalyticsSubTab || 'sales';
+      const activePer = activeAnalyticsPeriod || 'month';
+      const activeRole = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveRole)
+        ? GreenwoodAdminDB.getActiveRole()
+        : 'Owner';
+      const branchName = document.getElementById('currentBranchName')?.textContent?.trim() || 'Kota Baru Parahyangan';
+      const now = new Date();
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${pad(now.getDate())} ${months[now.getMonth()]} ${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('mnPrintSectionBadge', subTabLabels[activeSub] || 'Laporan Operasional');
+      setTxt('mnPrintMetaBranch', branchName);
+      setTxt('mnPrintMetaPeriod', periodLabels[activePer] || 'Bulan Ini');
+      setTxt('mnPrintMetaActor', activeRole);
+      setTxt('mnPrintMetaTimestamp', stamp);
+    }
+
+    function printExecutiveReport() {
+      document.body.classList.remove('printing-thermal-receipt');
+      prepareExecutivePrintHeader();
+      const prevTitle = document.title;
+      const subSlug = {
+        sales: 'Penjualan-Barber',
+        customers: 'Pelanggan-Retensi',
+        insights: 'Demografi-Jam-Sibuk',
+        duration: 'Durasi-Efisiensi',
+        audit: 'Log-Audit'
+      }[activeAnalyticsSubTab || 'sales'] || 'Laporan';
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      document.title = `Greenwood_Ledger_${subSlug}_${dateSlug}`;
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => { document.title = prevTitle; }, 600);
+      }, 60);
+    }
+
+    window.addEventListener('beforeprint', () => {
+      const receiptModal = document.getElementById('modalReceipt');
+      const isReceiptOpen = receiptModal && receiptModal.style.display && receiptModal.style.display !== 'none';
+      document.body.classList.toggle('printing-thermal-receipt', Boolean(isReceiptOpen));
+      if (!isReceiptOpen) prepareExecutivePrintHeader();
+    });
+
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing-thermal-receipt');
+    });
+
+    function handleResetAllTestData() {
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      if (!GreenwoodAdminDB.isSuperAdmin()) {
+        alert('Akses Ditolak: Hanya Owner (Super Admin) yang dapat mereset seluruh data uji coba.');
+        return;
+      }
+      const ok = confirm(
+        'Hapus SEMUA data uji coba (reservasi, pelanggan CRM, transaksi POS, shift, absensi, & log audit)?\n\n' +
+        '• Daftar 5 barber, katalog layanan/produk, dan PIN peran tetap tersimpan.\n' +
+        '• Setelah reset, website siap dipakai dari 0 untuk pelanggan real.'
+      );
+      if (!ok) return;
+
+      GreenwoodAdminDB.resetAllOperationalData({ resetInventory: true });
+      currentBookings = [];
+      posCart = [];
+      currentSelectedCustomerId = '';
+      unlinkPosBookingSession();
+
+      // Also dispatch optional cloud clear to Google Apps Script (if re-deployed with clear_all_bookings)
+      try {
+        fetch(getCloudWebhookUrl(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'clear_all_bookings', key: 'gw_ledger_sec_2050' })
+        }).catch(() => {});
+      } catch (e) {}
+
+      renderPosCart();
+      renderPosItems(CATALOG_ITEMS);
+      refreshPosCustomerDropdown();
+      updatePosShiftToolbar();
+      renderCrmTable();
+      renderStaffCards();
+      renderStaffCommissionTable();
+      filterLedger();
+      updateMetrics();
+      renderAnalyticsDashboard();
+      closeSettingsModal();
+      alert('Berhasil! Seluruh data uji coba telah dibersihkan (0 entri). Website siap digunakan dari kondisi awal.');
+    }
+
     function exportAnalyticsCSV(scope) {
       if (typeof GreenwoodAdminDB === 'undefined') return;
       const targetScope = scope || activeAnalyticsSubTab || 'sales';
-      let csv = '';
+      const csvCell = (val) => `"${String(val === null || val === undefined ? '' : val).replace(/"/g, '""')}"`;
+      const lines = [];
+
       if (targetScope === 'duration' && typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getDurationEfficiencyStats) {
         const stats = GreenwoodBookingStore.getDurationEfficiencyStats();
-        csv = "Kategori,Nama,Total Sesi,Standar SOP (mnt),Rata-Rata Aktual (mnt),Selisih (mnt),Lebih Cepat,Molor\n";
+        lines.push('Kategori,Nama,Total Sesi,Standar SOP (mnt),Rata-Rata Aktual (mnt),Selisih (mnt),Lebih Cepat,Molor');
         stats.byService.forEach(s => {
-          csv += `"Layanan","${s.name}",${s.count},${s.avgStd},${s.avgAct},${s.delta},,\n`;
+          lines.push([csvCell('Layanan'), csvCell(s.name), s.count, s.avgStd, s.avgAct, s.delta, s.faster || 0, s.overrun || 0].join(','));
         });
         stats.byBarber.forEach(b => {
-          csv += `"Barber","${b.name}",${b.count},${b.avgStd},${b.avgAct},${b.delta},${b.faster},${b.overrun}\n`;
+          lines.push([csvCell('Barber'), csvCell(b.name), b.count, b.avgStd, b.avgAct, b.delta, b.faster || 0, b.overrun || 0].join(','));
         });
       } else if (targetScope === 'customers') {
         const customers = GreenwoodAdminDB.getCustomers() || [];
-        csv = "Nama Pelanggan,Telepon,Kategori,Kunjungan Terakhir,Total Kunjungan,Total Belanja\n";
+        lines.push('Nama Pelanggan,Telepon,Email,Kategori,Kunjungan Terakhir,Total Kunjungan,Total Belanja (Rp)');
         customers.forEach(c => {
           const catLabel = (c.tags && c.tags.includes('VIP')) ? 'VIP' : ((c.visitCount || 0) > 1 ? 'Reguler' : 'Baru');
-          csv += `"${c.name || ''}","${c.phone || ''}","${catLabel}","${c.lastVisit || c.lastVisitDate || ''}",${c.visitCount || 0},${c.totalSpend || 0}\n`;
+          lines.push([csvCell(c.name || ''), csvCell(c.phone || ''), csvCell(c.email || ''), csvCell(catLabel), csvCell(c.lastVisit || c.lastVisitDate || ''), c.visitCount || 0, c.totalSpend || 0].join(','));
+        });
+      } else if (targetScope === 'audit') {
+        const logs = GreenwoodAdminDB.getActivityLogs ? (GreenwoodAdminDB.getActivityLogs() || []) : [];
+        lines.push('Waktu (WIB),Aktor,Aksi / Modul,Detail Aktivitas,Cabang');
+        logs.forEach(l => {
+          lines.push([csvCell(l.timestampFormatted || l.time || ''), csvCell(l.actorRole || l.actor || ''), csvCell(l.action || ''), csvCell(l.detail || l.description || ''), csvCell(l.branch_id || 'kbp-main')].join(','));
+        });
+      } else if (targetScope === 'insights') {
+        const heat = GreenwoodAdminDB.getChairUtilisationHeatmap();
+        lines.push('Hari,Jam,Menit Terpakai,Kapasitas (mnt),Utilisasi (%)');
+        (heat.matrix || []).forEach(row => {
+          row.forEach(cell => {
+            lines.push([csvCell(cell.day), csvCell(`${String(cell.hour).padStart(2, '0')}:00`), cell.bookedMinutes, cell.capacityMinutes, cell.pct].join(','));
+          });
         });
       } else {
         const records = buildSalesReportDataset(activeAnalyticsPeriod);
-        csv = "Tanggal,Resi,Pelanggan,Barber,Layanan/Produk,Pembayaran,Komisi,Total\n";
+        lines.push('Tanggal,No. Resi,Pelanggan,Barber,Layanan / Produk,Metode Bayar,Komisi (Rp),Total (Rp)');
         records.forEach(r => {
-          csv += `"${r.dateLabel}","${r.receipt}","${r.customerName}","${r.barberName}","${r.itemsText}","${r.paymentMethod}",${r.commission},${r.total}\n`;
+          lines.push([csvCell(r.dateLabel), csvCell(r.receipt), csvCell(r.customerName), csvCell(r.barberName), csvCell(r.itemsText), csvCell(r.paymentMethod), r.commission, r.total].join(','));
         });
       }
 
+      // Prepend UTF-8 BOM so Excel opens Indonesian characters & columns cleanly
+      const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Greenwood_Laporan_${targetScope}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `Greenwood_Ledger_${targetScope}_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -12386,7 +13106,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           if (res.status === 'success') {
             const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (dot) dot.className = 'sync-dot dot-live';
-            if (txt) txt.innerHTML = `Live Sync &bull; Terhubung ke Google Sheets (${res.count || 0} entri)`;
+            const rawCloud = Array.isArray(res.bookings) ? res.bookings : [];
+            const activeCloud = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.filterActiveCloudRows)
+              ? GreenwoodBookingStore.filterActiveCloudRows(rawCloud)
+              : rawCloud;
+            if (txt) txt.innerHTML = `Live Sync &bull; Terhubung ke Google Sheets (${activeCloud.length} entri aktif)`;
             if (stamp) stamp.innerHTML = `&bull; Terakhir: <strong>${timeStr} WIB</strong>`;
 
             if (document.getElementById('btnOpenSheet')) {
@@ -12395,20 +13119,19 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
               }
               document.getElementById('btnOpenSheet').style.display = 'inline-flex';
             }
-            if (Array.isArray(res.bookings) && res.bookings.length > 0) {
-              // Merge Cloud bookings seamlessly into GreenwoodBookingStore so 15-min Matrix & POS stay 100% synced multi-device
-              if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.mergeCloudBookings) {
-                currentBookings = GreenwoodBookingStore.mergeCloudBookings(res.bookings);
-              } else {
-                currentBookings = res.bookings;
-              }
-              filterLedger();
-              updateMetrics();
-              syncCloudCustomersToCRM(res.bookings);
-              syncCloudTransactionsToLocalDB(res.bookings);
-              if (typeof renderDurationEfficiencyView === 'function') {
-                renderDurationEfficiencyView();
-              }
+            if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.mergeCloudBookings) {
+              currentBookings = GreenwoodBookingStore.mergeCloudBookings(activeCloud);
+            } else {
+              currentBookings = activeCloud;
+            }
+            if (activeCloud.length > 0) {
+              syncCloudCustomersToCRM(activeCloud);
+              syncCloudTransactionsToLocalDB(activeCloud);
+            }
+            filterLedger();
+            updateMetrics();
+            if (typeof renderDurationEfficiencyView === 'function') {
+              renderDurationEfficiencyView();
             }
           } else {
             if (dot) dot.className = 'sync-dot dot-offline';

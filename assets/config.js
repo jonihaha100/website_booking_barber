@@ -205,11 +205,93 @@ const GREENWOOD_CONFIG = {
 // =============================================================================
 const GreenwoodBookingStore = {
   STORAGE_KEY: "greenwood_confirmed_bookings_v2",
+  CLEAN_RESET_KEY: "greenwood_prod_clean_reset_20261205_v1",
+  CLOUD_CUTOFF_KEY: "greenwood_cloud_reset_cutoff_ms",
+  // Production Clean-Slate baseline (2026-12-05 13:00:00 WIB): excludes pre-launch test rows in Google Sheets
+  DEFAULT_CLOUD_CUTOFF_MS: Date.parse("2026-12-05T06:00:00Z"),
 
   _memoryBookings: null,
+  _didCleanReset: false,
 
-  // Retrieve all stored bookings
+  // One-time browser migration to wipe old dummy/seed testing data so returning browsers start 100% clean
+  ensureCleanProductionReset: function() {
+    if (this._didCleanReset) return;
+    this._didCleanReset = true;
+    try {
+      if (typeof localStorage === 'undefined') return;
+      if (localStorage.getItem(this.CLEAN_RESET_KEY) === 'done') return;
+      const keysToClear = [
+        this.STORAGE_KEY,
+        'greenwood_guest_feedbacks_v1',
+        'greenwood_pos_crm_customers_v2',
+        'greenwood_pos_crm_customers_v1',
+        'greenwood_pos_crm_transactions_v1',
+        'greenwood_pos_crm_staff_v1',
+        'greenwood_pos_crm_attendance_v1',
+        'greenwood_pos_crm_activity_logs_v1',
+        'greenwood_pos_crm_shifts_v1',
+        'greenwood_pos_crm_active_shift_v1'
+      ];
+      keysToClear.forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(this.STORAGE_KEY, '[]');
+      localStorage.setItem(this.CLOUD_CUTOFF_KEY, String(this.DEFAULT_CLOUD_CUTOFF_MS));
+      localStorage.setItem(this.CLEAN_RESET_KEY, 'done');
+      this._memoryBookings = [];
+    } catch (e) {
+      console.warn("Clean production reset notice:", e);
+    }
+  },
+
+  getCloudCutoffMs: function() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const stored = Number(localStorage.getItem(this.CLOUD_CUTOFF_KEY));
+        if (stored && !isNaN(stored)) return Math.max(stored, this.DEFAULT_CLOUD_CUTOFF_MS);
+      }
+    } catch (e) {}
+    return this.DEFAULT_CLOUD_CUTOFF_MS;
+  },
+
+  setCloudCutoffMs: function(epochMs) {
+    const val = Number(epochMs) || Date.now();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.CLOUD_CUTOFF_KEY, String(val));
+      }
+    } catch (e) {}
+    return val;
+  },
+
+  parseCloudRowTimestampMs: function(raw) {
+    if (!raw) return 0;
+    if (typeof raw.createdAt === 'string' && raw.createdAt.trim()) {
+      const s = raw.createdAt.trim();
+      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);
+      if (isoMatch) {
+        const parsed = Date.parse(`${isoMatch[1]}T${isoMatch[2]}+07:00`);
+        if (!isNaN(parsed)) return parsed;
+      }
+      const fallback = Date.parse(s);
+      if (!isNaN(fallback)) return fallback;
+    }
+    const ts = Number(raw.timestamp);
+    return (ts && !isNaN(ts)) ? ts : 0;
+  },
+
+  // Exclude archived pre-launch test rows from Google Sheets prior to the active clean-slate cutoff
+  filterActiveCloudRows: function(cloudBookings) {
+    if (!Array.isArray(cloudBookings)) return [];
+    const cutoff = this.getCloudCutoffMs();
+    return cloudBookings.filter(raw => {
+      if (!raw || !raw.bookingCode) return false;
+      const rowMs = this.parseCloudRowTimestampMs(raw);
+      return rowMs >= cutoff;
+    });
+  },
+
+  // Retrieve all stored bookings (clean empty array in production when no real bookings exist)
   getBookings: function() {
+    this.ensureCleanProductionReset();
     try {
       if (typeof localStorage !== 'undefined') {
         const data = localStorage.getItem(this.STORAGE_KEY);
@@ -222,10 +304,9 @@ const GreenwoodBookingStore = {
     } catch (e) {
       console.warn("Error reading bookings from localStorage:", e);
     }
-    // Seed initial appointments so schedule availability is authentic
-    const seed = this.getSeedBookings();
-    this.saveBookings(seed);
-    return seed;
+    const emptyList = this.getSeedBookings();
+    this.saveBookings(emptyList);
+    return emptyList;
   },
 
   // Save bookings array
@@ -457,10 +538,14 @@ const GreenwoodBookingStore = {
       if (b && b.bookingCode) byCode.set(b.bookingCode, Object.assign({}, b));
     });
 
+    // Filter out historical pre-launch test rows before merging
+    const activeCloud = this.filterActiveCloudRows(cloudBookings);
+    if (activeCloud.length === 0) return localList;
+
     // Collect POS receipt close-links (works immediately even before Apps Script redeployment!)
     const posClosureMap = new Map();
     const normalizedCloud = [];
-    cloudBookings.forEach(raw => {
+    activeCloud.forEach(raw => {
       const nb = this.normalizeCloudBooking(raw);
       if (!nb) return;
       normalizedCloud.push(nb);
@@ -531,12 +616,14 @@ const GreenwoodBookingStore = {
       .then(r => r.json())
       .then(res => {
         if (res && res.status === 'success' && Array.isArray(res.bookings)) {
-          const merged = this.mergeCloudBookings(res.bookings);
+          const activeCloud = this.filterActiveCloudRows(res.bookings);
+          const merged = this.mergeCloudBookings(activeCloud);
           return {
             status: 'success',
             bookings: merged,
-            cloudBookings: res.bookings,
-            cloudCount: res.count || res.bookings.length,
+            cloudBookings: activeCloud,
+            cloudCount: activeCloud.length,
+            totalSheetCount: res.count || res.bookings.length,
             sheetUrl: res.sheetUrl || ''
           };
         }
@@ -722,121 +809,9 @@ const GreenwoodBookingStore = {
     }
   },
 
-  // Seed sample appointments (includes realistic Today 15-min stopwatch states: Faster, Overrun, Live In-Progress, Booked)
+  // Production clean-slate mode: zero dummy/sample appointments
   getSeedBookings: function() {
-    const today = new Date();
-    const formatDateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const dateKeyToday = formatDateKey(today);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    const dateKeyTomorrow = formatDateKey(tomorrow);
-
-    return [
-      {
-        bookingCode: "GWB-LIVE-1001",
-        guestName: "Bpk. Alexander Wijaya",
-        guestPhone: "081234567890",
-        dateKey: dateKeyToday,
-        timeSlot: "10:00",
-        totalDuration: 45,
-        actualDuration: 30,
-        status: "Completed",
-        paymentLocked: true,
-        receiptNumber: "RCP-20261125-01",
-        startedAt: Date.now() - 1000 * 60 * 180,
-        completedAt: Date.now() - 1000 * 60 * 150,
-        barberId: "bramantyo",
-        assignedBarberId: "bramantyo",
-        assignedBarberName: "Bramantyo",
-        packageName: "The Cut",
-        totalPrice: 240000,
-        timestamp: Date.now() - 1000 * 60 * 210
-      },
-      {
-        bookingCode: "GWB-LIVE-1002",
-        guestName: "dr. Kevin Pratama",
-        guestPhone: "081987654321",
-        dateKey: dateKeyToday,
-        timeSlot: "10:15",
-        totalDuration: 45,
-        actualDuration: 60,
-        status: "Completed",
-        paymentLocked: true,
-        receiptNumber: "RCP-20261125-02",
-        startedAt: Date.now() - 1000 * 60 * 165,
-        completedAt: Date.now() - 1000 * 60 * 105,
-        barberId: "rian",
-        assignedBarberId: "rian",
-        assignedBarberName: "Rian Pratama",
-        packageName: "The Cut",
-        totalPrice: 240000,
-        timestamp: Date.now() - 1000 * 60 * 195
-      },
-      {
-        bookingCode: "GWB-LIVE-1003",
-        guestName: "Farid Nurhadi",
-        guestPhone: "087811223344",
-        dateKey: dateKeyToday,
-        timeSlot: "11:00",
-        totalDuration: 45,
-        status: "In-Progress",
-        paymentLocked: false,
-        startedAt: Date.now() - 1000 * 60 * 18,
-        barberId: "dimas",
-        assignedBarberId: "dimas",
-        assignedBarberName: "Dimas Setiawan",
-        packageName: "The Cut",
-        totalPrice: 240000,
-        timestamp: Date.now() - 1000 * 60 * 60
-      },
-      {
-        bookingCode: "GWB-LIVE-1004",
-        guestName: "Tomy Sugiarto",
-        guestPhone: "085699887766",
-        dateKey: dateKeyToday,
-        timeSlot: "13:00",
-        totalDuration: 30,
-        status: "Confirmed",
-        paymentLocked: false,
-        barberId: "farhan",
-        assignedBarberId: "farhan",
-        assignedBarberName: "Farhan Akbar",
-        packageName: "The Shave / Trim",
-        totalPrice: 180000,
-        timestamp: Date.now() - 1000 * 60 * 30
-      },
-      {
-        bookingCode: "GWB-261028-1284",
-        guestName: "Hartono Kusumo",
-        guestPhone: "081289123456",
-        dateKey: dateKeyTomorrow,
-        timeSlot: "11:30",
-        totalDuration: 45,
-        status: "Confirmed",
-        barberId: "bramantyo",
-        assignedBarberId: "bramantyo",
-        assignedBarberName: "Bramantyo",
-        packageName: "The Cut",
-        totalPrice: 240000,
-        timestamp: Date.now() - 3600000
-      },
-      {
-        bookingCode: "GWB-261028-5521",
-        guestName: "Adrian Wicaksono",
-        guestPhone: "081377889900",
-        dateKey: dateKeyTomorrow,
-        timeSlot: "15:00",
-        totalDuration: 75,
-        status: "Confirmed",
-        barberId: "dimas",
-        assignedBarberId: "dimas",
-        assignedBarberName: "Dimas Setiawan",
-        packageName: "The Cut & Shave / Trim",
-        totalPrice: 420000,
-        timestamp: Date.now() - 7200000
-      }
-    ];
+    return [];
   }
 };
 

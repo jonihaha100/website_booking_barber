@@ -58,613 +58,8 @@
     { id: "prd-pomade", name: "Classic Matte Dressing Pomade", category: "Styling", stock: 30, minStockAlert: 6, unit: "jar", price: 160000 }
   ];
 
-  // Initial seed dataset
-    const SEED_CUSTOMERS = [
-    {
-      id: "CUST-001",
-      name: "Bpk. Alexander Wijaya",
-      howToAddress: "Bpk. Alexander",
-      phone: "081234567890",
-      email: "alexander.w@example.com",
-      birthday: "1988-06-15",
-      internalNotes: "Fade #2 samping, trim jenggot tipis natural. Suka kopi hitam dingin tanpa gula. Langganan Bramantyo.",
-      managerNotes: "Klien eksekutif korporat mitra bisnis pemilik, prioritaskan kenyamanan terbaik.",
-      tags: ["VIP", "Reguler"],
-      totalSpend: 1450000,
-      visitCount: 5,
-      firstVisit: "2026-08-10",
-      lastVisit: "2026-11-04",
-      lastBarber: "Bramantyo",
-      lastService: "The Cut",
-      passiveFlag: false,
-      branch_id: DEFAULT_BRANCH_ID,
-      hospitality: {
-        drinkPreference: "Iced black coffee no sugar (Kopi Hitam Dingin tanpa gula)",
-        chatPreference: "quiet",
-        preferredBarber: "Bramantyo",
-        sensitivities: "Kulit leher sensitif terhadap pisau razor langsung. Wajib foam hangat & clipper guard 0.",
-        specialNotes: "Selalu terburu-buru saat hari kerja (urgent weekday meeting). Harap tepat waktu."
-      },
-      consent: {
-        referencePhotos: true,
-        portfolioUse: false,
-        agreedAt: "2026-08-10T10:30:00.000Z",
-        wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: "barber-bramantyo",
-        withdrawnDate: null
-      },
-      rapportTopics: ["Sepak Bola (Persib)", "Bersepeda / Cycling", "Properti & Real Estate"],
-      conversationNotes: [
-        {
-          id: "CN-001",
-          authorBarberId: "barber-bramantyo",
-          authorBarberName: "Bramantyo",
-          layer: "shared",
-          text: "Resep potongan rapi, es kopi hitam tanpa gula, lebih menyukai suasana tenang.",
-          followUp: false,
-          followUpText: "",
-          isDone: false,
-          createdAt: "2026-11-04T10:00:00.000Z",
-          expiresAt: null
-        },
-        {
-          id: "CN-002",
-          authorBarberId: "barber-bramantyo",
-          authorBarberName: "Bramantyo",
-          layer: "personal",
-          text: "Mengantar keluarga liburan ke Bali pada 15 Des, tanyakan kesan dan pengalamannya.",
-          followUp: true,
-          followUpText: "Tanyakan pengalaman liburan keluarga ke Bali",
-          isDone: false,
-          createdAt: "2026-11-04T10:15:00.000Z",
-          expiresAt: "2027-01-03T10:15:00.000Z" // 60 days
-        }
-      ],
-      visitHistory: [
-        {
-          visitId: "VST-20261104-01",
-          date: "2026-11-04",
-          receiptId: "RCP-20261104-01",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Cut",
-          total: 350000,
-          tip: 50000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-12-09",
-          notes: "Persiapan gala dinner",
-          cutRecord: {
-            styleName: "Textured crop, mid fade",
-            sidesBackGuard: "Guard #2 to #0.5, mid fade",
-            fadeHeightType: "Mid, skin / drop / taper",
-            topLengthTechnique: "4 cm, point-cut texture",
-            fringePart: "Forward fringe, no part",
-            neckline: "Tapered natural",
-            beard: "Trim #3, sharp cheek line",
-            productsUsed: "Matte clay, sea-salt spray",
-            styling: "Blow-dried forward, rough finish",
-            hairNotes: "Cowlick at the crown (pusar rambut ganda), sisakan 1 cm lebih panjang di area ubun-ubun agar tidak jabrik",
-            verdict: "loved",
-            nextTimeNotes: "Go 0.5 cm shorter on top",
-            photos: {
-              front: "assets/cuts/cust001_front.svg",
-              left: "assets/cuts/cust001_left.svg",
-              right: "assets/cuts/cust001_right.svg",
-              back: "assets/cuts/cust001_back.svg",
-              top: "assets/cuts/cust001_top.svg",
-              before: "assets/cuts/cust001_before.svg"
-            },
-            isComplete: true
-          }
-        },
-        {
-          visitId: "VST-20261012-03",
-          date: "2026-10-12",
-          receiptId: "RCP-20261012-03",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Cut & Shave",
-          total: 210000,
-          tip: 30000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-11-04",
-          notes: "Rapihkan cambang",
-          cutRecord: {
-            styleName: "Classic Side Part, Low Taper",
-            sidesBackGuard: "Guard #3 to #1, taper fade",
-            fadeHeightType: "Low taper",
-            topLengthTechnique: "5 cm, scissor over comb",
-            fringePart: "Side part kiri, combed back",
-            neckline: "Blocked / square",
-            beard: "Clean shaven with hot towel",
-            productsUsed: "Water-based Pomade High Shine",
-            styling: "Side parted comb, neat look",
-            hairNotes: "Sisakan panjang di atas pusar rambut",
-            verdict: "fine",
-            nextTimeNotes: "Coba textured crop lebih modern di pertemuan berikutnya",
-            photos: {
-              front: "assets/cuts/cust001_oct_front.svg",
-              left: "assets/cuts/cust001_oct_left.svg",
-              right: "assets/cuts/cust001_oct_right.svg",
-              back: "assets/cuts/cust001_oct_back.svg",
-              top: ""
-            },
-            isComplete: true
-          }
-        },
-        {
-          visitId: "VST-20260918-05",
-          date: "2026-09-18",
-          receiptId: "RCP-20260918-05",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Ritual",
-          total: 350000,
-          tip: 50000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-10-12",
-          notes: "Creambath santai"
-        },
-        {
-          visitId: "VST-20260830-02",
-          date: "2026-08-30",
-          receiptId: "RCP-20260830-02",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Cut",
-          total: 150000,
-          tip: 20000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-09-18",
-          notes: "Quick trim"
-        },
-        {
-          visitId: "VST-20260810-01",
-          date: "2026-08-10",
-          receiptId: "RCP-20260810-01",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Ritual",
-          total: 390000,
-          tip: 40000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-08-30",
-          notes: "Kunjungan perdana"
-        }
-      ]
-    },
-    {
-      id: "CUST-002",
-      name: "dr. Kevin Pratama",
-      howToAddress: "dr. Kevin",
-      phone: "081987654321",
-      email: "dr.kevin.p@example.com",
-      birthday: "1992-11-20",
-      internalNotes: "Taper low fade, gunting atas sisir samping (side part klasik). Kulit kepala sensitif, gunakan handuk hangat suhu sedang.",
-      managerNotes: "Dokter spesialis bedah saraf, jadwal sering mendadak. Fleksibel jika mundur 15 menit.",
-      tags: ["Reguler"],
-      totalSpend: 630000,
-      visitCount: 3,
-      firstVisit: "2026-09-02",
-      lastVisit: "2026-10-28",
-      lastBarber: "Rian Pratama",
-      lastService: "The Cut & Shave",
-      passiveFlag: false,
-      branch_id: DEFAULT_BRANCH_ID,
-      hospitality: {
-        drinkPreference: "Teh Hijau Panas Tanpa Gula (Hot Green Tea)",
-        chatPreference: "chatty",
-        preferredBarber: "Rian Pratama",
-        sensitivities: "Kulit kepala mudah kering, hindari tonik beralkohol tinggi.",
-        specialNotes: "Jadwal praktek rumah sakit padat, konfirmasi via WhatsApp sebelum kedatangan."
-      },
-      consent: {
-        referencePhotos: true,
-        portfolioUse: true,
-        agreedAt: "2026-09-02T14:00:00.000Z",
-        wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: "barber-rian",
-        withdrawnDate: null
-      },
-      rapportTopics: ["Dunia Medis / Bedah", "Koleksi Jam Tangan", "Lari Marathon"],
-      conversationNotes: [
-        {
-          id: "CN-003",
-          authorBarberId: "barber-rian",
-          authorBarberName: "Rian Pratama",
-          layer: "shared",
-          text: "Teh hijau hangat, senang diskusi santai tentang olahraga lari.",
-          followUp: false,
-          followUpText: "",
-          isDone: false,
-          createdAt: "2026-10-28T14:30:00.000Z",
-          expiresAt: null
-        },
-        {
-          id: "CN-004",
-          authorBarberId: "barber-rian",
-          authorBarberName: "Rian Pratama",
-          layer: "personal",
-          text: "Baru menyelesaikan Bandung Half Marathon, tanyakan perolehan waktu personal best.",
-          followUp: true,
-          followUpText: "Tanyakan hasil lari Bandung Half Marathon",
-          isDone: false,
-          createdAt: "2026-10-28T14:35:00.000Z",
-          expiresAt: "2026-12-27T14:35:00.000Z"
-        }
-      ],
-      visitHistory: [
-        {
-          visitId: "VST-20261028-02",
-          date: "2026-10-28",
-          receiptId: "RCP-20261028-02",
-          barberName: "Rian Pratama",
-          barberId: "barber-rian",
-          chair: "Kursi 2",
-          serviceName: "The Cut & Shave",
-          total: 210000,
-          tip: 25000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-11-26",
-          notes: "Konsultasi pomade matte",
-          cutRecord: {
-            styleName: "Side Part Taper Fade",
-            sidesBackGuard: "Guard #2 to #1, low taper",
-            fadeHeightType: "Low taper",
-            topLengthTechnique: "5 cm, scissor point cut",
-            fringePart: "Side swept right",
-            neckline: "Tapered natural",
-            beard: "Clean shaven with warm foam",
-            productsUsed: "Water-based Matte Pomade",
-            styling: "Combed side, slight volume",
-            hairNotes: "Rambut lurus jatuh rapi",
-            verdict: "loved",
-            nextTimeNotes: "Pertahankan panjang poni 5 cm",
-            photos: {
-              front: "assets/cuts/cust001_front.svg",
-              left: "assets/cuts/cust001_left.svg",
-              right: "assets/cuts/cust001_right.svg",
-              back: "assets/cuts/cust001_back.svg",
-              top: "assets/cuts/cust001_top.svg",
-              before: "assets/cuts/cust001_before.svg"
-            },
-            isComplete: true
-          }
-        },
-        {
-          visitId: "VST-20260929-04",
-          date: "2026-09-29",
-          receiptId: "RCP-20260929-04",
-          barberName: "Rian Pratama",
-          barberId: "barber-rian",
-          chair: "Kursi 2",
-          serviceName: "The Cut",
-          total: 150000,
-          tip: 20000,
-          rebookedAtCheckout: false,
-          notes: "Side part klasik"
-        },
-        {
-          visitId: "VST-20260902-01",
-          date: "2026-09-02",
-          receiptId: "RCP-20260902-01",
-          barberName: "Rian Pratama",
-          barberId: "barber-rian",
-          chair: "Kursi 2",
-          serviceName: "The Cut & Shave",
-          total: 270000,
-          tip: 30000,
-          rebookedAtCheckout: true,
-          notes: "Addon hot towel"
-        }
-      ]
-    },
-    {
-      id: "CUST-003",
-      name: "Bpk. Hendra Gunawan",
-      howToAddress: "Bpk. Hendra",
-      phone: "081377889900",
-      email: "hendra.kbp@example.com",
-      birthday: "1975-03-08",
-      internalNotes: "Scissor cut full (tanpa clipper), natural finish. Selalu minta teh hangat camomile.",
-      managerNotes: "Pengusaha tekstil lokal, langganan VIP sejak pembukaan toko.",
-      tags: ["VIP", "Pasif"],
-      totalSpend: 1050000,
-      visitCount: 3,
-      firstVisit: "2026-07-15",
-      lastVisit: "2026-09-10",
-      lastBarber: "Dimas Setiawan",
-      lastService: "The Ritual",
-      passiveFlag: true,
-      branch_id: DEFAULT_BRANCH_ID,
-      hospitality: {
-        drinkPreference: "Teh Chamomile Hangat Tanpa Gula",
-        chatPreference: "quiet",
-        preferredBarber: "Dimas Setiawan",
-        sensitivities: "Kulit sensitif pisau cukur, jangan gunakan pisau tajam tanpa pelumas tebal.",
-        specialNotes: "Lebih menyukai potongan klasik gunting tangan (scissor cut)."
-      },
-      consent: {
-        referencePhotos: true,
-        portfolioUse: false,
-        agreedAt: "2026-07-15T11:00:00.000Z",
-        wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: "barber-dimas",
-        withdrawnDate: null
-      },
-      rapportTopics: ["Bisnis Manufaktur", "Tanaman Hias & Bonsai", "Golf"],
-      conversationNotes: [
-        {
-          id: "CN-005",
-          authorBarberId: "barber-dimas",
-          authorBarberName: "Dimas Setiawan",
-          layer: "shared",
-          text: "Teh chamomile hangat, scissor cut tradisional tanpa mesin clipper.",
-          followUp: false,
-          followUpText: "",
-          isDone: false,
-          createdAt: "2026-09-10T11:30:00.000Z",
-          expiresAt: null
-        }
-      ],
-      visitHistory: [
-        {
-          visitId: "VST-20260910-02",
-          date: "2026-09-10",
-          receiptId: "RCP-20260910-02",
-          barberName: "Dimas Setiawan",
-          barberId: "barber-dimas",
-          chair: "Kursi 3",
-          serviceName: "The Ritual",
-          total: 350000,
-          tip: 50000,
-          rebookedAtCheckout: false,
-          notes: "Perawatan lengkap",
-          cutRecord: {
-            styleName: "Classic Scissor Cut",
-            sidesBackGuard: "Scissor over comb (No clipper)",
-            fadeHeightType: "Natural taper",
-            topLengthTechnique: "6 cm, layered scissor",
-            fringePart: "Slick back natural",
-            neckline: "Natural tapered",
-            beard: "Natural trim",
-            productsUsed: "Hair Tonic & Light Grooming Cream",
-            styling: "Finger combed natural",
-            hairNotes: "Rambut sedikit ikal di ujung",
-            verdict: "loved",
-            nextTimeNotes: "Rapihkan bagian leher saja",
-            photos: {
-              front: "assets/cuts/cust001_oct_front.svg",
-              left: "assets/cuts/cust001_oct_left.svg",
-              right: "assets/cuts/cust001_oct_right.svg",
-              back: "assets/cuts/cust001_oct_back.svg",
-              top: ""
-            },
-            isComplete: true
-          }
-        },
-        {
-          visitId: "VST-20260812-01",
-          date: "2026-08-12",
-          receiptId: "RCP-20260812-01",
-          barberName: "Dimas Setiawan",
-          barberId: "barber-dimas",
-          chair: "Kursi 3",
-          serviceName: "The Ritual",
-          total: 350000,
-          tip: 50000,
-          rebookedAtCheckout: true,
-          notes: "Scissor cut"
-        },
-        {
-          visitId: "VST-20260715-03",
-          date: "2026-07-15",
-          receiptId: "RCP-20260715-03",
-          barberName: "Dimas Setiawan",
-          barberId: "barber-dimas",
-          chair: "Kursi 3",
-          serviceName: "The Ritual",
-          total: 350000,
-          tip: 50000,
-          rebookedAtCheckout: true,
-          notes: "Kunjungan pertama"
-        }
-      ]
-    },
-    {
-      id: "CUST-004",
-      name: "Farid Nurhadi",
-      howToAddress: "Mas Farid",
-      phone: "087811223344",
-      email: "farid.n@example.com",
-      birthday: "1998-11-12",
-      internalNotes: "Textured crop, taper fade #1. Minat beli pomade matte water-based.",
-      managerNotes: "Anggota komunitas kreatif Kota Baru Parahyangan.",
-      tags: ["Ulang Tahun Bulan Ini", "Reguler"],
-      totalSpend: 360000,
-      visitCount: 2,
-      firstVisit: "2026-10-05",
-      lastVisit: "2026-11-06",
-      lastBarber: "Dimas Setiawan",
-      lastService: "The Cut",
-      passiveFlag: false,
-      branch_id: DEFAULT_BRANCH_ID,
-      hospitality: {
-        drinkPreference: "Air Mineral Dingin (Chilled Mineral Water)",
-        chatPreference: "chatty",
-        preferredBarber: "Dimas Setiawan",
-        sensitivities: "Tidak ada sensitivitas produk khusus.",
-        specialNotes: "Menyukai tren gaya rambut modern eropa."
-      },
-      consent: {
-        referencePhotos: true,
-        portfolioUse: true,
-        agreedAt: "2026-10-05T15:00:00.000Z",
-        wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: "barber-dimas",
-        withdrawnDate: null
-      },
-      rapportTopics: ["Desain Grafis / UI/UX", "Kopi Spesialti", "Musik Indie"],
-      conversationNotes: [
-        {
-          id: "CN-006",
-          authorBarberId: "barber-dimas",
-          authorBarberName: "Dimas Setiawan",
-          layer: "shared",
-          text: "Textured crop dengan fade tinggi, air mineral dingin.",
-          followUp: false,
-          followUpText: "",
-          isDone: false,
-          createdAt: "2026-11-06T15:30:00.000Z",
-          expiresAt: null
-        }
-      ],
-      visitHistory: [
-        {
-          visitId: "VST-20261106-03",
-          date: "2026-11-06",
-          receiptId: "RCP-20261106-03",
-          barberName: "Dimas Setiawan",
-          barberId: "barber-dimas",
-          chair: "Kursi 3",
-          serviceName: "The Cut + Pomade",
-          total: 210000,
-          tip: 20000,
-          rebookedAtCheckout: true,
-          rebookedDate: "2026-12-04",
-          notes: "Potong + beli pomade",
-          cutRecord: {
-            styleName: "French Textured Crop",
-            sidesBackGuard: "Guard #1.5 to skin fade",
-            fadeHeightType: "High skin drop fade",
-            topLengthTechnique: "3.5 cm, blunt point cut",
-            fringePart: "Straight forward blunt fringe",
-            neckline: "Blocked clean",
-            beard: "Clean shaven",
-            productsUsed: "Styling Hair Powder & Matte Clay",
-            styling: "Messy forward matte finish",
-            hairNotes: "Tekstur tebal mudah ditata",
-            verdict: "loved",
-            nextTimeNotes: "Tetap dengan model ini",
-            photos: {
-              front: "assets/cuts/cust001_front.svg",
-              left: "assets/cuts/cust001_left.svg",
-              right: "assets/cuts/cust001_right.svg",
-              back: "assets/cuts/cust001_back.svg",
-              top: "assets/cuts/cust001_top.svg",
-              before: "assets/cuts/cust001_before.svg"
-            },
-            isComplete: true
-          }
-        },
-        {
-          visitId: "VST-20261005-02",
-          date: "2026-10-05",
-          receiptId: "RCP-20261005-02",
-          barberName: "Dimas Setiawan",
-          barberId: "barber-dimas",
-          chair: "Kursi 3",
-          serviceName: "The Cut",
-          total: 150000,
-          tip: 15000,
-          rebookedAtCheckout: true,
-          notes: "Textured crop"
-        }
-      ]
-    },
-    {
-      id: "CUST-005",
-      name: "Tomy Sugiarto",
-      howToAddress: "Mas Tomy",
-      phone: "085699887766",
-      email: "tomy.s@example.com",
-      birthday: "1995-04-18",
-      internalNotes: "Buzz cut fade #1. Cepat, praktis, tanpa cuci rambut berlama-lama.",
-      managerNotes: "Pelanggan express, prioritaskan selesai tepat 25 menit.",
-      tags: ["Reguler"],
-      totalSpend: 150000,
-      visitCount: 1,
-      firstVisit: "2026-11-01",
-      lastVisit: "2026-11-01",
-      lastBarber: "Bramantyo",
-      lastService: "The Cut",
-      passiveFlag: false,
-      branch_id: DEFAULT_BRANCH_ID,
-      hospitality: {
-        drinkPreference: "Kopi Hitam Dingin",
-        chatPreference: "quiet",
-        preferredBarber: "Bramantyo",
-        sensitivities: "Kulit kepala berminyak, gunakan tonik mint dingin.",
-        specialNotes: "Selalu pesan slot terawal pagi jam 10:00."
-      },
-      consent: {
-        referencePhotos: true,
-        portfolioUse: false,
-        agreedAt: "2026-11-01T10:15:00.000Z",
-        wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: "barber-bramantyo",
-        withdrawnDate: null
-      },
-      rapportTopics: ["Otomotif & Motor Klasik", "Gym / Fitness"],
-      conversationNotes: [
-        {
-          id: "CN-007",
-          authorBarberId: "barber-bramantyo",
-          authorBarberName: "Bramantyo",
-          layer: "shared",
-          text: "Buzz cut fade #1, kopi hitam dingin.",
-          followUp: false,
-          followUpText: "",
-          isDone: false,
-          createdAt: "2026-11-01T10:30:00.000Z",
-          expiresAt: null
-        }
-      ],
-      visitHistory: [
-        {
-          visitId: "VST-20261101-01",
-          date: "2026-11-01",
-          receiptId: "RCP-20261101-01",
-          barberName: "Bramantyo",
-          barberId: "barber-bramantyo",
-          chair: "Kursi 1",
-          serviceName: "The Cut",
-          total: 150000,
-          tip: 20000,
-          rebookedAtCheckout: false,
-          notes: "Kunjungan pertama",
-          cutRecord: {
-            styleName: "Buzz Cut Taper",
-            sidesBackGuard: "Guard #1 to skin fade",
-            fadeHeightType: "Mid skin fade",
-            topLengthTechnique: "Guard #3 buzz crop",
-            fringePart: "Micro fringe",
-            neckline: "Natural tapered",
-            beard: "Stubble 3-day",
-            productsUsed: "Cooling Scalp Tonic",
-            styling: "Natural wash & go",
-            hairNotes: "Pertumbuhan rambut cepat",
-            verdict: "loved",
-            nextTimeNotes: "Potong rutin per 3 minggu",
-            photos: {
-              front: "assets/cuts/cust001_front.svg",
-              left: "assets/cuts/cust001_left.svg",
-              right: "assets/cuts/cust001_right.svg",
-              back: "assets/cuts/cust001_back.svg",
-              top: "assets/cuts/cust001_top.svg",
-              before: "assets/cuts/cust001_before.svg"
-            },
-            isComplete: true
-          }
-        }
-      ]
-    }
-  ];
+  // Production clean-slate mode: zero dummy customer profiles (populated automatically from real bookings & POS)
+  const SEED_CUSTOMERS = [];
 
   const SEED_STAFF = [
     {
@@ -672,12 +67,13 @@
       name: "Bramantyo",
       role: "Barber",
       phone: "081991153322",
-      serviceCommissionRate: 45, // 45% komisi jasa
-      productCommissionRate: 10, // 10% komisi produk
+      serviceCommissionRate: 45,
+      productCommissionRate: 10,
       shift: "10:00 - 18:00",
       offDays: ["Tuesday"],
-      isClockedIn: true,
-      clockInTime: "09:48 WIB",
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
       branch_id: DEFAULT_BRANCH_ID
     },
     {
@@ -689,8 +85,9 @@
       productCommissionRate: 10,
       shift: "12:00 - 20:00",
       offDays: ["Tuesday"],
-      isClockedIn: true,
-      clockInTime: "11:50 WIB",
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
       branch_id: DEFAULT_BRANCH_ID
     },
     {
@@ -704,6 +101,7 @@
       offDays: ["Tuesday"],
       isClockedIn: false,
       clockInTime: null,
+      lastClockOutTime: null,
       branch_id: DEFAULT_BRANCH_ID
     },
     {
@@ -715,8 +113,9 @@
       productCommissionRate: 10,
       shift: "10:00 - 18:00",
       offDays: ["Tuesday"],
-      isClockedIn: true,
-      clockInTime: "09:55 WIB",
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
       branch_id: DEFAULT_BRANCH_ID
     },
     {
@@ -728,72 +127,15 @@
       productCommissionRate: 10,
       shift: "12:00 - 20:00",
       offDays: ["Tuesday"],
-      isClockedIn: true,
-      clockInTime: "11:45 WIB",
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
       branch_id: DEFAULT_BRANCH_ID
     }
   ];
 
-  const SEED_TRANSACTIONS = [
-    {
-      id: "TX-20261111-001",
-      receiptNumber: "RCP-20261111-01",
-      timestamp: Date.now() - 3600000 * 2,
-      dateFormatted: "11 Nov 2026",
-      timeFormatted: "10:30 WIB",
-      customerId: "CUST-001",
-      customerName: "Bpk. Alexander Wijaya",
-      customerPhone: "081234567890",
-      barberId: "barber-bramantyo",
-      barberName: "Bramantyo",
-      items: [
-        { type: "service", name: "The Cut", price: 150000, qty: 1 },
-        { type: "addon", name: "Hot Towel Refresh", price: 40000, qty: 1 }
-      ],
-      subtotal: 190000,
-      discount: 0,
-      tip: 30000,
-      total: 220000,
-      paymentMethod: "QRIS Statis",
-      cashTendered: 0,
-      changeDue: 0,
-      barberServiceCommission: 85500, // 45% of 190k
-      barberProductCommission: 0,
-      totalBarberCommission: 115500, // 85.5k + 30k tip
-      status: "Paid",
-      notes: "Suka kopi hitam dingin",
-      branch_id: DEFAULT_BRANCH_ID
-    },
-    {
-      id: "TX-20261111-002",
-      receiptNumber: "RCP-20261111-02",
-      timestamp: Date.now() - 3600000 * 1,
-      dateFormatted: "11 Nov 2026",
-      timeFormatted: "11:15 WIB",
-      customerId: "CUST-002",
-      customerName: "dr. Kevin Pratama",
-      customerPhone: "081987654321",
-      barberId: "barber-rian",
-      barberName: "Rian Pratama",
-      items: [
-        { type: "service", name: "The Cut & Shave", price: 210000, qty: 1 },
-        { type: "product", name: "Classic Matte Dressing Pomade", price: 160000, qty: 1 }
-      ],
-      subtotal: 370000,
-      discount: 20000,
-      tip: 25000,
-      total: 375000,
-      paymentMethod: "Transfer",
-      cashTendered: 0,
-      changeDue: 0,
-      barberServiceCommission: 84000, // 40% of 210k
-      barberProductCommission: 16000, // 10% of 160k
-      totalBarberCommission: 125000, // 84k + 16k + 25k tip
-      status: "Paid",
-      notes: "Side part klasik",
-      branch_id: DEFAULT_BRANCH_ID
-    }
-  ];
+  // Production clean-slate mode: zero dummy POS transactions
+  const SEED_TRANSACTIONS = [];
   // Role permissions matrix (Zoho and Minutes App RBAC model)
     const DEFAULT_ROLE_PERMISSIONS = {
     Owner: {
@@ -1004,39 +346,24 @@
   const GreenwoodAdminDB = {
     DEFAULT_BRANCH_ID: DEFAULT_BRANCH_ID,
     init: function() {
-      // Auto-migrate legacy customers to customers_v2 with Guest Card structure
+      // Ensure one-time clean-slate migration runs before initializing admin tables
+      if (window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.ensureCleanProductionReset === 'function') {
+        window.GreenwoodBookingStore.ensureCleanProductionReset();
+      }
       if (!localStorage.getItem(KEYS.CUSTOMERS)) {
-        const legacy = localStorage.getItem(KEYS.CUSTOMERS_LEGACY);
-        if (legacy) {
-          try {
-            const parsed = JSON.parse(legacy);
-            // Merge seed enhancements for demo customers
-            const merged = SEED_CUSTOMERS.map(seed => {
-              const match = parsed.find(p => p.id === seed.id);
-              return match ? Object.assign({}, seed, match, {
-                hospitality: Object.assign({}, seed.hospitality, match.hospitality || {}),
-                consent: Object.assign({}, seed.consent, match.consent || {}),
-                rapportTopics: match.rapportTopics || seed.rapportTopics,
-                conversationNotes: match.conversationNotes || seed.conversationNotes,
-                visitHistory: (match.visitHistory && match.visitHistory.length > 0) ? match.visitHistory.map((v, idx) => {
-                  const seedV = (seed.visitHistory && seed.visitHistory[idx]) ? seed.visitHistory[idx] : {};
-                  return Object.assign({}, seedV, v, { cutRecord: v.cutRecord || seedV.cutRecord });
-                }) : seed.visitHistory
-              }) : seed;
-            });
-            setStorage(KEYS.CUSTOMERS, merged);
-          } catch(e) {
-            setStorage(KEYS.CUSTOMERS, SEED_CUSTOMERS);
-          }
-        } else {
-          setStorage(KEYS.CUSTOMERS, SEED_CUSTOMERS);
-        }
+        setStorage(KEYS.CUSTOMERS, []);
       }
       if (!localStorage.getItem(KEYS.TRANSACTIONS)) {
-        setStorage(KEYS.TRANSACTIONS, SEED_TRANSACTIONS);
+        setStorage(KEYS.TRANSACTIONS, []);
       }
       if (!localStorage.getItem(KEYS.STAFF)) {
-        setStorage(KEYS.STAFF, SEED_STAFF);
+        setStorage(KEYS.STAFF, SEED_STAFF.map(s => Object.assign({}, s)));
+      }
+      if (!localStorage.getItem(KEYS.LOGS)) {
+        setStorage(KEYS.LOGS, []);
+      }
+      if (!localStorage.getItem(KEYS.ATTENDANCE)) {
+        setStorage(KEYS.ATTENDANCE, []);
       }
 
       if (!localStorage.getItem(KEYS.CONFIG)) {
@@ -1080,9 +407,39 @@
       }
       this.recalculatePassiveCustomers();
     },
+    // Owner Clean-Slate Reset: clears all operational testing data while keeping barbers, inventory catalog, and PINs intact
+    resetAllOperationalData: function(options) {
+      const opts = options || {};
+      setStorage(KEYS.CUSTOMERS, []);
+      localStorage.removeItem(KEYS.CUSTOMERS_LEGACY);
+      setStorage(KEYS.TRANSACTIONS, []);
+      setStorage(KEYS.ATTENDANCE, []);
+      setStorage(KEYS.LOGS, []);
+      setStorage(KEYS.SHIFTS, []);
+      localStorage.removeItem(KEYS.ACTIVE_SHIFT);
+      localStorage.removeItem('greenwood_guest_feedbacks_v1');
+      // Reset staff clock-in status to cleanly clocked out while keeping commission & shift config
+      const curStaff = getStorage(KEYS.STAFF, SEED_STAFF);
+      const resetStaff = curStaff.map(s => Object.assign({}, s, {
+        isClockedIn: false,
+        clockInTime: null,
+        lastClockOutTime: null
+      }));
+      setStorage(KEYS.STAFF, resetStaff);
+      if (opts.resetInventory) {
+        setStorage(KEYS.INVENTORY, SEED_INVENTORY.map(i => Object.assign({}, i)));
+      }
+      if (window.GreenwoodBookingStore) {
+        window.GreenwoodBookingStore.saveBookings([]);
+        if (typeof window.GreenwoodBookingStore.setCloudCutoffMs === 'function') {
+          window.GreenwoodBookingStore.setCloudCutoffMs(Date.now());
+        }
+      }
+      return true;
+    },
     // CRM and customer management
     getCustomers: function(filterOptions) {
-      let list = getStorage(KEYS.CUSTOMERS, SEED_CUSTOMERS);
+      let list = getStorage(KEYS.CUSTOMERS, []);
       const opts = filterOptions || {};
 
       // Auto update passive flag based on lastVisit
@@ -2505,34 +1862,58 @@
     getChairUtilisationHeatmap: function() {
       const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
       const hours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-      const chairCount = 3;
-      const capacityMinutesPerHour = chairCount * 60; // 180 menit kapasitas 3 kursi
+      const chairCount = 5; // 5 Barber chairs (Kursi #1 - #5)
+      const capacityMinutesPerHour = chairCount * 60; // 300 menit kapasitas 5 kursi/jam
 
-      // Seed matrix dengan baseline representatif sesuai jam sibuk operasional barbershop
+      // 100% real-data utilisation computed strictly from live bookings & POS transactions (0% when empty)
+      const buckets = Array.from({ length: days.length }, () => Array(hours.length).fill(0));
+      const allBookings = (window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.getBookings === 'function')
+        ? (window.GreenwoodBookingStore.getBookings() || [])
+        : [];
+
+      const seenDayCounts = Array(days.length).fill(0).map(() => new Set());
+      allBookings.forEach(b => {
+        if (!b || !b.dateKey || b.isPosReceipt || String(b.bookingCode || '').startsWith('RCP-')) return;
+        const st = String(b.status || '').toLowerCase();
+        if (st === 'cancelled' || st === 'no-show') return;
+        const parts = String(b.dateKey).split('-').map(Number);
+        if (parts.length !== 3) return;
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (isNaN(dt.getTime())) return;
+        // JS getDay(): 0=Sun..6=Sat -> map to 0=Senin..6=Minggu
+        const dayIdx = (dt.getDay() + 6) % 7;
+        seenDayCounts[dayIdx].add(b.dateKey);
+
+        const tParts = String(b.timeSlot || '10:00').split(':').map(Number);
+        const startMins = (tParts[0] || 10) * 60 + (tParts[1] || 0);
+        const dur = (window.GreenwoodBookingStore && window.GreenwoodBookingStore.getEffectiveBookingDuration)
+          ? window.GreenwoodBookingStore.getEffectiveBookingDuration(b)
+          : (Number(b.actualDuration || b.totalDuration) || 45);
+        const endMins = startMins + dur;
+
+        for (let hIdx = 0; hIdx < hours.length; hIdx++) {
+          const hStart = hours[hIdx] * 60;
+          const hEnd = hStart + 60;
+          const overlap = Math.max(0, Math.min(endMins, hEnd) - Math.max(startMins, hStart));
+          if (overlap > 0) buckets[dayIdx][hIdx] += overlap;
+        }
+      });
+
       const matrix = [];
       let totalBookedMinutes = 0;
-      let totalCapacityMinutes = days.length * hours.length * capacityMinutesPerHour;
-
-      const baselinePattern = [
-        [30, 45, 90, 110, 120, 105, 120, 150, 135, 120, 60], // Senin
-        [20, 40, 80, 100, 110,  95, 115, 140, 130, 110, 50], // Selasa
-        [35, 50, 95, 115, 125, 110, 130, 155, 140, 125, 65], // Rabu
-        [40, 60, 105, 125, 130, 120, 140, 160, 150, 130, 70], // Kamis
-        [50, 80, 130, 150, 160, 155, 170, 180, 175, 160, 90], // Jumat
-        [90, 135, 165, 180, 180, 175, 180, 180, 170, 160, 110], // Sabtu (Peak)
-        [80, 125, 160, 175, 180, 170, 175, 170, 160, 150, 95]   // Minggu (Peak)
-      ];
+      const totalCapacityMinutes = days.length * hours.length * capacityMinutesPerHour;
 
       for (let d = 0; d < days.length; d++) {
+        const dayOcc = Math.max(1, seenDayCounts[d].size);
         const row = [];
         for (let h = 0; h < hours.length; h++) {
-          const booked = baselinePattern[d][h];
-          const pct = Math.round((booked / capacityMinutesPerHour) * 100);
-          totalBookedMinutes += booked;
+          const avgBooked = Math.round(buckets[d][h] / dayOcc);
+          const pct = Math.min(100, Math.round((avgBooked / capacityMinutesPerHour) * 100));
+          totalBookedMinutes += avgBooked;
           row.push({
             day: days[d],
             hour: hours[h],
-            bookedMinutes: booked,
+            bookedMinutes: avgBooked,
             capacityMinutes: capacityMinutesPerHour,
             pct: pct
           });
@@ -2540,13 +1921,15 @@
         matrix.push(row);
       }
 
-      const overallUtilisation = Math.round((totalBookedMinutes / totalCapacityMinutes) * 100);
+      const overallUtilisation = totalBookedMinutes > 0
+        ? Math.min(100, Math.round((totalBookedMinutes / totalCapacityMinutes) * 100))
+        : 0;
 
       return {
         days: days,
         hours: hours,
         matrix: matrix,
-        overallUtilisation: overallUtilisation, // Baseline ~67%
+        overallUtilisation: overallUtilisation,
         targetUtilisation: 65,
         totalBookedMinutes: totalBookedMinutes,
         totalCapacityMinutes: totalCapacityMinutes
@@ -2558,9 +1941,8 @@
      */
     getRevenueVsBreakEven: function() {
       const an = this.getAnalyticsOverview();
-      // Combine monthly baseline operational ledger with live POS transactions
-      const baseMonthlyLedger = 38250000;
-      const currentRevenue = baseMonthlyLedger + (an.revenueThisMonth || 0);
+      // 100% live POS revenue (zero hardcoded dummy baseline)
+      const currentRevenue = an.revenueThisMonth || 0;
       const breakEvenTarget = 35000000; // Rp 35.000.000 (Target Operasional Toko)
       const gainshareThreshold = 45000000; // Rp 45.000.000 (Ambang Bonus Tim Gainshare)
 

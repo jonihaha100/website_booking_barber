@@ -93,6 +93,11 @@ function doPost(e) {
     if (data.action === "save_walkin_booking") {
       return handleWalkinBooking(data);
     }
+
+    // FITUR B.8: Reset Bersih Seluruh Data Uji Coba di Sheet Master (Khusus Owner + API Key)
+    if (data.action === "clear_all_bookings") {
+      return handleClearAllBookings(data);
+    }
     
     // Ambil Kalender Utama akun Google ini
     var calendar = CalendarApp.getDefaultCalendar();
@@ -799,6 +804,34 @@ function handleWalkinBooking(data) {
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
       bookingCode: data.bookingCode || ""
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleClearAllBookings(data) {
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreateShadowSheet();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Sheet not found" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var lastRow = sheet.getLastRow();
+    var removed = 0;
+    if (lastRow > 1) {
+      removed = lastRow - 1;
+      sheet.deleteRows(2, removed);
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      removedRows: removed,
+      message: "Seluruh data uji coba berhasil dihapus. Header baris 1 tetap utuh."
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
