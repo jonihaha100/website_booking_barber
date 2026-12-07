@@ -753,12 +753,14 @@
       const tipAmount = Number(txData.tip || 0);
       const totalBarberComm = serviceComm + productComm + tipAmount;
 
-      const isPgMethod = /payment gateway|pg\b|qris|transfer|card/i.test(txData.paymentMethod || '') && Boolean(txData.pgOrderId);
-      const isExplicitPg = /^payment gateway/i.test(txData.paymentMethod || '');
-      const pgCfg = this.getPgConfig ? this.getPgConfig() : { provider: 'sandbox' };
+      const pmStr = String(txData.paymentMethod || '');
+      const isIpay88Method = /ipay88|credit card|virtual account|qris \(ipay88\)/i.test(pmStr) || String(txData.pgProvider || '').toLowerCase() === 'ipay88';
+      const isPgMethod = /payment gateway|pg\b|qris|transfer|card|virtual account|credit/i.test(pmStr) && (Boolean(txData.pgOrderId) || isIpay88Method);
+      const isExplicitPg = /^payment gateway/i.test(pmStr) || isIpay88Method;
+      const pgCfg = this.getPgConfig ? this.getPgConfig() : { provider: 'ipay88', environment: 'sandbox', merchantCode: 'ID02395' };
       const resolvedPgOrderId = (txData.pgOrderId && String(txData.pgOrderId).trim())
         ? String(txData.pgOrderId).trim()
-        : (isExplicitPg ? `GW-PG-${dateStr}-${String(countToday).padStart(3, '0')}` : '');
+        : (isExplicitPg ? `GWD${dateStr.slice(-6)}${String(countToday).padStart(3, '0')}` : '');
       const initialPgStatus = (isExplicitPg || isPgMethod)
         ? String(txData.pgStatus || 'PENDING').toUpperCase()
         : 'PAID';
@@ -772,6 +774,7 @@
         customerId: txData.customerId || null,
         customerName: txData.customerName || "Walk-In Guest",
         customerPhone: txData.customerPhone || "-",
+        customerEmail: txData.customerEmail || "",
         barberId: txData.barberId,
         barberName: txData.barberName,
         items: txData.items || [],
@@ -779,19 +782,34 @@
         discount: txData.discount || 0,
         tip: tipAmount,
         total: txData.total || 0,
-        paymentMethod: txData.paymentMethod || "Cash", // Cash | Transfer | QRIS Statis | Card | Payment Gateway
+        paymentMethod: txData.paymentMethod || "Cash",
         pgOrderId: resolvedPgOrderId,
-        pgProvider: resolvedPgOrderId ? (txData.pgProvider || pgCfg.provider || 'sandbox') : '',
+        pgProvider: resolvedPgOrderId ? (txData.pgProvider || (isIpay88Method ? 'ipay88' : (pgCfg.provider || 'ipay88'))) : '',
         pgStatus: initialPgStatus,
-        pgReference: txData.pgReference || '',
+        pgChannel: txData.pgChannel || (isIpay88Method ? pmStr : ''),
+        pgPaymentId: txData.pgPaymentId || '',
+        pgApiTitle: txData.pgApiTitle || '',
+        pgCheckoutId: txData.pgCheckoutId || '',
+        pgReference: txData.pgReference || txData.pgCheckoutId || '',
+        pgQrString: txData.pgQrString || '',
+        pgQrImageUrl: txData.pgQrImageUrl || '',
+        pgVaNumber: txData.pgVaNumber || '',
+        pgCheckoutUrl: txData.pgCheckoutUrl || '',
+        pgResponseUrl: txData.pgResponseUrl || '',
+        pgBackendUrl: txData.pgBackendUrl || '',
+        pgMode: txData.pgMode || '',
+        pgAuthCode: txData.pgAuthCode || '',
+        pgIssuerBank: txData.pgIssuerBank || '',
+        pgRrn: txData.pgRrn || '',
         pgPaidAt: initialPgStatus === 'PAID' ? now.toISOString() : '',
         pgCheckedAt: '',
+        pendingBookingCode: txData.pendingBookingCode || '',
         cashTendered: txData.cashTendered || 0,
         changeDue: txData.changeDue || 0,
         barberServiceCommission: serviceComm,
         barberProductCommission: productComm,
         totalBarberCommission: totalBarberComm,
-        status: initialPgStatus === 'PENDING' ? "Pending PG" : "Paid",
+        status: initialPgStatus === 'PENDING' ? "Pending PG" : (initialPgStatus === 'FAILED' ? 'FAILED' : "Paid"),
         notes: txData.notes || "",
         branch_id: DEFAULT_BRANCH_ID
       };
@@ -803,16 +821,26 @@
         this.upsertPgTransaction({
           orderId: resolvedPgOrderId,
           pgReference: record.pgReference || '',
-          provider: record.pgProvider || 'sandbox',
-          channel: record.paymentMethod,
+          provider: record.pgProvider || 'ipay88',
+          channel: record.pgChannel || record.paymentMethod,
+          paymentId: record.pgPaymentId || '',
+          apiTitle: record.pgApiTitle || '',
+          checkoutId: record.pgCheckoutId || '',
+          qrString: record.pgQrString || '',
+          qrImageUrl: record.pgQrImageUrl || '',
+          vaNumber: record.pgVaNumber || '',
+          checkoutUrl: record.pgCheckoutUrl || '',
+          responseUrl: record.pgResponseUrl || '',
+          backendUrl: record.pgBackendUrl || '',
           amount: record.total,
           status: initialPgStatus,
+          customerId: record.customerId || '',
           customerName: record.customerName,
           customerPhone: record.customerPhone,
           receiptId: receiptNum,
           paidAt: record.pgPaidAt,
-          verifiedBy: 'pos-checkout'
-        }, true);
+          verifiedBy: record.pgApiTitle ? `pos-checkout (${record.pgApiTitle})` : 'pos-checkout'
+        }, !txData.skipCloudPgPush);
       }
 
       // Kurangi stok produk secara otomatis dan catat pergerakan inventory
@@ -823,75 +851,83 @@
       });
 
       // Sinkronkan riwayat transaksi ke Profil CRM Pelanggan
-      if (txData.customerPhone && txData.customerPhone !== "-") {
+      if ((txData.customerPhone && txData.customerPhone !== "-") || txData.customerId) {
         this.syncTransactionToCustomer(record);
       }
 
-      this.logActivity("Transaksi Kasir Baru", `${receiptNum} senilai Rp ${Number(record.total).toLocaleString('id-ID')} via ${record.paymentMethod} (${record.barberName})`);
+      this.logActivity("Transaksi Kasir Baru", `${receiptNum} senilai Rp ${Number(record.total).toLocaleString('id-ID')} via ${record.paymentMethod}${resolvedPgOrderId ? ` [RefNo: ${resolvedPgOrderId} • ${initialPgStatus}]` : ''} (${record.barberName})`);
 
       return record;
     },
 
     syncTransactionToCustomer: function(txRecord) {
       let customers = getStorage(KEYS.CUSTOMERS, []);
-      let cust = customers.find(c => c.phone === txRecord.customerPhone || (txRecord.customerId && c.id === txRecord.customerId));
+      let cust = customers.find(c => (txRecord.customerId && c.id === txRecord.customerId) || (txRecord.customerPhone && txRecord.customerPhone !== '-' && c.phone === txRecord.customerPhone));
       
       const itemSummary = txRecord.items.map(i => i.name).join(', ');
+      const todayKey = new Date().toISOString().split('T')[0];
+      const isPaidNow = String(txRecord.pgStatus || 'PAID').toUpperCase() === 'PAID';
+      const visitEntry = {
+        date: todayKey,
+        receiptId: txRecord.receiptNumber,
+        barberName: txRecord.barberName,
+        serviceName: itemSummary,
+        total: txRecord.total,
+        tip: txRecord.tip,
+        paymentMethod: txRecord.paymentMethod || 'Cash',
+        pgOrderId: txRecord.pgOrderId || '',
+        pgProvider: txRecord.pgProvider || '',
+        pgChannel: txRecord.pgChannel || '',
+        pgPaymentId: txRecord.pgPaymentId || '',
+        pgApiTitle: txRecord.pgApiTitle || '',
+        pgCheckoutId: txRecord.pgCheckoutId || '',
+        pgStatus: String(txRecord.pgStatus || 'PAID').toUpperCase(),
+        pgReference: txRecord.pgReference || '',
+        pgAuthCode: txRecord.pgAuthCode || '',
+        pgIssuerBank: txRecord.pgIssuerBank || '',
+        pgPaidAt: txRecord.pgPaidAt || '',
+        paymentCountedInSpend: isPaidNow,
+        notes: txRecord.notes
+      };
 
       if (cust) {
-        cust.totalSpend = (cust.totalSpend || 0) + txRecord.total;
-        cust.visitCount = (cust.visitCount || 0) + 1;
-        cust.lastVisit = new Date().toISOString().split('T')[0];
+        if (isPaidNow) {
+          cust.totalSpend = (cust.totalSpend || 0) + txRecord.total;
+          cust.visitCount = (cust.visitCount || 0) + 1;
+          cust.lastVisit = todayKey;
+          cust.passiveFlag = false;
+          if ((cust.totalSpend >= 1500000 || cust.visitCount >= 5) && (!cust.tags || !cust.tags.includes('VIP'))) {
+            cust.tags = Array.isArray(cust.tags) ? cust.tags : [];
+            cust.tags.push('VIP');
+          }
+        } else {
+          cust.pendingSpend = (cust.pendingSpend || 0) + txRecord.total;
+          if (!cust.lastVisit) cust.lastVisit = todayKey;
+        }
         cust.lastBarber = txRecord.barberName;
         cust.lastService = txRecord.items[0] ? txRecord.items[0].name : "The Cut";
-        cust.passiveFlag = false;
         cust.visitHistory = cust.visitHistory || [];
-        cust.visitHistory.unshift({
-          date: new Date().toISOString().split('T')[0],
-          receiptId: txRecord.receiptNumber,
-          barberName: txRecord.barberName,
-          serviceName: itemSummary,
-          total: txRecord.total,
-          tip: txRecord.tip,
-          paymentMethod: txRecord.paymentMethod || 'Cash',
-          pgOrderId: txRecord.pgOrderId || '',
-          pgProvider: txRecord.pgProvider || '',
-          pgStatus: txRecord.pgStatus || 'PAID',
-          pgReference: txRecord.pgReference || '',
-          notes: txRecord.notes
-        });
+        cust.visitHistory.unshift(visitEntry);
       } else {
         // Buat otomatis profil pelanggan baru jika belum terdaftar
         const newCust = {
           id: "CUST-" + Date.now().toString().slice(-6),
           name: txRecord.customerName,
           phone: txRecord.customerPhone,
-          email: "",
+          email: txRecord.customerEmail || "",
           birthday: "",
           internalNotes: txRecord.notes || "Pelanggan baru dari kasir POS",
-          tags: ["Baru"],
-          totalSpend: txRecord.total,
-          visitCount: 1,
-          firstVisit: new Date().toISOString().split('T')[0],
-          lastVisit: new Date().toISOString().split('T')[0],
+          tags: isPaidNow && txRecord.total >= 1500000 ? ["VIP"] : ["Baru"],
+          totalSpend: isPaidNow ? txRecord.total : 0,
+          pendingSpend: isPaidNow ? 0 : txRecord.total,
+          visitCount: isPaidNow ? 1 : 0,
+          firstVisit: todayKey,
+          lastVisit: todayKey,
           lastBarber: txRecord.barberName,
           lastService: itemSummary,
           passiveFlag: false,
           branch_id: DEFAULT_BRANCH_ID,
-          visitHistory: [{
-            date: new Date().toISOString().split('T')[0],
-            receiptId: txRecord.receiptNumber,
-            barberName: txRecord.barberName,
-            serviceName: itemSummary,
-            total: txRecord.total,
-            tip: txRecord.tip,
-            paymentMethod: txRecord.paymentMethod || 'Cash',
-            pgOrderId: txRecord.pgOrderId || '',
-            pgProvider: txRecord.pgProvider || '',
-            pgStatus: txRecord.pgStatus || 'PAID',
-            pgReference: txRecord.pgReference || '',
-            notes: txRecord.notes
-          }]
+          visitHistory: [visitEntry]
         };
         customers.unshift(newCust);
       }
@@ -2773,14 +2809,49 @@
     },
 
     // =========================================================================
-    // PAYMENT GATEWAY (PG) CALLBACK VAULT & LIVE STATUS CHECK (POS & CRM)
+    // PAYMENT GATEWAY (PG) — iPay88 / AsteriPay v2.0 + MULTI-PG & CRM SYNC
     // =========================================================================
+    IPAY88_CHANNELS: {
+      credit: {
+        key: 'credit',
+        apiTitle: 'Payment Request - Credit Card (Seamless)',
+        paymentId: '52',
+        requestType: 'SEAMLESS',
+        refPrefix: 'GWDCC',
+        label: 'Credit Card (iPay88)'
+      },
+      va: {
+        key: 'va',
+        apiTitle: 'Payment Request - Virtual Account (Seamless)',
+        paymentId: '140',
+        requestType: 'SEAMLESS',
+        refPrefix: 'GWDVA',
+        label: 'Virtual Account (iPay88)'
+      },
+      qris: {
+        key: 'qris',
+        apiTitle: 'Payment Request - QRIS (Seamless)',
+        paymentId: '120',
+        requestType: 'QRCustomerScan',
+        refPrefix: 'GWDQRIS',
+        label: 'QRIS (iPay88)'
+      }
+    },
+
     getPgConfig: function() {
       const cfg = this.getConfig() || {};
+      const env = cfg.pgEnvironment || 'sandbox';
+      const apiBase = String(cfg.pgApiBaseUrl || '').trim().replace(/\/+$/, '');
+      const domainBase = apiBase || 'https://greenwood.id';
+      const isNetlify = domainBase.includes('netlify.app');
       return {
-        provider: cfg.pgProvider || 'sandbox',        // 'sandbox' | 'midtrans' | 'xendit'
-        environment: cfg.pgEnvironment || 'sandbox',  // 'sandbox' | 'production'
-        apiBaseUrl: String(cfg.pgApiBaseUrl || '').trim().replace(/\/+$/, '')
+        provider: cfg.pgProvider || 'ipay88',         // 'ipay88' | 'sandbox' | 'midtrans' | 'xendit'
+        environment: env,                             // 'sandbox' (sandbox.ipay88.co.id) | 'production' (www.ipay88.co.id)
+        merchantCode: String(cfg.pgMerchantCode || 'ID02395').trim(),
+        ipay88BaseUrl: env === 'production' ? 'https://www.ipay88.co.id' : 'https://sandbox.ipay88.co.id',
+        apiBaseUrl: apiBase,
+        responseUrl: isNetlify ? `${domainBase}/.netlify/functions/ipay88-response` : `${domainBase}/api/ipay88-response`,
+        backendUrl: isNetlify ? `${domainBase}/.netlify/functions/ipay88-backend` : `${domainBase}/api/ipay88-backend`
       };
     },
 
@@ -2789,12 +2860,14 @@
         return { ok: false, error: 'Hanya Owner yang berwenang mengubah konfigurasi Payment Gateway.' };
       }
       const cleanUrl = String((patch && patch.apiBaseUrl) || '').trim().replace(/\/+$/, '');
+      const cleanMerchant = String((patch && patch.merchantCode) || 'ID02395').trim() || 'ID02395';
       this.saveConfig({
-        pgProvider: (patch && patch.provider) || 'sandbox',
+        pgProvider: (patch && patch.provider) || 'ipay88',
         pgEnvironment: (patch && patch.environment) || 'sandbox',
+        pgMerchantCode: cleanMerchant,
         pgApiBaseUrl: cleanUrl
       });
-      this.logActivity('Konfigurasi Payment Gateway', `Provider: ${(patch && patch.provider) || 'sandbox'} • Env: ${(patch && patch.environment) || 'sandbox'} • API Base: ${cleanUrl || 'Google Sheets Vault (Default)'}`, 'system');
+      this.logActivity('Konfigurasi Payment Gateway', `Provider: ${(patch && patch.provider) || 'ipay88'} • Env: ${(patch && patch.environment) || 'sandbox'} • Merchant: ${cleanMerchant} • Domain: ${cleanUrl || 'https://greenwood.id'}`, 'system');
       return { ok: true, config: this.getPgConfig() };
     },
 
@@ -2802,22 +2875,163 @@
       return getStorage(KEYS.PG_TRANSACTIONS, []);
     },
 
+    _normalizePgStatusVal: function(rawStatus) {
+      const s = String(rawStatus === null || rawStatus === undefined ? 'PENDING' : rawStatus).trim().toUpperCase();
+      if (s === '1' || s === '00' || s === 'SUCCESS' || s === 'SETTLEMENT' || s === 'CAPTURE' || s === 'PAID') return 'PAID';
+      if (s === '6' || s === 'PENDING' || s === 'WAITING' || s === 'PAYMENT PENDING' || s === 'PAYMENT IN PROGRESS') return 'PENDING';
+      if (s === '0' || s === 'FAILED' || s === 'FAIL' || s === 'CANCEL' || s === 'DENY' || s === 'PAYMENT FAIL') return 'FAILED';
+      if (s === 'EXPIRED' || s === 'EXPIRE') return 'EXPIRED';
+      if (s === 'REFUNDED' || s === 'REFUND') return 'REFUNDED';
+      return s || 'PENDING';
+    },
+
+    /**
+     * Panggil API iPay88 Seamless sesuai judul Postman:
+     *  - credit -> "Payment Request - Credit Card (Seamless)"    (PaymentId: 52, RequestType: SEAMLESS)
+     *  - va     -> "Payment Request - Virtual Account (Seamless)" (PaymentId: 140/61/119/9/112, RequestType: SEAMLESS)
+     *  - qris   -> "Payment Request - QRIS (Seamless)"           (PaymentId: 120/141, RequestType: QRCustomerScan)
+     */
+    initiateIpay88Checkout: async function(opts) {
+      const params = opts || {};
+      const pgCfg = this.getPgConfig();
+      const chKey = ['credit', 'va', 'qris'].includes(String(params.channel || '').toLowerCase())
+        ? String(params.channel).toLowerCase()
+        : 'qris';
+      const chDef = this.IPAY88_CHANNELS[chKey];
+      const paymentId = String(params.paymentId || chDef.paymentId).trim();
+      const requestType = String(params.requestType || chDef.requestType).trim();
+      const amountInt = Math.max(0, Math.round(Number(params.amount) || 0));
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const refNo = String(params.refNo || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30) || `${chDef.refPrefix}${stamp}`;
+
+      const payload = {
+        channel: chKey,
+        apiTitle: chDef.apiTitle,
+        environment: pgCfg.environment,
+        merchantCode: pgCfg.merchantCode || 'ID02395',
+        paymentId: paymentId,
+        requestType: requestType,
+        refNo: refNo,
+        amount: amountInt,
+        prodDesc: params.prodDesc || `Greenwood Barbers POS ${refNo}`,
+        items: Array.isArray(params.items) ? params.items : [],
+        customerName: params.customerName || 'Walk-In Guest',
+        customerEmail: params.customerEmail || 'salretailventures@gmail.com',
+        customerPhone: (params.customerPhone && params.customerPhone !== '-') ? params.customerPhone : '081991153322',
+        receiptId: params.receiptId || refNo,
+        domainUrl: pgCfg.apiBaseUrl || 'https://greenwood.id',
+        responseUrl: pgCfg.responseUrl,
+        backendUrl: pgCfg.backendUrl
+      };
+
+      // Tentukan endpoint proxy backend (Vercel / Netlify / same-origin jika sudah di-host di serverless)
+      const sameOriginApi = (typeof window !== 'undefined' && window.location && /vercel\.app|netlify\.app|localhost|127\.0\.0\.1/i.test(window.location.hostname))
+        ? window.location.origin
+        : '';
+      const targetBase = pgCfg.apiBaseUrl || sameOriginApi;
+
+      if (targetBase && typeof fetch !== 'undefined') {
+        const endpoint = targetBase.includes('netlify.app')
+          ? `${targetBase}/.netlify/functions/ipay88-checkout`
+          : `${targetBase}/api/ipay88-checkout`;
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-gw-api-key': 'gw_ledger_sec_2050'
+            },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => null);
+          if (data && (data.ok || data.checkout)) {
+            this.logActivity('iPay88 Checkout API', `${chDef.apiTitle} • RefNo: ${data.refNo || refNo} • Rp ${amountInt.toLocaleString('id-ID')} (${data.mode || 'live'})`, 'shift');
+            return data;
+          }
+          if (data && data.error) {
+            return Object.assign({ ok: false, apiTitle: chDef.apiTitle, refNo, amount: amountInt, responseUrl: pgCfg.responseUrl, backendUrl: pgCfg.backendUrl }, data);
+          }
+        } catch (err) {
+          // Fallback ke Sandbox Preview agar kasir tetap melihat struktur payload & QRIS preview
+        }
+      }
+
+      // Fallback Preview (saat domain masih statis GitHub Pages sebelum deploy Vercel/Netlify)
+      const amtStr = String(amountInt);
+      const previewQr = chKey === 'qris'
+        ? `00020101021226580014ID.CO.IPAY88.WWW01189360000000000${pgCfg.merchantCode}0215${refNo}52047230530336054${String(amtStr.length).padStart(2, '0')}${amtStr}5802ID5917GREENWOOD BARBERS6007BANDUNG6304`
+        : '';
+      const previewVa = chKey === 'va'
+        ? `88${paymentId.padStart(3, '0')}${refNo.replace(/[^0-9]/g, '').slice(-10).padStart(10, '0')}`
+        : '';
+
+      this.logActivity('iPay88 Checkout Preview', `${chDef.apiTitle} • RefNo: ${refNo} • Rp ${amountInt.toLocaleString('id-ID')} (Menunggu URL Serverless Vercel/Netlify)`, 'shift');
+      return {
+        ok: true,
+        mode: 'client_sandbox_preview',
+        apiTitle: chDef.apiTitle,
+        endpoint: `${pgCfg.ipay88BaseUrl}/ePayment/WebService/PaymentAPI/Checkout`,
+        environment: pgCfg.environment,
+        merchantCode: pgCfg.merchantCode,
+        paymentId: paymentId,
+        requestType: requestType,
+        refNo: refNo,
+        amount: amountInt,
+        status: 'PENDING',
+        responseUrl: pgCfg.responseUrl,
+        backendUrl: pgCfg.backendUrl,
+        checkout: {
+          channel: chKey,
+          paymentId: paymentId,
+          paymentLabel: chDef.label,
+          refNo: refNo,
+          amount: amountInt,
+          checkoutId: `SBX-${refNo}`,
+          qrString: previewQr,
+          qrImageUrl: '',
+          vaNumber: previewVa,
+          checkoutUrl: `${pgCfg.ipay88BaseUrl}/ePayment/WebService/PaymentAPI/Checkout`,
+          responseMessage: 'Mode Sandbox Preview aktif. Isi Base URL Serverless (Vercel/Netlify) di Pengaturan PG untuk menembak langsung https://sandbox.ipay88.co.id.'
+        }
+      };
+    },
+
     upsertPgTransaction: function(rec, pushToCloud) {
-      if (!rec || !rec.orderId) return null;
-      const cleanOid = String(rec.orderId).trim();
-      const normStatus = String(rec.status || 'PENDING').toUpperCase();
+      if (!rec || !(rec.orderId || rec.RefNo || rec.refNo)) return null;
+      const cleanOid = String(rec.orderId || rec.RefNo || rec.refNo).trim();
+      const normStatus = this._normalizePgStatusVal(rec.status !== undefined ? rec.status : (rec.TransactionStatus !== undefined ? rec.TransactionStatus : 'PENDING'));
       const nowIso = new Date().toISOString();
+      const todayKey = nowIso.split('T')[0];
 
       const list = getStorage(KEYS.PG_TRANSACTIONS, []);
       const idx = list.findIndex(x => String(x.orderId || '').toLowerCase() === cleanOid.toLowerCase());
       const prev = idx !== -1 ? list[idx] : {};
+      const prevStatus = String(prev.status || '').toUpperCase();
+
       const merged = Object.assign({}, prev, {
         orderId: cleanOid,
-        pgReference: rec.pgReference !== undefined ? String(rec.pgReference || '') : (prev.pgReference || ''),
-        provider: rec.provider || prev.provider || 'sandbox',
+        pgReference: rec.pgReference !== undefined ? String(rec.pgReference || '') : (rec.TransId !== undefined ? String(rec.TransId || '') : (prev.pgReference || '')),
+        provider: rec.provider || prev.provider || 'ipay88',
         channel: rec.channel || prev.channel || 'QRIS',
+        paymentId: rec.paymentId || prev.paymentId || '',
+        apiTitle: rec.apiTitle || prev.apiTitle || '',
+        checkoutId: rec.checkoutId || prev.checkoutId || '',
+        qrString: rec.qrString !== undefined ? String(rec.qrString || '') : (prev.qrString || ''),
+        qrImageUrl: rec.qrImageUrl !== undefined ? String(rec.qrImageUrl || '') : (prev.qrImageUrl || ''),
+        vaNumber: rec.vaNumber !== undefined ? String(rec.vaNumber || '') : (prev.vaNumber || ''),
+        checkoutUrl: rec.checkoutUrl !== undefined ? String(rec.checkoutUrl || '') : (prev.checkoutUrl || ''),
+        responseUrl: rec.responseUrl || prev.responseUrl || '',
+        backendUrl: rec.backendUrl || prev.backendUrl || '',
+        authCode: rec.authCode || rec.AuthCode || prev.authCode || '',
+        issuerBank: rec.issuerBank || rec.IssuerBank || prev.issuerBank || '',
+        rrn: rec.rrn || (rec.QRISResponse && rec.QRISResponse.RRN) || prev.rrn || '',
+        tid: rec.tid || (rec.QRISResponse && rec.QRISResponse.TID) || prev.tid || '',
         amount: Number(rec.amount) || Number(prev.amount) || 0,
         status: normStatus,
+        customerId: rec.customerId || prev.customerId || '',
         customerName: rec.customerName || prev.customerName || '',
         customerPhone: rec.customerPhone || prev.customerPhone || '',
         receiptId: rec.receiptId || prev.receiptId || cleanOid,
@@ -2830,9 +3044,11 @@
       else list.unshift(merged);
       setStorage(KEYS.PG_TRANSACTIONS, list.slice(0, 300));
 
-      // Propagate updated PG status into matching POS Transactions
+      // 1. Propagate updated PG status into matching POS Transactions
       const txs = getStorage(KEYS.TRANSACTIONS, []);
       let txChanged = false;
+      let matchedBookingToStop = '';
+      let matchedReceiptForStop = merged.receiptId || cleanOid;
       txs.forEach(t => {
         const matchOrder = (t.pgOrderId && String(t.pgOrderId).toLowerCase() === cleanOid.toLowerCase()) ||
           (t.receiptNumber && String(t.receiptNumber).toLowerCase() === cleanOid.toLowerCase()) ||
@@ -2842,33 +3058,93 @@
           t.pgProvider = merged.provider;
           t.pgStatus = normStatus;
           t.pgReference = merged.pgReference || t.pgReference || '';
+          t.pgAuthCode = merged.authCode || t.pgAuthCode || '';
+          t.pgIssuerBank = merged.issuerBank || t.pgIssuerBank || '';
+          t.pgRrn = merged.rrn || t.pgRrn || '';
           t.pgPaidAt = merged.paidAt || t.pgPaidAt || '';
           t.pgCheckedAt = nowIso;
-          if (normStatus === 'PAID') t.status = 'Paid';
-          else if (normStatus === 'FAILED' || normStatus === 'EXPIRED') t.status = normStatus;
+          if (normStatus === 'PAID') {
+            t.status = 'Paid';
+            if (t.pendingBookingCode) {
+              matchedBookingToStop = t.pendingBookingCode;
+              matchedReceiptForStop = t.receiptNumber || matchedReceiptForStop;
+              t.pendingBookingCode = '';
+            }
+          } else if (normStatus === 'FAILED' || normStatus === 'EXPIRED') {
+            t.status = normStatus;
+          }
           txChanged = true;
         }
       });
       if (txChanged) setStorage(KEYS.TRANSACTIONS, txs);
 
-      // Propagate updated PG status into CRM Customer Visit History
+      // 2. Propagate PENDING -> SUCCESS (PAID) into CRM Customer Profile, LTV TotalSpend, VisitCount, VIP Tier & VisitHistory!
       const customers = getStorage(KEYS.CUSTOMERS, []);
       let custChanged = false;
+      const updatedCustomersForCloud = [];
       customers.forEach(c => {
+        let thisCustMutated = false;
         (c.visitHistory || []).forEach(v => {
           const matchVisit = (v.pgOrderId && String(v.pgOrderId).toLowerCase() === cleanOid.toLowerCase()) ||
             (v.receiptId && String(v.receiptId).toLowerCase() === cleanOid.toLowerCase()) ||
             (merged.receiptId && v.receiptId && String(v.receiptId).toLowerCase() === String(merged.receiptId).toLowerCase());
           if (matchVisit) {
+            const wasPending = String(v.pgStatus || '').toUpperCase() === 'PENDING';
+            const visitAmt = Number(v.total) || Number(merged.amount) || 0;
             v.pgOrderId = cleanOid;
             v.pgProvider = merged.provider;
+            v.pgChannel = merged.channel || v.pgChannel || '';
             v.pgStatus = normStatus;
             v.pgReference = merged.pgReference || v.pgReference || '';
+            v.pgAuthCode = merged.authCode || v.pgAuthCode || '';
+            v.pgIssuerBank = merged.issuerBank || v.pgIssuerBank || '';
+            v.pgRrn = merged.rrn || v.pgRrn || '';
+            v.pgPaidAt = merged.paidAt || v.pgPaidAt || '';
+
+            if (normStatus === 'PAID' && v.paymentCountedInSpend === false) {
+              c.totalSpend = (c.totalSpend || 0) + visitAmt;
+              c.pendingSpend = Math.max(0, (c.pendingSpend || 0) - visitAmt);
+              c.visitCount = (c.visitCount || 0) + 1;
+              c.lastVisit = v.date || todayKey;
+              c.passiveFlag = false;
+              if ((c.totalSpend >= 1500000 || c.visitCount >= 5) && (!c.tags || !c.tags.includes('VIP'))) {
+                c.tags = Array.isArray(c.tags) ? c.tags : [];
+                c.tags.push('VIP');
+              }
+              v.paymentCountedInSpend = true;
+            } else if ((normStatus === 'FAILED' || normStatus === 'EXPIRED') && wasPending && v.paymentCountedInSpend === false && !v.pendingCleared) {
+              c.pendingSpend = Math.max(0, (c.pendingSpend || 0) - visitAmt);
+              v.pendingCleared = true;
+            }
+            thisCustMutated = true;
             custChanged = true;
           }
         });
+        if (thisCustMutated) {
+          // Recalculate pendingSpend accurately from visitHistory to avoid drift
+          const exactPending = (c.visitHistory || [])
+            .filter(v => String(v.pgStatus || '').toUpperCase() === 'PENDING' && v.paymentCountedInSpend === false)
+            .reduce((s, v) => s + (Number(v.total) || 0), 0);
+          c.pendingSpend = exactPending;
+          updatedCustomersForCloud.push(c);
+        }
       });
-      if (custChanged) setStorage(KEYS.CUSTOMERS, customers);
+      if (custChanged) {
+        setStorage(KEYS.CUSTOMERS, customers);
+        updatedCustomersForCloud.forEach(c => {
+          if (typeof this.pushGuestCardToCloud === 'function') {
+            this.pushGuestCardToCloud(c);
+          }
+        });
+      }
+
+      if (prevStatus !== normStatus && normStatus === 'PAID') {
+        this.logActivity(
+          'Pembayaran PG Sukses (CRM Sync)',
+          `RefNo ${cleanOid} (${String(merged.provider || 'ipay88').toUpperCase()} • ${merged.channel}) berubah PENDING -> PAID (Rp ${Number(merged.amount || 0).toLocaleString('id-ID')}). Profil CRM & LTV diperbarui otomatis.`,
+          'shift'
+        );
+      }
 
       if (pushToCloud && typeof fetch !== 'undefined') {
         try {
@@ -2885,23 +3161,45 @@
         } catch (e) {}
       }
 
+      // Broadcast event agar POS Receipt, CRM Table, CRM LTV, Guest Card Modal & Timekeeper langsung sinkron!
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent('greenwood:pgStatusChanged', {
+            detail: {
+              orderId: cleanOid,
+              prevStatus: prevStatus || 'PENDING',
+              nextStatus: normStatus,
+              record: merged,
+              bookingCodeToStop: matchedBookingToStop,
+              receiptNumber: matchedReceiptForStop
+            }
+          }));
+        } catch (e) {}
+      }
+
       return merged;
     },
 
     checkPgTransactionStatus: async function(opts) {
       const params = opts || {};
       const orderId = String(params.orderId || '').trim();
-      if (!orderId) return { ok: false, error: 'Masukkan Order ID / No. Referensi PG terlebih dahulu.' };
+      if (!orderId) return { ok: false, error: 'Masukkan RefNo / Order ID PG terlebih dahulu.' };
 
       const pgCfg = this.getPgConfig();
-      const provider = params.provider || pgCfg.provider || 'sandbox';
       const localExisting = this.getPgTransactions().find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase());
+      const provider = params.provider || (localExisting && localExisting.provider) || pgCfg.provider || 'ipay88';
+      const resolvedAmount = Number(params.amount) || (localExisting && Number(localExisting.amount)) || 0;
 
-      // 1. If Serverless PG API base URL is configured (Vercel / Netlify), query live PG Status API
-      if (pgCfg.apiBaseUrl && typeof fetch !== 'undefined') {
-        const endpoint = pgCfg.apiBaseUrl.includes('netlify')
-          ? `${pgCfg.apiBaseUrl}/.netlify/functions/pg-check-status`
-          : `${pgCfg.apiBaseUrl}/api/pg-check-status`;
+      // 1. Query Serverless PG Status / iPay88 Requery API (Vercel / Netlify)
+      const sameOriginApi = (typeof window !== 'undefined' && window.location && /vercel\.app|netlify\.app|localhost|127\.0\.0\.1/i.test(window.location.hostname))
+        ? window.location.origin
+        : '';
+      const targetBase = pgCfg.apiBaseUrl || sameOriginApi;
+
+      if (targetBase && typeof fetch !== 'undefined') {
+        const endpoint = targetBase.includes('netlify.app')
+          ? `${targetBase}/.netlify/functions/pg-check-status`
+          : `${targetBase}/api/pg-check-status`;
         try {
           const res = await fetch(endpoint, {
             method: 'POST',
@@ -2913,6 +3211,9 @@
               orderId: orderId,
               provider: provider,
               environment: pgCfg.environment,
+              merchantCode: pgCfg.merchantCode || 'ID02395',
+              amount: resolvedAmount,
+              channel: (localExisting && localExisting.channel) || params.channel || '',
               referenceId: params.referenceId || (localExisting && localExisting.pgReference) || '',
               customerName: params.customerName || (localExisting && localExisting.customerName) || '',
               customerPhone: params.customerPhone || (localExisting && localExisting.customerPhone) || '',
@@ -2922,7 +3223,7 @@
           const data = await res.json();
           if (data && data.ok && data.status && data.status !== 'NOT_FOUND') {
             const saved = this.upsertPgTransaction(data, false);
-            this.logActivity('Cek Status PG', `Order ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} via ${data.source || 'PG API'}.`, 'shift');
+            this.logActivity('Cek Status PG', `RefNo ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} via ${data.source || 'PG API'}.`, 'shift');
             return { ok: true, source: data.source || 'serverless_pg_api', record: saved };
           }
           if (data && data.error) {
@@ -2933,7 +3234,7 @@
         }
       }
 
-      // 2. Query Google Sheets PG_Transactions Cloud Vault (works out of the box with Apps Script)
+      // 2. Query Google Sheets PG_Transactions Cloud Vault (menerima hasil BackendURL webhook iPay88!)
       if (typeof fetch !== 'undefined') {
         try {
           const base = getDbCloudWebhookUrl();
@@ -2943,7 +3244,7 @@
           if (res && res.status === 'success' && Array.isArray(res.transactions) && res.transactions.length > 0) {
             const cloudRec = res.transactions[0];
             const saved = this.upsertPgTransaction(cloudRec, false);
-            this.logActivity('Cek Status PG', `Order ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} (Google Sheets PG Vault).`, 'shift');
+            this.logActivity('Cek Status PG', `RefNo ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} (Google Sheets PG Vault).`, 'shift');
             return { ok: true, source: 'google_sheets_pg_vault', record: saved };
           }
         } catch (e) {}
@@ -2951,7 +3252,7 @@
 
       // 3. Offline / Local Vault Fallback
       if (localExisting) {
-        this.logActivity('Cek Status PG', `Order ${orderId} -> ${localExisting.status} (Cache Lokal).`, 'shift');
+        this.logActivity('Cek Status PG', `RefNo ${orderId} -> ${localExisting.status} (Cache Lokal).`, 'shift');
         return { ok: true, source: 'local_cache', record: localExisting };
       }
 
@@ -2963,40 +3264,66 @@
           orderId: orderId,
           provider: provider,
           status: 'PENDING',
-          amount: Number(params.amount) || 0,
+          amount: resolvedAmount,
           pgReference: '',
           channel: '-',
           paidAt: ''
         },
-        message: 'Belum ada callback PG yang masuk untuk Order ID ini (status PENDING).'
+        message: 'Belum ada callback BackendPost iPay88 yang masuk untuk RefNo ini (status masih PENDING).'
       };
     },
 
     simulatePgCallback: async function(opts) {
       const params = opts || {};
       const orderId = String(params.orderId || '').trim();
-      if (!orderId) return { ok: false, error: 'Order ID wajib diisi untuk simulasi callback.' };
+      if (!orderId) return { ok: false, error: 'RefNo / Order ID wajib diisi untuk simulasi callback.' };
       const pgCfg = this.getPgConfig();
-      const targetStatus = String(params.status || 'PAID').toUpperCase();
-      const payload = {
+      const existing = this.getPgTransactions().find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase()) || {};
+      const targetStatus = this._normalizePgStatusVal(params.status || 'PAID');
+      const txStatusCode = targetStatus === 'PAID' ? '1' : (targetStatus === 'FAILED' ? '0' : '6');
+      const resolvedPaymentId = String(params.paymentId || existing.paymentId || '120');
+      const resolvedAmount = Number(params.amount) || Number(existing.amount) || 0;
+      const transId = params.pgReference || ('T' + Date.now().toString().slice(-10));
+      const authCode = String(Math.floor(100000 + Math.random() * 900000));
+      const nowIso = new Date().toISOString();
+
+      // Format persis seperti Postman "Simulate BackendPost - Standard" & "QRIS Static"
+      const ipay88CallbackPayload = {
+        provider: params.provider || existing.provider || pgCfg.provider || 'ipay88',
+        MerchantCode: pgCfg.merchantCode || 'ID02395',
+        PaymentId: resolvedPaymentId,
+        RefNo: orderId,
         orderId: orderId,
-        pgReference: params.pgReference || ('SBX-' + Date.now().toString().slice(-8)),
-        provider: params.provider || pgCfg.provider || 'sandbox',
-        channel: params.channel || 'QRIS_SANDBOX',
-        amount: Number(params.amount) || 0,
+        Amount: resolvedAmount.toFixed(2),
+        amount: resolvedAmount,
+        Currency: 'IDR',
+        TransId: transId,
+        pgReference: transId,
+        AuthCode: authCode,
+        authCode: authCode,
+        TransactionStatus: txStatusCode,
         status: targetStatus,
-        customerName: params.customerName || '',
-        customerPhone: params.customerPhone || '',
-        receiptId: params.receiptId || orderId,
-        paidAt: targetStatus === 'PAID' ? new Date().toISOString() : '',
-        verifiedBy: `sandbox-sim (${this.getActiveActorLabel()})`
+        IssuerBank: resolvedPaymentId === '140' ? 'PT. BANK CENTRAL ASIA TBK' : (resolvedPaymentId === '120' || resolvedPaymentId === '141' ? 'QRIS ASTERIPAY SANDBOX' : 'IPAY88 SANDBOX ISSUER'),
+        issuerBank: resolvedPaymentId === '140' ? 'PT. BANK CENTRAL ASIA TBK' : (resolvedPaymentId === '120' || resolvedPaymentId === '141' ? 'QRIS ASTERIPAY SANDBOX' : 'IPAY88 SANDBOX ISSUER'),
+        PaymentDate: UtilitiesFormatDate(new Date()) + ' ' + UtilitiesFormatTime(new Date()),
+        QRISResponse: (resolvedPaymentId === '120' || resolvedPaymentId === '141') ? { RRN: String(Date.now()).slice(-12), TID: 'GW01' } : undefined,
+        channel: params.channel || existing.channel || 'QRIS',
+        customerName: params.customerName || existing.customerName || '',
+        customerPhone: params.customerPhone || existing.customerPhone || '',
+        receiptId: params.receiptId || existing.receiptId || orderId,
+        paidAt: targetStatus === 'PAID' ? nowIso : '',
+        verifiedBy: `ipay88-sandbox-backendpost (${this.getActiveActorLabel()})`
       };
 
-      // If Serverless API URL is configured, fire real HTTP POST to /api/pg-callback too
-      if (pgCfg.apiBaseUrl && typeof fetch !== 'undefined') {
-        const cbEndpoint = pgCfg.apiBaseUrl.includes('netlify')
-          ? `${pgCfg.apiBaseUrl}/.netlify/functions/pg-callback`
-          : `${pgCfg.apiBaseUrl}/api/pg-callback`;
+      const sameOriginApi = (typeof window !== 'undefined' && window.location && /vercel\.app|netlify\.app|localhost|127\.0\.0\.1/i.test(window.location.hostname))
+        ? window.location.origin
+        : '';
+      const targetBase = pgCfg.apiBaseUrl || sameOriginApi;
+
+      if (targetBase && typeof fetch !== 'undefined') {
+        const cbEndpoint = targetBase.includes('netlify.app')
+          ? `${targetBase}/.netlify/functions/ipay88-backend`
+          : `${targetBase}/api/ipay88-backend`;
         try {
           await fetch(cbEndpoint, {
             method: 'POST',
@@ -3004,13 +3331,13 @@
               'Content-Type': 'application/json',
               'x-gw-api-key': 'gw_ledger_sec_2050'
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(ipay88CallbackPayload)
           });
         } catch (e) {}
       }
 
-      const saved = this.upsertPgTransaction(payload, true);
-      this.logActivity('Callback PG Diterima', `Order ${orderId} (${saved.provider.toUpperCase()} • ${saved.channel}) status: ${saved.status} senilai Rp ${Number(saved.amount).toLocaleString('id-ID')}.`, 'shift');
+      const saved = this.upsertPgTransaction(ipay88CallbackPayload, true);
+      this.logActivity('Webhook BackendPost iPay88 (Sandbox)', `RefNo ${orderId} (${saved.channel}) status: ${saved.status} • TransId: ${transId} • Rp ${resolvedAmount.toLocaleString('id-ID')}.`, 'shift');
       return { ok: true, record: saved };
     },
 

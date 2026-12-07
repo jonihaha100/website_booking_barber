@@ -1,5 +1,31 @@
 [build]
   publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/ipay88-checkout"
+  to = "/.netlify/functions/ipay88-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/api/ipay88-response"
+  to = "/.netlify/functions/ipay88-response"
+  status = 200
+
+[[redirects]]
+  from = "/api/ipay88-backend"
+  to = "/.netlify/functions/ipay88-backend"
+  status = 200
+
+[[redirects]]
+  from = "/api/pg-callback"
+  to = "/.netlify/functions/pg-callback"
+  status = 200
+
+[[redirects]]
+  from = "/api/pg-check-status"
+  to = "/.netlify/functions/pg-check-status"
+  status = 200
 
 [[headers]]
   for = "/*"

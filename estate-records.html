@@ -14,9 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261207_v13">
-  <script src="assets/config.js?v=20261208_v16"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v16"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v17">
+  <script src="assets/config.js?v=20261208_v17"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v17"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v17"></script>
 
   <style>
     :root {
@@ -6560,31 +6561,51 @@
               <span class="pos-summary-val-gold" id="posTotalDisplay">Rp 0</span>
             </div>
 
-            <!-- METODE PEMBAYARAN MANUAL (CASH, TRANSFER, QRIS, CARD) -->
+            <!-- METODE PEMBAYARAN KASIR (CASH + iPay88 CREDIT / VA / QRIS + MANUAL) -->
             <label class="form-label" style="margin-top: 14px;" data-i18n="pos_pay_method_label">Metode Pembayaran
               Kasir</label>
             <div class="payment-methods-grid">
               <button type="button" class="btn-payment-method active" onclick="setPosPayment('Cash', this)">💵 Tunai
                 (Cash)</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Payment Gateway', this)">⚡
-                Payment Gateway</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Transfer', this)">🏦 Transfer
-                Bank</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS Statis', this)">📱 QRIS
-                Statis / EDC</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Card', this)">💳 Kartu
-                Debit/Kredit</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Credit Card (iPay88)', this)">💳
+                Credit (iPay88)</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Virtual Account (iPay88)', this)">🏦
+                VA (iPay88)</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS (iPay88)', this)">📱
+                QRIS (iPay88)</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Transfer / EDC Manual', this)">🧾
+                Transfer / EDC</button>
             </div>
 
-            <!-- PAYMENT GATEWAY ORDER ID INPUT (OPTIONAL / AUTO) -->
+            <!-- iPay88 SEAMLESS CHECKOUT PANEL (CREDIT / VA / QRIS) -->
             <div id="pgOrderIdBox"
-              style="display: none; margin-top: 10px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.32); border-radius: 6px; padding: 9px 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px;">
-                <span style="font-size: 11px; font-weight: 700; color: #7dd3fc;">Order ID Payment Gateway (Midtrans / Xendit)</span>
-                <span style="font-size: 10px; color: var(--text-muted);">Kosong = otomatis</span>
+              style="display: none; margin-top: 10px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.35); border-radius: 6px; padding: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                <span id="posIpay88ApiTitleBadge" style="font-size: 11px; font-weight: 700; color: #7dd3fc;">Payment Request - QRIS (Seamless)</span>
+                <span id="posIpay88EnvBadge" style="font-size: 10px; color: #fde68a; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); padding: 1px 6px; border-radius: 999px;">SANDBOX</span>
+              </div>
+              <div id="posIpay88VaBankWrap" style="display: none; margin-bottom: 7px;">
+                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Pilih Bank Virtual Account (PaymentId):</label>
+                <select id="posIpay88VaBank" class="form-control" style="padding: 5px 8px; font-size: 12px;">
+                  <option value="140">BCA Virtual Account (PaymentId: 140)</option>
+                  <option value="119">Mandiri Virtual Account (PaymentId: 119)</option>
+                  <option value="61">BRI Virtual Account (PaymentId: 61)</option>
+                  <option value="112">Permata Virtual Account (PaymentId: 112)</option>
+                  <option value="9">Maybank Virtual Account (PaymentId: 9)</option>
+                </select>
+              </div>
+              <div id="posIpay88QrisTypeWrap" style="display: none; margin-bottom: 7px;">
+                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Tipe QRIS (RequestType: QRCustomerScan):</label>
+                <select id="posIpay88QrisType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
+                  <option value="120">QRIS Dynamic Seamless (PaymentId: 120)</option>
+                  <option value="141">Nobu QRIS Static (PaymentId: 141)</option>
+                </select>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <span style="font-size: 10.5px; color: var(--text-muted);">RefNo Transaksi (kosong = otomatis):</span>
               </div>
               <input type="text" id="posPgOrderIdInput" class="form-control"
-                style="padding: 6px 8px; font-size: 12px;" placeholder="Contoh: GW-PG-20261205-001">
+                style="padding: 6px 8px; font-size: 12px;" placeholder="Contoh: GWDQRIS001 / GWDVA001 / GWDCC001">
             </div>
 
             <!-- CASH TENDERED & CHANGE CALCULATOR -->
@@ -6611,7 +6632,7 @@
             </label>
 
             <!-- CHECKOUT BUTTON -->
-            <button type="button" class="btn-gate-unlock" style="margin-top: 14px;" onclick="executeCheckout()">
+            <button type="button" id="btnPosExecuteCheckout" class="btn-gate-unlock" style="margin-top: 14px;" onclick="executeCheckout()">
               ✓ Selesaikan Pembayaran &amp; Cetak Nota
             </button>
           </div>
@@ -6666,6 +6687,9 @@
           <button type="button" class="pipeline-chip" id="chipBirthday" onclick="setPipelineFilter('birthday')">
             🎂 Ultah Bulan Ini <span class="chip-count" id="chipCountBday">0</span>
           </button>
+          <button type="button" class="pipeline-chip" id="chipPendingPg" onclick="setPipelineFilter('pending_pg')" style="border-color: rgba(245,158,11,0.45);">
+            ⏳ Pending PG <span class="chip-count" id="chipCountPendingPg" style="background: rgba(245,158,11,0.22); color: #fde68a;">0</span>
+          </button>
           <button type="button" class="pipeline-chip" id="chipRisky" onclick="setPipelineFilter('risky')" style="display: none; border-color: rgba(239,68,68,0.5);">
             🚨 Catatan Berisiko <span class="chip-count" id="chipCountRisky" style="background: rgba(220,38,38,0.28); color: #fecaca;">0</span>
           </button>
@@ -6681,6 +6705,7 @@
             <select id="crmCategoryFilter" class="crm-select" onchange="filterCrmTable()">
               <option value="all" data-i18n="crm_cat_all">Semua Kategori</option>
               <option value="vip" data-i18n="crm_cat_vip">⭐ Pelanggan VIP</option>
+              <option value="pending_pg">⏳ Menunggu Pembayaran PG</option>
               <option value="passive" data-i18n="crm_cat_passive">⚠️ Pelanggan Pasif (&gt; 35 Hari)</option>
               <option value="birthday_this_month" data-i18n="crm_cat_bday">🎂 Ulang Tahun Bulan Ini</option>
             </select>
@@ -6693,7 +6718,10 @@
             </select>
           </div>
 
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-portal-action" id="btnSyncCrmPg" onclick="handleCrmSyncAllPgStatuses()" style="border-color: rgba(56,189,248,0.45); color: #7dd3fc;">
+              <span>🔄</span> <span>Sync Status PG</span>
+            </button>
             <button type="button" class="btn-gold-action" id="btnAddNewCustomer" onclick="openNewCustomerModal()">
               <span>+</span> <span data-i18n="crm_btn_add">Tambah Pelanggan</span>
             </button>
@@ -7705,45 +7733,53 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div id="settingsAccountsQuickList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;"></div>
       </div>
 
-      <!-- SECTION 5: PAYMENT GATEWAY (MULTI-PG: MIDTRANS, XENDIT, SANDBOX) -->
+      <!-- SECTION 5: PAYMENT GATEWAY (iPay88 / AsteriPay v2.0 + MULTI-PG) -->
       <div id="setSectionPg" style="display: none;">
         <div class="acc-mgr-banner">
           <div>
-            <strong>Integrasi API Callback &amp; Cek Status Payment Gateway</strong><br>
+            <strong>Integrasi Payment Gateway iPay88 / AsteriPay v2.0 (Credit, VA, QRIS)</strong><br>
             <span style="font-size: 11.5px; color: var(--text-muted);">
-              Mendukung Midtrans (SHA-512), Xendit (x-callback-token), dan mode Sandbox. Callback masuk tersimpan otomatis di Google Sheets <code>PG_Transactions</code>.
+              Mendukung <code>Payment Request - Credit Card / Virtual Account / QRIS (Seamless)</code>, verifikasi SHA-256 <code>BackendPost</code>, <code>Requery</code>, serta sinkronisasi otomatis status <code>PENDING → SUCCESS</code> ke CRM &amp; Google Sheets <code>PG_Transactions</code>.
             </span>
           </div>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
           <div class="form-row">
-            <label class="form-label">Provider Payment Gateway</label>
+            <label class="form-label">Provider PG</label>
             <select id="setPgProvider" class="form-control">
+              <option value="ipay88">iPay88 / AsteriPay (Credit / VA / QRIS)</option>
               <option value="sandbox">Sandbox / Simulasi Internal</option>
               <option value="midtrans">Midtrans (QRIS / VA / Snap)</option>
               <option value="xendit">Xendit (Invoice / QRIS / VA)</option>
             </select>
           </div>
           <div class="form-row">
-            <label class="form-label">Environment</label>
-            <select id="setPgEnv" class="form-control">
-              <option value="sandbox">Sandbox (Uji Coba)</option>
-              <option value="production">Production (Live)</option>
+            <label class="form-label">Environment iPay88</label>
+            <select id="setPgEnv" class="form-control" onchange="populatePgSettingsInputsPreview()">
+              <option value="sandbox">Sandbox (sandbox.ipay88.co.id)</option>
+              <option value="production">Production (www.ipay88.co.id)</option>
             </select>
+          </div>
+          <div class="form-row">
+            <label class="form-label">MerchantCode iPay88</label>
+            <input type="text" id="setPgMerchantCode" class="form-control" value="ID02395" placeholder="ID02395">
           </div>
         </div>
         <div class="form-row" style="margin-bottom: 12px;">
-          <label class="form-label">Base URL Serverless API Callback (Vercel / Netlify)</label>
-          <input type="url" id="setPgApiBaseUrl" class="form-control"
-            placeholder="Contoh: https://greenwood-pg-api.vercel.app (kosong = pakai Google Sheets Vault)">
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px; line-height: 1.5;">
-            Endpoint Callback PG (HTTP 200): <code id="pgCallbackEndpointPreview">/api/pg-callback</code><br>
-            Endpoint Cek Status POS/CRM: <code id="pgCheckEndpointPreview">/api/pg-check-status</code>
+          <label class="form-label">Domain URL Backend (ResponseURL &amp; BackendURL Webhook — Vercel / Netlify)</label>
+          <input type="url" id="setPgApiBaseUrl" class="form-control" oninput="populatePgSettingsInputsPreview()"
+            placeholder="Contoh: https://greenwood-pg.vercel.app (kosong = https://greenwood.id)">
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.6; background: rgba(3,12,8,0.65); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(56,189,248,0.2);">
+            iPay88 Gateway Host: <code id="pgIpay88HostPreview">https://sandbox.ipay88.co.id</code><br>
+            1. Checkout Proxy API: <code id="pgCheckoutEndpointPreview">https://greenwood.id/api/ipay88-checkout</code><br>
+            2. <strong>ResponseURL</strong> (Return): <code id="pgResponseEndpointPreview">https://greenwood.id/api/ipay88-response</code><br>
+            3. <strong>BackendURL</strong> (Webhook Callback): <code id="pgCallbackEndpointPreview">https://greenwood.id/api/ipay88-backend</code><br>
+            4. Requery / Cek Status POS &amp; CRM: <code id="pgCheckEndpointPreview">https://greenwood.id/api/pg-check-status</code>
           </div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button type="button" class="btn-gold-action" onclick="handleSavePgConfig()">Simpan Konfigurasi PG</button>
-          <button type="button" class="btn-portal-action" onclick="handleSettingsTestPgCallback()">⚡ Uji Callback Sandbox</button>
+          <button type="button" class="btn-portal-action" onclick="handleSettingsTestPgCallback()">⚡ Uji BackendPost iPay88 (Sandbox)</button>
         </div>
         <div id="setPgStatusMsg" class="pg-result-card" style="display: none; margin-top: 10px;"></div>
       </div>
@@ -10291,17 +10327,46 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       calculatePosTotal();
     }
 
+    function getIpay88ChannelKeyFromMethod(method) {
+      const m = String(method || '').toLowerCase();
+      if (m.includes('credit')) return 'credit';
+      if (m.includes('virtual account') || m === 'va (ipay88)') return 'va';
+      if (m.includes('qris (ipay88)')) return 'qris';
+      return null;
+    }
+
     function setPosPayment(method, btn) {
       posPaymentMethod = method;
       document.querySelectorAll('.btn-payment-method').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
 
       const cashBox = document.getElementById('cashCalculatorBox');
       if (cashBox) cashBox.style.display = (method === 'Cash') ? 'block' : 'none';
 
+      const chKey = getIpay88ChannelKeyFromMethod(method);
       const pgBox = document.getElementById('pgOrderIdBox');
+      const vaWrap = document.getElementById('posIpay88VaBankWrap');
+      const qrisWrap = document.getElementById('posIpay88QrisTypeWrap');
+      const titleBadge = document.getElementById('posIpay88ApiTitleBadge');
+      const envBadge = document.getElementById('posIpay88EnvBadge');
+      const refInp = document.getElementById('posPgOrderIdInput');
+
       if (pgBox) {
-        pgBox.style.display = (method === 'Payment Gateway' || method === 'QRIS Statis' || method === 'Transfer') ? 'block' : 'none';
+        pgBox.style.display = chKey ? 'block' : 'none';
+      }
+      if (vaWrap) vaWrap.style.display = (chKey === 'va') ? 'block' : 'none';
+      if (qrisWrap) qrisWrap.style.display = (chKey === 'qris') ? 'block' : 'none';
+
+      if (chKey && typeof GreenwoodAdminDB !== 'undefined') {
+        const chDef = (GreenwoodAdminDB.IPAY88_CHANNELS && GreenwoodAdminDB.IPAY88_CHANNELS[chKey]) || {};
+        const cfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
+        if (titleBadge) titleBadge.textContent = chDef.apiTitle || 'Payment Request - iPay88 (Seamless)';
+        if (envBadge) {
+          envBadge.textContent = cfg.environment === 'production' ? 'PRODUCTION' : 'SANDBOX';
+        }
+        if (refInp) {
+          refInp.placeholder = chKey === 'credit' ? 'Kosong = otomatis (GWDCC...)' : (chKey === 'va' ? 'Kosong = otomatis (GWDVA...)' : 'Kosong = otomatis (GWDQRIS...)');
+        }
       }
     }
 
@@ -10426,7 +10491,67 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         renderActivityLogs();
       }
     }
-    function executeCheckout() {
+    let receiptPgPollTimer = null;
+
+    function stopReceiptPgAutoPoll() {
+      if (receiptPgPollTimer) {
+        clearInterval(receiptPgPollTimer);
+        receiptPgPollTimer = null;
+      }
+    }
+
+    function startReceiptPgAutoPoll(orderId) {
+      stopReceiptPgAutoPoll();
+      if (!orderId) return;
+      receiptPgPollTimer = setInterval(async () => {
+        const modal = document.getElementById('modalReceipt');
+        if (!modal || modal.style.display !== 'flex') {
+          stopReceiptPgAutoPoll();
+          return;
+        }
+        if (!lastCompletedTransaction || String(lastCompletedTransaction.pgStatus || '').toUpperCase() === 'PAID') {
+          stopReceiptPgAutoPoll();
+          return;
+        }
+        if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.checkPgTransactionStatus) return;
+        const res = await GreenwoodAdminDB.checkPgTransactionStatus({
+          orderId: orderId,
+          amount: lastCompletedTransaction.total || 0,
+          provider: lastCompletedTransaction.pgProvider || 'ipay88'
+        });
+        if (res && res.ok && res.record && String(res.record.status || '').toUpperCase() !== 'PENDING') {
+          stopReceiptPgAutoPoll();
+        }
+      }, 6000);
+    }
+
+    function generateQrCodeDataUrl(qrText) {
+      try {
+        if (!qrText || typeof qrcode !== 'function') return '';
+        const qr = qrcode(0, 'M');
+        qr.addData(String(qrText));
+        qr.make();
+        return qr.createDataURL(5, 8);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function copyTextToClipboardPos(text, btn) {
+      if (!text) return;
+      try {
+        navigator.clipboard.writeText(String(text));
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = '✓ Tersalin';
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        }
+      } catch (e) {
+        prompt('Salin teks berikut:', String(text));
+      }
+    }
+
+    async function executeCheckout() {
       if (posCart.length === 0) {
         alert("Keranjang masih kosong! Silakan pilih layanan atau produk terlebih dahulu.");
         return;
@@ -10454,11 +10579,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       let custName = "Walk-In Guest";
       let custPhone = "-";
+      let custEmail = "salretailventures@gmail.com";
       if (currentSelectedCustomerId) {
         const cust = GreenwoodAdminDB.getCustomerById(currentSelectedCustomerId);
         if (cust) {
           custName = cust.name;
           custPhone = cust.phone;
+          if (cust.email) custEmail = cust.email;
         }
       }
 
@@ -10467,11 +10594,86 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const pgOrderInput = document.getElementById('posPgOrderIdInput');
       const manualPgOrderId = pgOrderInput ? pgOrderInput.value.trim() : '';
+      const ipay88ChannelKey = getIpay88ChannelKeyFromMethod(posPaymentMethod);
+      const checkoutBtn = document.getElementById('btnPosExecuteCheckout');
 
-      const txRecord = GreenwoodAdminDB.createTransaction({
+      // Deteksi sesi booking aktif (Opsi 1 Timekeeper Auto-Stop Lock)
+      let targetBookingCode = activePosBookingCode || '';
+      if (!targetBookingCode && typeof GreenwoodBookingStore !== 'undefined') {
+        const todayKey = getLocalTodayDateKey();
+        const bMatch = (GreenwoodBookingStore.getBookings() || []).find(b =>
+          b.dateKey === todayKey &&
+          b.status === 'In-Progress' &&
+          ((b.assignedBarberName || b.barberName || '').toLowerCase().includes(barberName.toLowerCase().split(' ')[0])) &&
+          (custName === 'Walk-In Guest' || (b.guestName || '').toLowerCase() === custName.toLowerCase())
+        );
+        if (bMatch) targetBookingCode = bMatch.bookingCode;
+      }
+
+      // Jika metode iPay88 (Credit / VA / QRIS), panggil API iPay88 Seamless sesuai judul Postman!
+      let ipay88Resp = null;
+      let pgMeta = {};
+      if (ipay88ChannelKey && typeof GreenwoodAdminDB.initiateIpay88Checkout === 'function') {
+        if (checkoutBtn) {
+          checkoutBtn.disabled = true;
+          checkoutBtn.textContent = '⏳ Memanggil API iPay88...';
+        }
+        try {
+          const paymentId = ipay88ChannelKey === 'credit'
+            ? '52'
+            : (ipay88ChannelKey === 'va'
+              ? (document.getElementById('posIpay88VaBank')?.value || '140')
+              : (document.getElementById('posIpay88QrisType')?.value || '120'));
+          const requestType = ipay88ChannelKey === 'qris' ? 'QRCustomerScan' : 'SEAMLESS';
+          const prodDesc = posCart.map(i => `${i.name} x${i.qty}`).join(', ').slice(0, 95);
+
+          ipay88Resp = await GreenwoodAdminDB.initiateIpay88Checkout({
+            channel: ipay88ChannelKey,
+            paymentId: paymentId,
+            requestType: requestType,
+            refNo: manualPgOrderId,
+            amount: total,
+            prodDesc: prodDesc,
+            items: posCart.map(c => ({ ...c })),
+            customerName: custName,
+            customerEmail: custEmail,
+            customerPhone: custPhone
+          });
+
+          const chk = (ipay88Resp && ipay88Resp.checkout) || {};
+          pgMeta = {
+            pgOrderId: (ipay88Resp && ipay88Resp.refNo) || manualPgOrderId,
+            pgProvider: 'ipay88',
+            pgStatus: (ipay88Resp && ipay88Resp.status) || 'PENDING',
+            pgChannel: chk.paymentLabel || posPaymentMethod,
+            pgPaymentId: paymentId,
+            pgApiTitle: (ipay88Resp && ipay88Resp.apiTitle) || '',
+            pgCheckoutId: chk.checkoutId || '',
+            pgReference: chk.checkoutId || '',
+            pgQrString: chk.qrString || '',
+            pgQrImageUrl: chk.qrImageUrl || '',
+            pgVaNumber: chk.vaNumber || '',
+            pgCheckoutUrl: chk.checkoutUrl || '',
+            pgResponseUrl: (ipay88Resp && ipay88Resp.responseUrl) || '',
+            pgBackendUrl: (ipay88Resp && ipay88Resp.backendUrl) || '',
+            pgMode: (ipay88Resp && ipay88Resp.mode) || '',
+            skipCloudPgPush: Boolean(ipay88Resp && ipay88Resp.mode && ipay88Resp.mode.startsWith('ipay88_'))
+          };
+        } finally {
+          if (checkoutBtn) {
+            checkoutBtn.disabled = false;
+            checkoutBtn.textContent = '✓ Selesaikan Pembayaran & Cetak Nota';
+          }
+        }
+      }
+
+      const isPendingIpay88 = Boolean(ipay88ChannelKey && String(pgMeta.pgStatus || 'PENDING').toUpperCase() === 'PENDING');
+
+      const txRecord = GreenwoodAdminDB.createTransaction(Object.assign({
         customerId: currentSelectedCustomerId || null,
         customerName: custName,
         customerPhone: custPhone,
+        customerEmail: custEmail,
         barberId: barberId,
         barberName: barberName,
         items: posCart.map(c => ({ ...c })),
@@ -10481,10 +10683,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         total: total,
         paymentMethod: posPaymentMethod,
         pgOrderId: manualPgOrderId,
+        pendingBookingCode: isPendingIpay88 ? targetBookingCode : '',
         cashTendered: tendered,
         changeDue: change,
         notes: (currentSelectedCustomerId ? (document.getElementById('posInternalNotesText').textContent || "") : "Kasir POS Walk-in")
-      });
+      }, pgMeta));
+
       if (pgOrderInput) pgOrderInput.value = '';
       if (txRecord && txRecord.pgOrderId) {
         const chkInp = document.getElementById('posPgCheckOrderInput');
@@ -10492,43 +10696,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
       if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
 
-      // OPSI 1 AUTO-STOP LOCK: Automatically stop & lock active booking stopwatch on POS payment
-      let completedSession = null;
-      if (typeof GreenwoodBookingStore !== 'undefined') {
-        let targetCode = activePosBookingCode;
-        if (!targetCode) {
-          // Fallback match: if there's an active In-Progress session today for this barber + guest
-          const todayKey = getLocalTodayDateKey();
-          const bMatch = (GreenwoodBookingStore.getBookings() || []).find(b =>
-            b.dateKey === todayKey &&
-            b.status === 'In-Progress' &&
-            ((b.assignedBarberName || b.barberName || '').toLowerCase().includes(barberName.toLowerCase().split(' ')[0])) &&
-            (custName === 'Walk-In Guest' || (b.guestName || '').toLowerCase() === custName.toLowerCase())
-          );
-          if (bMatch) targetCode = bMatch.bookingCode;
-        }
-        if (targetCode) {
-          const fallbackBook = (currentBookings || []).find(b => b.bookingCode === targetCode);
-          completedSession = GreenwoodBookingStore.completeBookingSession(targetCode, txRecord.receiptNumber, null, fallbackBook);
-          if (completedSession) {
-            txRecord.bookingCode = completedSession.bookingCode;
-            txRecord.linkedBookingCode = completedSession.bookingCode;
-            txRecord.actualDuration = completedSession.actualDuration;
-            txRecord.standardDuration = completedSession.totalDuration || 45;
-            const curMatch = (currentBookings || []).find(b => b.bookingCode === completedSession.bookingCode);
-            if (curMatch) {
-              Object.assign(curMatch, completedSession);
-            }
-            pushBookingSessionToCloud(completedSession, 'checkout');
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
-              GreenwoodAdminDB.logActivity(
-                'Auto-Stop Timer POS',
-                `Sesi ${completedSession.bookingCode} (${completedSession.assignedBarberName || barberName}) terkunci via ${txRecord.receiptNumber}: Aktual ${completedSession.actualDuration} mnt (Standar ${txRecord.standardDuration} mnt).`
-              );
-            }
-          }
-          unlinkPosBookingSession();
-        }
+      // OPSI 1 AUTO-STOP LOCK:
+      // - Untuk pembayaran langsung lunas (Cash / EDC Manual): langsung STOP & kunci stopwatch sekarang.
+      // - Untuk iPay88 PENDING: stopwatch otomatis STOP & terkunci saat callback BackendPost mengubah status menjadi PAID!
+      if (targetBookingCode && !isPendingIpay88 && typeof GreenwoodBookingStore !== 'undefined') {
+        finalizeLinkedBookingStopwatch(targetBookingCode, txRecord);
       }
 
       // Multi-Device Cloud Real-Time Push ke Google Sheets Master Vault
@@ -10537,6 +10709,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       lastCompletedTransaction = txRecord;
       renderDigitalReceipt(txRecord);
       document.getElementById('modalReceipt').style.display = 'flex';
+      if (isPendingIpay88 && txRecord.pgOrderId) {
+        startReceiptPgAutoPoll(txRecord.pgOrderId);
+      }
       clearPosCart();
       refreshPosCustomerDropdown();
       document.getElementById('posInternalNotesBanner').style.display = 'none';
@@ -10549,6 +10724,31 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       renderAnalyticsDashboard();
     }
 
+    function finalizeLinkedBookingStopwatch(targetCode, txRecord) {
+      if (!targetCode || typeof GreenwoodBookingStore === 'undefined') return null;
+      const fallbackBook = (currentBookings || []).find(b => b.bookingCode === targetCode);
+      const completedSession = GreenwoodBookingStore.completeBookingSession(targetCode, txRecord ? txRecord.receiptNumber : '', null, fallbackBook);
+      if (completedSession) {
+        if (txRecord) {
+          txRecord.bookingCode = completedSession.bookingCode;
+          txRecord.linkedBookingCode = completedSession.bookingCode;
+          txRecord.actualDuration = completedSession.actualDuration;
+          txRecord.standardDuration = completedSession.totalDuration || 45;
+        }
+        const curMatch = (currentBookings || []).find(b => b.bookingCode === completedSession.bookingCode);
+        if (curMatch) Object.assign(curMatch, completedSession);
+        pushBookingSessionToCloud(completedSession, 'checkout');
+        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
+          GreenwoodAdminDB.logActivity(
+            'Auto-Stop Timer POS',
+            `Sesi ${completedSession.bookingCode} (${completedSession.assignedBarberName || (txRecord && txRecord.barberName) || 'Barber'}) terkunci via ${(txRecord && txRecord.receiptNumber) || 'PG'}: Aktual ${completedSession.actualDuration} mnt (Standar ${completedSession.totalDuration || 45} mnt).`
+          );
+        }
+      }
+      unlinkPosBookingSession();
+      return completedSession;
+    }
+
     function renderDigitalReceipt(tx) {
       const container = document.getElementById('thermalReceiptContent');
       let itemsLines = tx.items.map(i => `
@@ -10557,6 +10757,69 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <span>${formatRupiah(i.price * i.qty)}</span>
         </div>
       `).join('');
+
+      const pgSt = String(tx.pgStatus || 'PAID').toUpperCase();
+      const isIpay88 = String(tx.pgProvider || '').toLowerCase() === 'ipay88' || /ipay88/i.test(tx.paymentMethod || '');
+      let ipay88ReceiptBlock = '';
+
+      if (isIpay88 && tx.pgOrderId) {
+        const isQris = String(tx.pgPaymentId || '') === '120' || String(tx.pgPaymentId || '') === '141' || /qris/i.test(tx.paymentMethod || '') || Boolean(tx.pgQrString || tx.pgQrImageUrl);
+        const isVa = /virtual account|va/i.test(tx.paymentMethod || '') || Boolean(tx.pgVaNumber);
+        const isCredit = String(tx.pgPaymentId || '') === '52' || /credit/i.test(tx.paymentMethod || '');
+
+        if (pgSt === 'PAID') {
+          ipay88ReceiptBlock = `
+            <div class="thermal-receipt-divider"></div>
+            <div class="thermal-receipt-center" style="background:#ecfdf5; border:1.5px solid #16a34a; border-radius:6px; padding:8px; margin:8px 0; color:#14532d;">
+              <div style="font-weight:800; font-size:12px;">✓ PEMBAYARAN iPay88 LUNAS (SUCCESS)</div>
+              ${tx.pgApiTitle ? `<div style="font-size:10px; margin-top:2px;">${escapeHtml(tx.pgApiTitle)}</div>` : ''}
+              <div style="font-size:10.5px; margin-top:4px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
+              ${tx.pgReference ? `<div style="font-size:10px;">TransId: ${escapeHtml(tx.pgReference)}${tx.pgAuthCode ? ` &bull; Auth: ${escapeHtml(tx.pgAuthCode)}` : ''}</div>` : ''}
+              ${tx.pgIssuerBank ? `<div style="font-size:10px;">Issuer: ${escapeHtml(tx.pgIssuerBank)}</div>` : ''}
+              ${tx.pgRrn ? `<div style="font-size:10px;">RRN QRIS: ${escapeHtml(tx.pgRrn)}</div>` : ''}
+            </div>`;
+        } else if (isQris) {
+          const qrSrc = tx.pgQrImageUrl || generateQrCodeDataUrl(tx.pgQrString || `IPAY88|${tx.pgOrderId}|${tx.total}`);
+          const safeQrStr = escapeHtml(tx.pgQrString || '').replace(/'/g, "\\'");
+          ipay88ReceiptBlock = `
+            <div class="thermal-receipt-divider"></div>
+            <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
+              <div style="font-weight:800; font-size:12px; letter-spacing:0.6px;">SCAN QRIS · iPay88</div>
+              <div style="font-size:10px; color:#475569; margin-bottom:6px;">${escapeHtml(tx.pgApiTitle || 'Payment Request - QRIS (Seamless)')}</div>
+              ${qrSrc ? `<img src="${qrSrc}" alt="QRIS ${escapeHtml(tx.pgOrderId)}" style="width:185px; height:185px; display:block; margin:4px auto 6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; padding:4px;">` : '<div style="font-size:11px; color:#b45309; padding:8px;">QR String belum tersedia</div>'}
+              <div style="font-weight:800; font-size:13px;">${formatRupiah(tx.total)}</div>
+              <div style="font-size:10.5px; margin-top:2px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
+              ${tx.pgCheckoutId ? `<div style="font-size:10px; color:#475569;">CheckoutID: ${escapeHtml(tx.pgCheckoutId)}</div>` : ''}
+              <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU PEMBAYARAN (PENDING)</div>
+              ${tx.pgQrString ? `<button type="button" onclick="copyTextToClipboardPos('${safeQrStr}', this)" style="margin-top:5px; font-size:10px; padding:3px 8px; border:1px solid #94a3b8; border-radius:4px; background:#fff; cursor:pointer;">📋 Salin String QRIS</button>` : ''}
+            </div>`;
+        } else if (isVa) {
+          const safeVa = escapeHtml(tx.pgVaNumber || tx.pgCheckoutId || '').replace(/'/g, "\\'");
+          ipay88ReceiptBlock = `
+            <div class="thermal-receipt-divider"></div>
+            <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
+              <div style="font-weight:800; font-size:12px;">VIRTUAL ACCOUNT · iPay88</div>
+              <div style="font-size:10px; color:#475569;">${escapeHtml(tx.pgApiTitle || 'Payment Request - Virtual Account (Seamless)')}</div>
+              <div style="font-size:11px; font-weight:700; margin-top:6px;">${escapeHtml(tx.pgChannel || 'Virtual Account')} (ID: ${escapeHtml(tx.pgPaymentId || '140')})</div>
+              <div style="font-size:16px; font-weight:800; letter-spacing:1.2px; margin:6px 0; padding:6px; background:#fff; border:1px solid #cbd5e1; border-radius:4px;">${escapeHtml(tx.pgVaNumber || tx.pgCheckoutId || '-')}</div>
+              ${safeVa ? `<button type="button" onclick="copyTextToClipboardPos('${safeVa}', this)" style="font-size:10px; padding:3px 8px; border:1px solid #94a3b8; border-radius:4px; background:#fff; cursor:pointer; margin-bottom:4px;">📋 Salin Nomor VA</button>` : ''}
+              <div style="font-size:10.5px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong> &bull; Total: <strong>${formatRupiah(tx.total)}</strong></div>
+              <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU TRANSFER VA (PENDING)</div>
+            </div>`;
+        } else if (isCredit) {
+          ipay88ReceiptBlock = `
+            <div class="thermal-receipt-divider"></div>
+            <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
+              <div style="font-weight:800; font-size:12px;">CREDIT CARD · iPay88 SEAMLESS</div>
+              <div style="font-size:10px; color:#475569;">${escapeHtml(tx.pgApiTitle || 'Payment Request - Credit Card (Seamless)')}</div>
+              <div style="font-size:11px; margin-top:5px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
+              ${tx.pgCheckoutId ? `<div style="font-size:11px;">CheckoutID: <strong>${escapeHtml(tx.pgCheckoutId)}</strong></div>` : ''}
+              <div style="font-size:12px; font-weight:800; margin-top:4px;">${formatRupiah(tx.total)}</div>
+              ${tx.pgCheckoutUrl && tx.pgCheckoutUrl.startsWith('http') && tx.pgMode && tx.pgMode.includes('live') ? `<a href="${escapeHtml(tx.pgCheckoutUrl)}" target="_blank" rel="noopener" style="display:inline-block; margin-top:6px; padding:5px 10px; background:#0f172a; color:#fff; border-radius:4px; font-size:11px; text-decoration:none;">💳 Buka Halaman Bayar Kartu</a>` : ''}
+              <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU OTORISASI KARTU (PENDING)</div>
+            </div>`;
+        }
+      }
 
       container.innerHTML = `
         <div class="thermal-receipt-center">
@@ -10606,17 +10869,18 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
         <div class="thermal-receipt-row">
           <span>Pembayaran:</span>
-          <strong>${tx.paymentMethod}</strong>
+          <strong>${escapeHtml(tx.paymentMethod)}</strong>
         </div>
         ${tx.pgOrderId ? `
         <div class="thermal-receipt-row">
-          <span>Order ID PG:</span>
+          <span>RefNo PG:</span>
           <span>${escapeHtml(tx.pgOrderId)}</span>
         </div>
         <div class="thermal-receipt-row">
           <span>Status PG:</span>
-          <strong>${escapeHtml(tx.pgStatus || 'PENDING')}</strong>
+          <strong>${escapeHtml(pgSt === 'PAID' ? 'SUCCESS (PAID)' : pgSt)}</strong>
         </div>` : ''}
+        ${ipay88ReceiptBlock}
         ${tx.paymentMethod === 'Cash' ? `
         <div class="thermal-receipt-row">
           <span>Uang Diterima:</span>
@@ -10641,21 +10905,22 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const resBox = document.getElementById('posPgCheckResult');
       if (resBox) {
         if (tx.pgOrderId) {
-          const cfg = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getPgConfig) ? GreenwoodAdminDB.getPgConfig() : { provider: 'sandbox', environment: 'sandbox' };
-          const st = String(tx.pgStatus || 'PENDING').toUpperCase();
+          const cfg = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getPgConfig) ? GreenwoodAdminDB.getPgConfig() : { provider: 'ipay88', environment: 'sandbox' };
           const safeOid = escapeHtml(tx.pgOrderId).replace(/'/g, "\\'");
-          const canSim = (cfg.environment === 'sandbox' || cfg.provider === 'sandbox') && st !== 'PAID';
+          const canSim = (cfg.environment === 'sandbox' || cfg.provider === 'sandbox') && pgSt !== 'PAID';
           resBox.style.display = 'block';
           resBox.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
               <strong><code>${escapeHtml(tx.pgOrderId)}</code></strong>
-              ${formatPgStatusPillHtml(st)}
+              ${formatPgStatusPillHtml(pgSt)}
             </div>
-            <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">
-              Provider: <strong>${escapeHtml(String(tx.pgProvider || cfg.provider || 'sandbox').toUpperCase())}</strong> &bull;
-              Ref: <code>${escapeHtml(tx.pgReference || '-')}</code>
+            <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px; line-height:1.45;">
+              Provider: <strong>${escapeHtml(String(tx.pgProvider || cfg.provider || 'ipay88').toUpperCase())}</strong>
+              ${tx.pgApiTitle ? ` &bull; ${escapeHtml(tx.pgApiTitle)}` : ''}<br>
+              Ref/TransId: <code>${escapeHtml(tx.pgReference || tx.pgCheckoutId || '-')}</code>
+              ${tx.pgBackendUrl ? `<br>Webhook: <code>${escapeHtml(tx.pgBackendUrl)}</code>` : ''}
             </div>
-            ${canSim ? `<div style="margin-top:6px;"><button type="button" class="btn-pg-mini btn-pg-sim" onclick="handlePosSimulatePgCallback('${safeOid}', ${Number(tx.total) || 0})">⚡ Simulasi Callback PAID (Sandbox)</button></div>` : ''}
+            ${canSim ? `<div style="margin-top:6px;"><button type="button" class="btn-pg-mini btn-pg-sim" onclick="handlePosSimulatePgCallback('${safeOid}', ${Number(tx.total) || 0})">⚡ Simulasi BackendPost PAID (iPay88 Sandbox)</button></div>` : ''}
           `;
         } else {
           resBox.style.display = 'none';
@@ -10716,6 +10981,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function closeReceiptModal() {
+      stopReceiptPgAutoPoll();
       document.getElementById('modalReceipt').style.display = 'none';
     }
 
@@ -11327,11 +11593,16 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const allCustomers = GreenwoodAdminDB.getCustomers();
       const currentMonth = (new Date().getMonth() + 1).toString().padStart(2, '0');
       
+      const hasPendingPgVisit = (c) => Array.isArray(c.visitHistory) && c.visitHistory.some(v => String(v.pgStatus || '').toUpperCase() === 'PENDING');
+      const getLatestPendingPgVisit = (c) => (Array.isArray(c.visitHistory) ? c.visitHistory.find(v => String(v.pgStatus || '').toUpperCase() === 'PENDING') : null);
+      const getLatestPaidPgVisit = (c) => (Array.isArray(c.visitHistory) ? c.visitHistory.find(v => v.pgOrderId && String(v.pgStatus || '').toUpperCase() === 'PAID') : null);
+
       const countVip = allCustomers.filter(c => c.tags && c.tags.includes('VIP')).length;
       const countPassive = allCustomers.filter(c => c.passiveFlag).length;
       const countNew = allCustomers.filter(c => (c.visitCount <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
       const countRegular = allCustomers.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
       const countBday = allCustomers.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-')).length;
+      const countPendingPg = allCustomers.filter(hasPendingPgVisit).length;
 
       const activeRoleForCrm = GreenwoodAdminDB.getActiveRole();
       const canMonitorRisk = activeRoleForCrm === 'Owner' || activeRoleForCrm === 'Manager';
@@ -11351,24 +11622,30 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (document.getElementById('chipCountNew')) document.getElementById('chipCountNew').textContent = countNew;
       if (document.getElementById('chipCountPassive')) document.getElementById('chipCountPassive').textContent = countPassive;
       if (document.getElementById('chipCountBday')) document.getElementById('chipCountBday').textContent = countBday;
+      if (document.getElementById('chipCountPendingPg')) document.getElementById('chipCountPendingPg').textContent = countPendingPg;
       const chipRiskyEl = document.getElementById('chipRisky');
       if (chipRiskyEl) chipRiskyEl.style.display = canMonitorRisk ? 'inline-flex' : 'none';
       if (document.getElementById('chipCountRisky')) document.getElementById('chipCountRisky').textContent = countRiskyCust;
 
-      // Apply current pipeline chip filter
+      // Apply category dropdown & pipeline chip filter
       let filtered = customers;
+      if (category === 'pending_pg') {
+        filtered = filtered.filter(hasPendingPgVisit);
+      }
       if (currentPipelineFilter === 'vip') {
-        filtered = customers.filter(c => c.tags && c.tags.includes('VIP'));
+        filtered = filtered.filter(c => c.tags && c.tags.includes('VIP'));
       } else if (currentPipelineFilter === 'regular') {
-        filtered = customers.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
+        filtered = filtered.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
       } else if (currentPipelineFilter === 'new') {
-        filtered = customers.filter(c => (c.visitCount <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
+        filtered = filtered.filter(c => (c.visitCount <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
       } else if (currentPipelineFilter === 'passive') {
-        filtered = customers.filter(c => c.passiveFlag);
+        filtered = filtered.filter(c => c.passiveFlag);
       } else if (currentPipelineFilter === 'birthday') {
-        filtered = customers.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-'));
+        filtered = filtered.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-'));
+      } else if (currentPipelineFilter === 'pending_pg') {
+        filtered = filtered.filter(hasPendingPgVisit);
       } else if (currentPipelineFilter === 'risky' && canMonitorRisk) {
-        filtered = customers.filter(c => Boolean(riskyCountByCust[c.id]));
+        filtered = filtered.filter(c => Boolean(riskyCountByCust[c.id]));
       }
 
       const badgeCount = document.getElementById('badgeCrmCount');
@@ -11414,6 +11691,24 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ? `<span class="crm-risk-inline-badge" title="Ada ${custRiskCount} catatan berisiko perlu ditinjau">🚨 ${custRiskCount} Risiko</span>`
           : '';
 
+        const pendingPgVisit = getLatestPendingPgVisit(c);
+        const paidPgVisit = !pendingPgVisit ? getLatestPaidPgVisit(c) : null;
+        const canCheckPgRow = activeRoleForCrm !== 'Barber';
+        let pgInlineStatusHtml = '';
+        if (pendingPgVisit) {
+          const safePendOid = escapeHtml(pendingPgVisit.pgOrderId || pendingPgVisit.receiptId || '').replace(/'/g, "\\'");
+          pgInlineStatusHtml = `
+            <div style="margin-top:4px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              <span class="pg-status-pill is-pending">⏳ Pending PG</span>
+              ${canCheckPgRow && safePendOid ? `<button type="button" class="btn-pg-mini" onclick="handleCrmCheckPgStatus('${safePendOid}', '${c.id}', ${Number(pendingPgVisit.total) || 0})">🔍 Cek PG</button>` : ''}
+            </div>`;
+        } else if (paidPgVisit) {
+          pgInlineStatusHtml = `<div style="margin-top:4px;"><span class="pg-status-pill is-paid">✓ PG Success</span></div>`;
+        }
+        const pendingSpendSub = (canSeeCustSpend && Number(c.pendingSpend) > 0)
+          ? `<div style="font-size:10.5px; color:#fbbf24;">+${formatRupiah(c.pendingSpend)} pending PG</div>`
+          : '';
+
         return `
           <tr>
             <td>
@@ -11431,12 +11726,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             </td>
             <td>
               <strong style="color: var(--accent-gold-bright);">${canSeeCustSpend ? formatRupiah(c.totalSpend) : '••••••'}</strong>
-              <div style="font-size: 11px; color: var(--text-muted);">${c.visitCount || 0}x kunjungan</div>
+              <div style="font-size: 11px; color: var(--text-muted);">${c.visitCount || 0}x kunjungan lunas</div>
+              ${pendingSpendSub}
             </td>
             <td>
               <div style="font-style: italic; color: #e5b95f; max-width: 260px; line-height: 1.4;">"${escapeHtml(notesShort)}"</div>
             </td>
-            <td>${tagHtml}</td>
+            <td>${tagHtml}${pgInlineStatusHtml}</td>
             <td style="text-align: right; white-space: nowrap;">
               <button type="button" class="btn-portal-action" onclick="openCustomerDetailModal('${c.id}')" title="Lihat Profil & Formula">Detail</button>
               <button type="button" class="btn-portal-action btn-wa-crm" style="color:#25D366; border-color:rgba(37,211,102,0.35); margin-left:4px;" onclick="openQuickWhatsAppModal('${escapeHtml(c.name)}', '${c.phone || ''}', { barberName: '${escapeHtml(c.lastBarber || 'Barber')}', serviceName: '${escapeHtml(c.lastServiceName || 'The Cut')}', date: '${c.lastVisit || ''}' })" title="Kirim Pesan WhatsApp">💬 WA</button>
@@ -12159,13 +12455,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           : '<span style="color:var(--text-muted);">Resep Belum Lengkap</span>';
 
         const pgOid = h.pgOrderId || h.receiptId || '';
-        const pgSt = String(h.pgStatus || (h.paymentMethod && /payment gateway/i.test(h.paymentMethod) ? 'PENDING' : 'PAID')).toUpperCase();
+        const pgSt = String(h.pgStatus || (h.paymentMethod && /payment gateway|ipay88/i.test(h.paymentMethod) ? 'PENDING' : 'PAID')).toUpperCase();
         const pillCls = pgSt === 'PAID' ? 'is-paid' : (pgSt === 'PENDING' ? 'is-pending' : 'is-failed');
         const safeOid = escapeHtml(pgOid).replace(/'/g, "\\'");
         const safeCustId = escapeHtml(activeCustomerDetail ? activeCustomerDetail.id : '').replace(/'/g, "\\'");
+        const pgMetaLine = (h.pgChannel || h.pgReference || h.pgIssuerBank)
+          ? `<div style="font-size:9.5px; color:var(--text-muted); line-height:1.3;">${escapeHtml(h.pgChannel || h.paymentMethod || '')}${h.pgReference ? ` &bull; ${escapeHtml(h.pgReference)}` : ''}${h.pgIssuerBank ? `<br>${escapeHtml(h.pgIssuerBank)}` : ''}</div>`
+          : '';
         const pgCell = `
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-            <span class="pg-status-pill ${pillCls}">${pgSt === 'PAID' ? '✓ PAID' : (pgSt === 'PENDING' ? '⏳ PENDING' : '✕ ' + escapeHtml(pgSt))}</span>
+            <span class="pg-status-pill ${pillCls}">${pgSt === 'PAID' ? '✓ SUCCESS (PAID)' : (pgSt === 'PENDING' ? '⏳ PENDING' : '✕ ' + escapeHtml(pgSt))}</span>
+            ${pgMetaLine}
             ${canCheckPg && pgOid ? `<button type="button" class="btn-pg-mini" onclick="handleCrmCheckPgStatus('${safeOid}', '${safeCustId}', ${Number(h.total) || 0})">🔍 Cek PG</button>` : ''}
           </div>
         `;
@@ -12328,27 +12628,43 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (role === 'Owner' || role === 'Manager') renderActivityLogs();
     }
 
+    function populatePgSettingsInputsPreview() {
+      const envVal = document.getElementById('setPgEnv')?.value || 'sandbox';
+      const rawBase = String(document.getElementById('setPgApiBaseUrl')?.value || '').trim().replace(/\/+$/, '');
+      const base = rawBase || 'https://greenwood.id';
+      const isNetlify = base.includes('netlify.app');
+      const hostPrev = document.getElementById('pgIpay88HostPreview');
+      const chkOutPrev = document.getElementById('pgCheckoutEndpointPreview');
+      const respPrev = document.getElementById('pgResponseEndpointPreview');
+      const cbPrev = document.getElementById('pgCallbackEndpointPreview');
+      const chkPrev = document.getElementById('pgCheckEndpointPreview');
+      if (hostPrev) hostPrev.textContent = envVal === 'production' ? 'https://www.ipay88.co.id' : 'https://sandbox.ipay88.co.id';
+      if (chkOutPrev) chkOutPrev.textContent = isNetlify ? `${base}/.netlify/functions/ipay88-checkout` : `${base}/api/ipay88-checkout`;
+      if (respPrev) respPrev.textContent = isNetlify ? `${base}/.netlify/functions/ipay88-response` : `${base}/api/ipay88-response`;
+      if (cbPrev) cbPrev.textContent = isNetlify ? `${base}/.netlify/functions/ipay88-backend` : `${base}/api/ipay88-backend`;
+      if (chkPrev) chkPrev.textContent = isNetlify ? `${base}/.netlify/functions/pg-check-status` : `${base}/api/pg-check-status`;
+    }
+
     function populatePgSettingsInputs() {
       if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getPgConfig) return;
       const cfg = GreenwoodAdminDB.getPgConfig();
       const provEl = document.getElementById('setPgProvider');
       const envEl = document.getElementById('setPgEnv');
+      const merchEl = document.getElementById('setPgMerchantCode');
       const urlEl = document.getElementById('setPgApiBaseUrl');
-      if (provEl) provEl.value = cfg.provider || 'sandbox';
+      if (provEl) provEl.value = cfg.provider || 'ipay88';
       if (envEl) envEl.value = cfg.environment || 'sandbox';
+      if (merchEl) merchEl.value = cfg.merchantCode || 'ID02395';
       if (urlEl) urlEl.value = cfg.apiBaseUrl || '';
-      const base = cfg.apiBaseUrl || 'https://<domain-vercel-anda>';
-      const cbPrev = document.getElementById('pgCallbackEndpointPreview');
-      const chkPrev = document.getElementById('pgCheckEndpointPreview');
-      if (cbPrev) cbPrev.textContent = base.includes('netlify') ? `${base}/.netlify/functions/pg-callback` : `${base}/api/pg-callback`;
-      if (chkPrev) chkPrev.textContent = base.includes('netlify') ? `${base}/.netlify/functions/pg-check-status` : `${base}/api/pg-check-status`;
+      populatePgSettingsInputsPreview();
     }
 
     function handleSavePgConfig() {
       if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.savePgConfig) return;
       const res = GreenwoodAdminDB.savePgConfig({
-        provider: document.getElementById('setPgProvider')?.value || 'sandbox',
+        provider: document.getElementById('setPgProvider')?.value || 'ipay88',
         environment: document.getElementById('setPgEnv')?.value || 'sandbox',
+        merchantCode: document.getElementById('setPgMerchantCode')?.value || 'ID02395',
         apiBaseUrl: document.getElementById('setPgApiBaseUrl')?.value || ''
       });
       populatePgSettingsInputs();
@@ -12357,26 +12673,110 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (box) {
         box.style.display = 'block';
         box.innerHTML = res.ok
-          ? `✅ Konfigurasi Payment Gateway disimpan (${escapeHtml(res.config.provider.toUpperCase())} &bull; ${escapeHtml(res.config.environment)}).`
+          ? `✅ Konfigurasi iPay88 / PG disimpan (${escapeHtml(res.config.provider.toUpperCase())} &bull; ${escapeHtml(res.config.environment)} &bull; Merchant: <code>${escapeHtml(res.config.merchantCode)}</code>).`
           : `❌ ${escapeHtml(res.error || 'Gagal menyimpan')}`;
       }
     }
 
     async function handleSettingsTestPgCallback() {
-      const testOid = 'GW-PG-TEST-' + Date.now().toString().slice(-5);
+      const testOid = 'GWDQRIS' + Date.now().toString().slice(-6);
       const res = await GreenwoodAdminDB.simulatePgCallback({
         orderId: testOid,
+        provider: 'ipay88',
+        paymentId: '120',
+        channel: 'QRIS',
         status: 'PAID',
         amount: 240000,
-        customerName: 'Uji Callback Sandbox'
+        customerName: 'Uji BackendPost iPay88'
       });
       renderPosRecentPgList();
       const box = document.getElementById('setPgStatusMsg');
       if (box && res && res.ok) {
         box.style.display = 'block';
-        box.innerHTML = `✅ Callback Sandbox berhasil diterima &amp; disinkronkan! Order <code>${escapeHtml(testOid)}</code> &rarr; ${formatPgStatusPillHtml(res.record.status)} (Ref: <code>${escapeHtml(res.record.pgReference)}</code>).`;
+        box.innerHTML = `✅ Simulasi BackendPost iPay88 sukses! RefNo: <code>${escapeHtml(testOid)}</code> &rarr; <strong>PAID</strong> (TransId: <code>${escapeHtml(res.record.pgReference || '-')}</code>) tersimpan di PG Vault &amp; CRM.`;
       }
     }
+
+    async function handleCrmSyncAllPgStatuses() {
+      if (typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.syncPgTransactionsFromCloud) return;
+      const btn = document.getElementById('btnSyncCrmPg');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳</span> <span>Menyinkronkan...</span>'; }
+      try {
+        await GreenwoodAdminDB.syncPgTransactionsFromCloud();
+        // Cek juga setiap order PENDING secara aktif ke API Requery / PG Vault
+        const pendingList = (GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : [])
+          .filter(t => String(t.status || '').toUpperCase() === 'PENDING')
+          .slice(0, 10);
+        for (const p of pendingList) {
+          await GreenwoodAdminDB.checkPgTransactionStatus({
+            orderId: p.orderId,
+            amount: p.amount || 0,
+            provider: p.provider || 'ipay88'
+          });
+        }
+        renderCrmTable();
+        renderPosRecentPgList();
+        renderAnalyticsDashboard();
+        renderStaffCommissionTable();
+        if (activeCustomerDetail && activeCustomerDetail.id) {
+          openCustomerDetailModal(activeCustomerDetail.id);
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<span>🔄</span> <span>Sync Status PG</span>'; }
+      }
+    }
+
+    // Reaksi real-time di seluruh UI (POS Receipt, CRM Table, CRM LTV, Guest Card, Komisi, Analitik, Timekeeper)
+    // setiap kali status Payment Gateway berubah (terutama PENDING -> PAID / SUCCESS)
+    window.addEventListener('greenwood:pgStatusChanged', function(ev) {
+      const detail = (ev && ev.detail) || {};
+      const rec = detail.record;
+      if (!rec) return;
+
+      // 1. Jika status berubah menjadi PAID & ada booking timekeeper yang tertaut -> otomatis STOP & kunci stopwatch!
+      if (detail.nextStatus === 'PAID' && detail.bookingCodeToStop) {
+        finalizeLinkedBookingStopwatch(detail.bookingCodeToStop, {
+          receiptNumber: detail.receiptNumber || rec.receiptId || rec.orderId,
+          barberName: ''
+        });
+        if (typeof reloadLedgerData === 'function') reloadLedgerData();
+      }
+
+      // 2. Perbarui modal Nota Kasir jika sedang terbuka untuk RefNo ini
+      if (lastCompletedTransaction && rec.orderId) {
+        const matchLast = (lastCompletedTransaction.pgOrderId && lastCompletedTransaction.pgOrderId.toLowerCase() === rec.orderId.toLowerCase()) ||
+          (lastCompletedTransaction.receiptNumber && lastCompletedTransaction.receiptNumber.toLowerCase() === rec.orderId.toLowerCase());
+        if (matchLast) {
+          lastCompletedTransaction.pgStatus = rec.status;
+          lastCompletedTransaction.pgReference = rec.pgReference || lastCompletedTransaction.pgReference || '';
+          lastCompletedTransaction.pgAuthCode = rec.authCode || lastCompletedTransaction.pgAuthCode || '';
+          lastCompletedTransaction.pgIssuerBank = rec.issuerBank || lastCompletedTransaction.pgIssuerBank || '';
+          lastCompletedTransaction.pgRrn = rec.rrn || lastCompletedTransaction.pgRrn || '';
+          lastCompletedTransaction.pgPaidAt = rec.paidAt || lastCompletedTransaction.pgPaidAt || '';
+          const modalRec = document.getElementById('modalReceipt');
+          if (modalRec && modalRec.style.display === 'flex') {
+            renderDigitalReceipt(lastCompletedTransaction);
+          }
+          if (rec.status === 'PAID') stopReceiptPgAutoPoll();
+        }
+      }
+
+      // 3. Perbarui CRM (Tabel, Metrik LTV, Chip Pending PG, Modal Kartu Tamu), Analitik & Komisi
+      renderPosRecentPgList();
+      renderCrmTable();
+      renderAnalyticsDashboard();
+      renderStaffCommissionTable();
+      if (activeCustomerDetail && activeCustomerDetail.id) {
+        const modalCust = document.getElementById('modalCustomerDetail');
+        if (modalCust && modalCust.style.display === 'flex') {
+          openCustomerDetailModal(activeCustomerDetail.id);
+        }
+      }
+      const activeRole = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveRole) ? GreenwoodAdminDB.getActiveRole() : '';
+      if (activeRole === 'Owner' || activeRole === 'Manager') {
+        renderActivityLogs();
+      }
+    });
 
     /**
      * Persetujuan UU PDP Modal Handlers
