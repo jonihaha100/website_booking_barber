@@ -55,7 +55,7 @@ var GAS_ENGINE_VERSION     = "2026-12-07_v13";
 
 // Gateway WhatsApp Fonnte Toko Klien
 // PENTING: Pastikan token berasal dari perangkat Fonnte yang tertaut ke +62 819-9115-3322 dan berstatus CONNECTED.
-var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", "o9bqV14GRCyNLfXiRfBV"); // Token Fonnte Greenwood Barbers
+var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", "p59MpAydbYeaVoCSNXP9"); // Token Fonnte Greenwood Barbers (+62 819-9115-3322)
 var ADMIN_PHONE            = getAppSecret("ADMIN_PHONE", "6281991153322");        // Nomor WhatsApp Pengelola (+62 819-9115-3322)
 var ADMIN_EMAIL            = getAppSecret("ADMIN_EMAIL", "salretailventures@gmail.com"); // Email Konfirmasi / Notifikasi Resmi
 var ADMIN_API_KEY          = getAppSecret("ADMIN_API_KEY", "gw_ledger_sec_2050"); // Kunci otentikasi API Webhook Admin
@@ -946,10 +946,10 @@ function syncOfficialClientProperties() {
   var props = PropertiesService.getScriptProperties();
   props.setProperty("ADMIN_EMAIL", "salretailventures@gmail.com");
   props.setProperty("ADMIN_PHONE", "6281991153322");
+  props.setProperty("FONNTE_API_TOKEN", "p59MpAydbYeaVoCSNXP9");
   Logger.log("✅ ADMIN_EMAIL disetel ke salretailventures@gmail.com");
   Logger.log("✅ ADMIN_PHONE disetel ke 6281991153322 (+62 819-9115-3322)");
-  Logger.log("ℹ️ Jika sudah mengganti Device Token Fonnte untuk 081991153322, jalankan:");
-  Logger.log("   PropertiesService.getScriptProperties().setProperty('FONNTE_API_TOKEN', 'TOKEN_BARU_ANDA');");
+  Logger.log("✅ FONNTE_API_TOKEN disetel ke device resmi Greenwood (81991153322)");
   checkSystemHealthInEditor();
 }
 
