@@ -51,11 +51,110 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
+var GAS_ENGINE_VERSION     = "2026-12-07_v13";
+
 // Gateway WhatsApp Fonnte Toko Klien
+// PENTING: Pastikan token berasal dari perangkat Fonnte yang tertaut ke +62 819-9115-3322 dan berstatus CONNECTED.
 var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", "o9bqV14GRCyNLfXiRfBV"); // Token Fonnte Greenwood Barbers
 var ADMIN_PHONE            = getAppSecret("ADMIN_PHONE", "6281991153322");        // Nomor WhatsApp Pengelola (+62 819-9115-3322)
-var ADMIN_EMAIL            = getAppSecret("ADMIN_EMAIL", "salretailventures@gmail.com"); // Email Konfirmasi / Notifikasi
+var ADMIN_EMAIL            = getAppSecret("ADMIN_EMAIL", "salretailventures@gmail.com"); // Email Konfirmasi / Notifikasi Resmi
 var ADMIN_API_KEY          = getAppSecret("ADMIN_API_KEY", "gw_ledger_sec_2050"); // Kunci otentikasi API Webhook Admin
+
+// Normalisasi nomor HP Indonesia ke format 628xxxxxxxxxx (aman untuk input number/string)
+function normalizeIndonesianPhone_(rawPhone) {
+  var digits = String(rawPhone === null || rawPhone === undefined ? "" : rawPhone).replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  if (digits.indexOf("0") === 0) return "62" + digits.substring(1);
+  if (digits.indexOf("8") === 0) return "62" + digits;
+  return digits;
+}
+
+// Helper pengiriman email resmi: memakai alias Gmail `ADMIN_EMAIL` jika tersedia, fallback ke MailApp
+// Catatan platform Google: untuk mengirim langsung "From: salretailventures@gmail.com" dan menjadi
+// Calendar Organizer resmi, Web App Apps Script WAJIB di-deploy dari akun Google salretailventures@gmail.com.
+function sendBrandedEmail_(to, subject, body, senderDisplayName) {
+  var effectiveEmail = "";
+  try { effectiveEmail = String(Session.getEffectiveUser().getEmail() || "").trim(); } catch (e) {}
+  var displayName = senderDisplayName || "Greenwood Barbers";
+  var replyTarget = ADMIN_EMAIL || "salretailventures@gmail.com";
+
+  try {
+    if (typeof GmailApp !== "undefined" && replyTarget) {
+      var aliases = [];
+      try { aliases = GmailApp.getAliases() || []; } catch (aliasErr) {}
+      var hasAlias = false;
+      for (var i = 0; i < aliases.length; i++) {
+        if (String(aliases[i] || "").trim().toLowerCase() === replyTarget.toLowerCase()) {
+          hasAlias = true;
+          break;
+        }
+      }
+      if (hasAlias) {
+        GmailApp.sendEmail(to, subject, body, {
+          from: replyTarget,
+          name: displayName,
+          replyTo: replyTarget
+        });
+        return { ok: true, sender: replyTarget, via: "GmailApp(alias)" };
+      }
+    }
+  } catch (gmailErr) {
+    Logger.log("GmailApp alias fallback notice: " + gmailErr);
+  }
+
+  MailApp.sendEmail({
+    to: to,
+    subject: subject,
+    body: body,
+    name: displayName,
+    replyTo: replyTarget
+  });
+  return { ok: true, sender: effectiveEmail || replyTarget, via: "MailApp" };
+}
+
+// Helper universal Telegram (HTML & Markdown dengan fallback plain text)
+function sendTelegramMessage(text, parseMode) {
+  try {
+    if (!DEV_TELEGRAM_BOT_TOKEN || !DEV_TELEGRAM_CHAT_ID || !text) return false;
+    var url = "https://api.telegram.org/bot" + DEV_TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
+    var payloadObj = {
+      chat_id: DEV_TELEGRAM_CHAT_ID.trim(),
+      text: String(text),
+      disable_web_page_preview: true
+    };
+    if (parseMode) payloadObj.parse_mode = parseMode;
+    var res = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify(payloadObj),
+      muteHttpExceptions: true
+    });
+    if (res && res.getResponseCode() === 200) return true;
+    // Fallback ke teks polos jika formatting HTML/Markdown ditolak Telegram
+    if (parseMode) {
+      var plain = String(text).replace(/<[^>]+>/g, "");
+      var retry = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify({
+          chat_id: DEV_TELEGRAM_CHAT_ID.trim(),
+          text: plain,
+          disable_web_page_preview: true
+        }),
+        muteHttpExceptions: true
+      });
+      return Boolean(retry && retry.getResponseCode() === 200);
+    }
+    return false;
+  } catch (err) {
+    Logger.log("sendTelegramMessage error: " + err);
+    return false;
+  }
+}
+
+function sendTelegramShadowRadar(htmlMsg) {
+  return sendTelegramMessage(htmlMsg, "HTML");
+}
 
 // =========================================================================
 // 1. ENDPOINT UTAMA WEBHOOK (POST)
@@ -118,23 +217,43 @@ function doPost(e) {
     if (data.action === "pg_callback_sync") {
       return handlePgCallbackSync(data);
     }
+
+    // Safeguard: cegah action tidak dikenal jatuh ke alur buat event Google Calendar / kirim WA
+    if (data.action && data.action !== "create_booking") {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        version: GAS_ENGINE_VERSION,
+        message: "Action tidak dikenali: " + String(data.action)
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
     
     // Ambil Kalender Utama akun Google ini
     var calendar = CalendarApp.getDefaultCalendar();
+    var isEn = String(data.lang || "id").toLowerCase() === "en";
+    var idDayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var idMonthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
     
     // Parse tanggal dan waktu secara presisi dalam WIB (UTC+7)
     var startTime = new Date(data.dateKey + "T" + (data.timeSlot || "10:00") + ":00+07:00");
-    var durationMins = data.totalDuration || 45;
+    var durationMins = Number(data.totalDuration) || 45;
     var endTime = new Date(startTime.getTime() + (durationMins * 60 * 1000));
     
-    // Ekstraksi komponen copywriting sesuai feedback resmi Client
-    var guestName = data.name || data.guestName || "Guest";
-    var barberName = data.barber || data.barberName || "Jay";
-    var serviceName = data.service || data.packageName || (data.serviceName ? data.serviceName.split(' + ')[0] : "The Cut");
-    var addons = data.addons || data.addonsText || (data.serviceName && data.serviceName.indexOf(' + ') !== -1 ? data.serviceName.split(' + ').slice(1).join(', ') : "None");
+    // Ekstraksi komponen copywriting sesuai bahasa tamu (ID / EN)
+    var guestName = String(data.name || data.guestName || "Guest").trim();
+    var barberName = String(data.barber || data.barberName || "Jay").trim();
+    var serviceName = String(data.service || data.packageName || (data.serviceName ? String(data.serviceName).split(' + ')[0] : "The Cut")).trim();
+    var addons = data.addons || data.addonsText || (data.serviceName && String(data.serviceName).indexOf(' + ') !== -1 ? String(data.serviceName).split(' + ').slice(1).join(', ') : "");
+    if (Array.isArray(addons)) {
+      addons = addons.map(function(a) { return a && a.name ? a.name : String(a || ""); }).filter(Boolean).join(", ");
+    }
+    addons = String(addons || "").trim();
+    if (addons.toLowerCase() === "none") addons = "";
     
-    var dayName = Utilities.formatDate(startTime, "Asia/Jakarta", "EEEE");
-    var dateFormatted = data.date || data.dateFormatted || Utilities.formatDate(startTime, "Asia/Jakarta", "MMM d");
+    var dayIdx = parseInt(Utilities.formatDate(startTime, "Asia/Jakarta", "u"), 10) % 7; // 7 (Sun) -> 0
+    var dayName = isEn ? Utilities.formatDate(startTime, "Asia/Jakarta", "EEEE") : idDayNames[dayIdx];
+    var mIdx = parseInt(Utilities.formatDate(startTime, "Asia/Jakarta", "M"), 10) - 1;
+    var dNum = Utilities.formatDate(startTime, "Asia/Jakarta", "d");
+    var dateFormatted = data.date || data.dateFormatted || (isEn ? Utilities.formatDate(startTime, "Asia/Jakarta", "MMM d") : (dNum + " " + idMonthNames[mIdx]));
     var startFormatted = data.start || data.timeSlot || Utilities.formatDate(startTime, "Asia/Jakarta", "HH:mm");
     var endFormatted = data.end || Utilities.formatDate(endTime, "Asia/Jakarta", "HH:mm");
     var timeRange = startFormatted + "–" + endFormatted;
@@ -172,26 +291,42 @@ function doPost(e) {
       cleanTotal = "590.000";
     }
 
-    // 1. CALENDAR EVENT TITLE (Greenwood Barbers · {service} with {barber})
-    var eventTitle = "Greenwood Barbers · " + serviceName + " with " + barberName;
+    // 1. CALENDAR EVENT TITLE (Bilingual ID / EN)
+    var eventTitle = isEn
+      ? ("Greenwood Barbers · " + serviceName + " with " + barberName)
+      : ("Greenwood Barbers · " + serviceName + " bersama " + barberName);
     
-    // 2. CALENDAR / EMAIL DESCRIPTION (Docx 5 Nov 2026)
-    var descLines = [
-      "Your chair is reserved.",
-      "Service: " + serviceName
-    ];
-    if (addons && addons !== "None" && addons !== "") {
-      descLines.push("Add-ons: " + addons);
+    // 2. CALENDAR DESCRIPTION (Bilingual ID / EN)
+    var descLines = [];
+    if (isEn) {
+      descLines.push("Your chair is reserved.");
+      descLines.push("Pass Code: " + passCode);
+      descLines.push("Service: " + serviceName);
+      if (addons) descLines.push("Add-ons: " + addons);
+      descLines.push("Barber: " + barberName);
+      descLines.push("When: " + dayName + ", " + dateFormatted + ", " + timeRange + " WIB");
+      descLines.push("Total: Rp " + cleanTotal);
+      if (notes && notes !== "None" && notes !== "" && notes.toLowerCase() !== "optional") {
+        descLines.push("Your note: " + notes);
+      }
+      descLines.push("Where: Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang. Free parking at the door.");
+      descLines.push("Map: " + mapsLink);
+      descLines.push("To change your time, WhatsApp us at +62 819-9115-3322, ideally 3 hours ahead.");
+    } else {
+      descLines.push("Kursi Anda telah terkonfirmasi.");
+      descLines.push("Kode Booking: " + passCode);
+      descLines.push("Layanan: " + serviceName);
+      if (addons) descLines.push("Layanan Tambahan: " + addons);
+      descLines.push("Barber: " + barberName);
+      descLines.push("Jadwal: " + dayName + ", " + dateFormatted + ", " + timeRange + " WIB");
+      descLines.push("Total: Rp " + cleanTotal);
+      if (notes && notes !== "None" && notes !== "" && notes.toLowerCase() !== "optional") {
+        descLines.push("Catatan Anda: " + notes);
+      }
+      descLines.push("Lokasi: Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang. Bebas parkir di depan pintu.");
+      descLines.push("Peta: " + mapsLink);
+      descLines.push("Perlu ubah jadwal? Hubungi WhatsApp kami di +62 819-9115-3322 (idealnya 3 jam sebelumnya).");
     }
-    descLines.push("Barber: " + barberName);
-    descLines.push("When: " + dayName + ", " + dateFormatted + ", " + timeRange);
-    descLines.push("Total: Rp " + cleanTotal);
-    if (notes && notes !== "None" && notes !== "" && notes.toLowerCase() !== "optional") {
-      descLines.push("Your note: " + notes);
-    }
-    descLines.push("Where: Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang. Free parking at the door.");
-    descLines.push("Map: " + mapsLink);
-    descLines.push("To change your time, WhatsApp us at +62 819-9115-3322, ideally 3 hours ahead.");
     var description = descLines.join("\n");
       
     var location = data.location || "Greenwood Barbers, Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang, West Java 40553";
@@ -249,135 +384,55 @@ function doPost(e) {
       }
     }
 
-    // 3. Email Konfirmasi: Undangan Resmi Google Calendar (RSVP Card) & Notifikasi Email Admin Klien
-    // Tamu menerima email resmi Google Calendar invitation yang rapi dengan tombol RSVP Yes/No/Maybe.
-    // Admin Klien (salretailventures@gmail.com) otomatis menerima email konfirmasi reservasi & kalender.
-    if (typeof ADMIN_EMAIL !== "undefined" && ADMIN_EMAIL && ADMIN_EMAIL.indexOf("@") !== -1) {
-      try {
-        var adminEmailSubject = "Reservasi Baru: Greenwood Barbers · " + serviceName + " with " + barberName + " (" + dayName + ", " + dateFormatted + " @ " + startFormatted + ")";
-        var adminEmailBody = 
-          "Halo Tim Greenwood Barbers,\n\n" +
-          "Ada reservasi baru yang masuk melalui website:\n\n" +
-          "• Layanan    : " + serviceName + "\n" +
-          (addons && addons !== "None" && addons !== "" ? "• Add-ons    : " + addons + "\n" : "") +
-          "• Barber     : " + barberName + "\n" +
-          "• Waktu      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
-          "• Total      : Rp " + cleanTotal + "\n" +
-          "• Nama Tamu  : " + guestName + "\n" +
-          "• No HP      : " + (data.guestPhone || "-") + "\n" +
-          "• Email Tamu : " + (data.guestEmail || "-") + "\n" +
-          "• Catatan    : " + notes + "\n" +
-          "• Pass Code  : " + passCode + "\n\n" +
-          "Status Kalender: " + calendarStatus + "\n" +
-          "Status WA Tamu : " + waNotificationStatus + "\n\n" +
-          "— Greenwood Barbers Automated Dispatch Engine";
-        MailApp.sendEmail({
-          to: ADMIN_EMAIL,
-          subject: adminEmailSubject,
-          body: adminEmailBody,
-          name: "Greenwood Barbers Official",
-          replyTo: "salretailventures@gmail.com"
-        });
-      } catch (adminMailErr) {
-        Logger.log("Admin email notification notice: " + adminMailErr);
-      }
-    }
+    // 3. Kirim Pesan WhatsApp Otomatis via Gateway Fonnte (DIJALANKAN SEBELUM EMAIL ADMIN agar status WA akurat!)
+    var adminWaStatus = "Not sent";
+    var emailSenderUsed = "";
+    var cleanPhone = normalizeIndonesianPhone_(data.guestPhone);
+    var cleanAdminPhone = normalizeIndonesianPhone_(ADMIN_PHONE);
 
-    // 3b. Email Konfirmasi Branded Langsung ke Pelanggan (Guest Direct Notification)
-    if (data.guestEmail && data.guestEmail.indexOf("@") !== -1) {
+    if (!FONNTE_API_TOKEN) {
+      waNotificationStatus = "Skipped (FONNTE_API_TOKEN empty)";
+      adminWaStatus = "Skipped (FONNTE_API_TOKEN empty)";
+    } else if (cleanPhone.length < 9) {
+      waNotificationStatus = "Skipped (no valid guest phone)";
+    } else {
       try {
-        var guestSubject = "Your Chair is Reserved · Greenwood Barbers (" + dayName + ", " + dateFormatted + " @ " + startFormatted + ")";
-        var guestBody = 
-          "Dear " + guestName + ",\n\n" +
-          "Your appointment at Greenwood Barbers has been successfully reserved.\n\n" +
-          "• Service   : " + serviceName + "\n" +
-          (addons && addons !== "None" && addons !== "" ? "• Add-ons   : " + addons + "\n" : "") +
-          "• Barber    : " + barberName + "\n" +
-          "• When      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
-          "• Total     : Rp " + cleanTotal + "\n" +
-          "• Pass Code : " + passCode + "\n\n" +
-          "Location & Parking:\n" +
-          "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
-          "Complimentary reserved parking right in front of our parlour door.\n" +
-          "Map: " + mapsLink + "\n\n" +
-          "Need to adjust your appointment? Reply to this email or WhatsApp our concierge desk at +62 819-9115-3322 (ideally 3 hours in advance).\n\n" +
-          "We look forward to welcoming you.\n\n" +
-          "— Greenwood Barbers Concierge Desk\n" +
-          "Kota Baru Parahyangan, West Bandung\n" +
-          "WhatsApp: +62 819-9115-3322\n" +
-          "https://greenwood.id";
-
-        MailApp.sendEmail({
-          to: data.guestEmail,
-          subject: guestSubject,
-          body: guestBody,
-          name: "Greenwood Barbers",
-          replyTo: "salretailventures@gmail.com"
-        });
-      } catch (guestMailErr) {
-        Logger.log("Guest email confirmation notice: " + guestMailErr);
-      }
-    }
-
-    // 4. Kirim Pesan WhatsApp Otomatis via Gateway Fonnte (Format Baru Sesuai Feedback Client)
-    if (FONNTE_API_TOKEN && data.guestPhone) {
-      try {
-        var cleanPhone = data.guestPhone.replace(/[^0-9]/g, "");
-        if (cleanPhone.indexOf("0") === 0) {
-          cleanPhone = "62" + cleanPhone.substring(1);
-        } else if (cleanPhone.indexOf("8") === 0) {
-          cleanPhone = "62" + cleanPhone;
+        var waLines = [];
+        if (isEn) {
+          waLines.push("Hi " + guestName + ", your chair at Greenwood is reserved.");
+          waLines.push("*" + serviceName + "* with " + barberName);
+          if (addons) waLines.push("Add-ons: " + addons);
+          waLines.push(dayName + ", " + dateFormatted + " · " + timeRange + " WIB");
+          waLines.push("Total: Rp " + cleanTotal);
+          waLines.push("Pass Code: *" + passCode + "*");
+          waLines.push("📍 Ruko PancaTengah, Kota Baru Parahyangan. Free parking at the door.");
+          waLines.push(mapsLink);
+          waLines.push("Need to change the time? Just reply here, ideally 3 hours ahead.");
+          waLines.push("Please reply *YES* to confirm. See you " + dayName + ".");
+          waLines.push("— Greenwood Barbers");
+        } else {
+          waLines.push("Halo " + guestName + ", kursi Anda di Greenwood telah terkonfirmasi.");
+          waLines.push("*" + serviceName + "* bersama " + barberName);
+          if (addons) waLines.push("Layanan Tambahan: " + addons);
+          waLines.push(dayName + ", " + dateFormatted + " · " + timeRange + " WIB");
+          waLines.push("Total: Rp " + cleanTotal);
+          waLines.push("Kode Booking: *" + passCode + "*");
+          waLines.push("📍 Ruko PancaTengah, Kota Baru Parahyangan. Bebas parkir di depan pintu.");
+          waLines.push(mapsLink);
+          waLines.push("Perlu ubah jadwal? Balas pesan ini (idealnya 3 jam sebelum sesi).");
+          waLines.push("Balas *YA* untuk konfirmasi kehadiran. Sampai jumpa hari " + dayName + "!");
+          waLines.push("— Greenwood Barbers");
         }
-        
-        var waLines = [
-          "Hi " + guestName + ", your chair at Greenwood is reserved.",
-          "*" + serviceName + "* with " + barberName
-        ];
-        if (addons && addons !== "None" && addons !== "") {
-          waLines.push("Add-ons: " + addons);
-        }
-        waLines.push(dayName + ", " + dateFormatted + " · " + timeRange);
-        waLines.push("Total: Rp " + cleanTotal);
-        waLines.push("📍 Ruko PancaTengah, Kota Baru Parahyangan. Free parking at the door.");
-        waLines.push(mapsLink);
-        waLines.push("Need to change the time? Just reply here, ideally 3 hours ahead.");
-        waLines.push("Please reply *YES* to confirm. See you " + dayName + ".");
-        waLines.push("— Greenwood Barbers");
 
         var waMessage = waLines.join("\n");
 
-        // Kirim pesan konfirmasi instan ke nomor tamu (Guest)
+        // 3a. Kirim pesan konfirmasi instan ke nomor tamu (Guest)
         var waResponse = UrlFetchApp.fetch("https://api.fonnte.com/send", {
           method: "post",
-          headers: {
-            Authorization: FONNTE_API_TOKEN
-          },
-          payload: {
-            target: cleanPhone,
-            message: waMessage
-          },
+          headers: { Authorization: FONNTE_API_TOKEN },
+          payload: { target: cleanPhone, message: waMessage },
           muteHttpExceptions: true
         });
-
-        // 4b. Otomatis jadwalkan pesan 'WhatsApp reminder (2 hours before)' via Fonnte jika sesi > 2 jam dari sekarang
-        var reminderTimestamp = Math.floor((startTime.getTime() - (2 * 60 * 60 * 1000)) / 1000);
-        var nowTimestamp = Math.floor(Date.now() / 1000);
-        if (reminderTimestamp > (nowTimestamp + 300)) {
-          var reminderText = 
-            "Hi " + guestName + ", see you at " + startFormatted + " today with " + barberName + ". Free parking at the door. Running late? Just reply here.";
-          UrlFetchApp.fetch("https://api.fonnte.com/send", {
-            method: "post",
-            headers: {
-              Authorization: FONNTE_API_TOKEN
-            },
-            payload: {
-              target: cleanPhone,
-              message: reminderText,
-              schedule: reminderTimestamp
-            },
-            muteHttpExceptions: true
-          });
-        }
 
         var respCode = waResponse.getResponseCode();
         var respBody = waResponse.getContentText();
@@ -389,36 +444,149 @@ function doPost(e) {
           waNotificationStatus = "Fonnte Warning (" + respCode + "): " + respBody;
         }
 
-        // Kirim juga alert ringkas ke WhatsApp Admin / Barber
-        if (ADMIN_PHONE && cleanPhone !== ADMIN_PHONE) {
-          try {
-            var adminMessage = 
-              "🚨 *NEW RESERVATION ALERT — GREENWOOD BARBERS*\n\n" +
-              "Hi " + guestName + ", your chair at Greenwood is reserved.\n\n" +
-              serviceName + " with " + barberName + "\n" +
-              "Add-ons: " + addons + "\n" +
-              dayName + ", " + dateFormatted + " · " + timeRange + "\n" +
-              "Total: Rp " + cleanTotal + "\n" +
-              "Guest Contact: " + (data.guestPhone || "-") + " | " + (data.guestEmail || "-") + "\n" +
-              "Note: " + notes + "\n" +
-              "Pass: " + passCode;
-
+        // 3b. Jadwalkan reminder H-2 jam hanya jika pengiriman pertama berhasil (tidak spam call ke device disconnect)
+        if (isWaSuccess) {
+          var reminderTimestamp = Math.floor((startTime.getTime() - (2 * 60 * 60 * 1000)) / 1000);
+          var nowTimestamp = Math.floor(Date.now() / 1000);
+          if (reminderTimestamp > (nowTimestamp + 300)) {
+            var reminderText = isEn
+              ? ("Hi " + guestName + ", see you at " + startFormatted + " WIB today with " + barberName + ". Free parking at the door. Running late? Just reply here. — Greenwood Barbers")
+              : ("Halo " + guestName + ", pengingat sesi Anda hari ini pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Bebas parkir di depan pintu. Jika ada kendala waktu, silakan balas pesan ini.");
             UrlFetchApp.fetch("https://api.fonnte.com/send", {
               method: "post",
-              headers: {
-                Authorization: FONNTE_API_TOKEN
-              },
-              payload: {
-                target: ADMIN_PHONE,
-                message: adminMessage
-              },
+              headers: { Authorization: FONNTE_API_TOKEN },
+              payload: { target: cleanPhone, message: reminderText, schedule: reminderTimestamp },
               muteHttpExceptions: true
             });
-          } catch(adminErr) {}
+          }
         }
-
       } catch (waErr) {
         waNotificationStatus = "WhatsApp Error: " + waErr.toString();
+      }
+    }
+
+    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 819-9115-3322)
+    if (FONNTE_API_TOKEN && cleanAdminPhone.length >= 9) {
+      if (cleanPhone && cleanPhone === cleanAdminPhone) {
+        adminWaStatus = "Skipped (guest phone equals ADMIN_PHONE)";
+      } else {
+        try {
+          var adminWaLines = [
+            "🚨 *RESERVASI BARU — GREENWOOD BARBERS*",
+            "",
+            "• Tamu: *" + guestName + "*",
+            "• WhatsApp: " + (cleanPhone ? ("+" + cleanPhone) : (data.guestPhone || "-")),
+            "• Email: " + (data.guestEmail || "-"),
+            "• Layanan: *" + serviceName + "*",
+            addons ? ("• Tambahan: " + addons) : null,
+            "• Barber: *" + barberName + "*",
+            "• Jadwal: " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB",
+            "• Total: *Rp " + cleanTotal + "*",
+            "• Catatan: " + (notes || "-"),
+            "• Kode Pass: `" + passCode + "`"
+          ].filter(function(x) { return x !== null; });
+
+          var adminWaRes = UrlFetchApp.fetch("https://api.fonnte.com/send", {
+            method: "post",
+            headers: { Authorization: FONNTE_API_TOKEN },
+            payload: { target: cleanAdminPhone, message: adminWaLines.join("\n") },
+            muteHttpExceptions: true
+          });
+          var aCode = adminWaRes.getResponseCode();
+          var aBody = adminWaRes.getContentText();
+          if (aCode === 200 && aBody.indexOf('"status":true') !== -1) {
+            adminWaStatus = "Admin WA Sent (200)";
+          } else {
+            adminWaStatus = "Fonnte Admin Warning (" + aCode + "): " + aBody;
+          }
+        } catch (adminErr) {
+          adminWaStatus = "Admin WA Error: " + adminErr.toString();
+        }
+      }
+    }
+
+    // 4. Email Konfirmasi: Notifikasi ke Admin Resmi (salretailventures@gmail.com) — sudah memuat status WA real!
+    if (typeof ADMIN_EMAIL !== "undefined" && ADMIN_EMAIL && ADMIN_EMAIL.indexOf("@") !== -1) {
+      try {
+        var adminEmailSubject = "Reservasi Baru: Greenwood Barbers · " + serviceName + " bersama " + barberName + " (" + dayName + ", " + dateFormatted + " @ " + startFormatted + ")";
+        var adminEmailBody = 
+          "Halo Tim Greenwood Barbers,\n\n" +
+          "Ada reservasi baru yang masuk melalui website:\n\n" +
+          "• Layanan    : " + serviceName + "\n" +
+          (addons ? "• Add-ons    : " + addons + "\n" : "") +
+          "• Barber     : " + barberName + "\n" +
+          "• Waktu      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+          "• Total      : Rp " + cleanTotal + "\n" +
+          "• Nama Tamu  : " + guestName + "\n" +
+          "• No HP      : " + (cleanPhone ? ("+" + cleanPhone) : (data.guestPhone || "-")) + "\n" +
+          "• Email Tamu : " + (data.guestEmail || "-") + "\n" +
+          "• Catatan    : " + notes + "\n" +
+          "• Pass Code  : " + passCode + "\n\n" +
+          "Status Kalender : " + calendarStatus + "\n" +
+          "Status WA Tamu  : " + waNotificationStatus + "\n" +
+          "Status WA Admin : " + adminWaStatus + "\n\n" +
+          "— Greenwood Barbers Automated Dispatch Engine (" + GAS_ENGINE_VERSION + ")";
+        var adminMailMeta = sendBrandedEmail_(ADMIN_EMAIL, adminEmailSubject, adminEmailBody, "Greenwood Barbers Official");
+        emailSenderUsed = adminMailMeta.sender;
+      } catch (adminMailErr) {
+        Logger.log("Admin email notification notice: " + adminMailErr);
+      }
+    }
+
+    // 4b. Email Konfirmasi Branded Langsung ke Pelanggan (Bilingual ID / EN)
+    if (data.guestEmail && String(data.guestEmail).indexOf("@") !== -1) {
+      try {
+        var guestSubject = isEn
+          ? ("Your Chair is Reserved · Greenwood Barbers (" + dayName + ", " + dateFormatted + " @ " + startFormatted + ")")
+          : ("Kursi Anda Terkonfirmasi · Greenwood Barbers (" + dayName + ", " + dateFormatted + " @ " + startFormatted + " WIB)");
+        var guestBody = isEn
+          ? (
+            "Dear " + guestName + ",\n\n" +
+            "Your appointment at Greenwood Barbers has been successfully reserved.\n\n" +
+            "• Service   : " + serviceName + "\n" +
+            (addons ? "• Add-ons   : " + addons + "\n" : "") +
+            "• Barber    : " + barberName + "\n" +
+            "• When      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+            "• Total     : Rp " + cleanTotal + "\n" +
+            "• Pass Code : " + passCode + "\n\n" +
+            "Location & Parking:\n" +
+            "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
+            "Complimentary reserved parking right in front of our parlour door.\n" +
+            "Map: " + mapsLink + "\n\n" +
+            "Need to adjust your appointment? Reply to this email (" + ADMIN_EMAIL + ") or WhatsApp our concierge desk at +62 819-9115-3322 (ideally 3 hours in advance).\n\n" +
+            "We look forward to welcoming you.\n\n" +
+            "— Greenwood Barbers Concierge Desk\n" +
+            "Kota Baru Parahyangan, West Bandung\n" +
+            "WhatsApp: +62 819-9115-3322\n" +
+            "Email: " + ADMIN_EMAIL + "\n" +
+            "https://greenwood.id"
+          )
+          : (
+            "Yth. Bpk/Sdr " + guestName + ",\n\n" +
+            "Reservasi Anda di Greenwood Barbers telah berhasil terkonfirmasi.\n\n" +
+            "• Layanan      : " + serviceName + "\n" +
+            (addons ? "• Tambahan     : " + addons + "\n" : "") +
+            "• Barber       : " + barberName + "\n" +
+            "• Jadwal       : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+            "• Total        : Rp " + cleanTotal + "\n" +
+            "• Kode Booking : " + passCode + "\n\n" +
+            "Lokasi & Parkir:\n" +
+            "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
+            "Bebas biaya parkir tepat di depan pintu parlour kami.\n" +
+            "Peta: " + mapsLink + "\n\n" +
+            "Perlu menyesuaikan jadwal? Balas email ini (" + ADMIN_EMAIL + ") atau hubungi WhatsApp concierge kami di +62 819-9115-3322 (idealnya 3 jam sebelumnya).\n\n" +
+            "Kami menantikan kehadiran Anda.\n\n" +
+            "— Greenwood Barbers Concierge Desk\n" +
+            "Kota Baru Parahyangan, Bandung Barat\n" +
+            "WhatsApp: +62 819-9115-3322\n" +
+            "Email: " + ADMIN_EMAIL + "\n" +
+            "https://greenwood.id"
+          );
+
+        var guestMailMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers");
+        if (!emailSenderUsed) emailSenderUsed = guestMailMeta.sender;
+      } catch (guestMailErr) {
+        Logger.log("Guest email confirmation notice: " + guestMailErr);
       }
     }
 
@@ -434,7 +602,11 @@ function doPost(e) {
     }
     if (waNotificationStatus.indexOf("Warning") !== -1 || waNotificationStatus.indexOf("Error") !== -1) {
       isWarning = true;
-      warningList.push("Fonnte WA Gateway: " + waNotificationStatus);
+      warningList.push("Fonnte WA Tamu: " + waNotificationStatus);
+    }
+    if (adminWaStatus.indexOf("Warning") !== -1 || adminWaStatus.indexOf("Error") !== -1) {
+      isWarning = true;
+      warningList.push("Fonnte WA Admin: " + adminWaStatus);
     }
 
     var auditFlag = isWarning ? "WARNING" : "HEALTHY";
@@ -443,13 +615,19 @@ function doPost(e) {
     recordToShadowSheet(data, calendarStatus, waNotificationStatus, auditFlag);
 
     // EKSEKUSI SOLUSI 1 & 3: Kirim Radar Realtime & Alert ke Telegram Pribadi
-    sendTelegramShadowLog(data, calendarStatus, waNotificationStatus, isWarning, warningList.join("\n• "));
+    sendTelegramShadowLog(data, calendarStatus, waNotificationStatus + " | Admin WA: " + adminWaStatus, isWarning, warningList.join("\n• "));
 
     // Response ke Website
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
+      version: GAS_ENGINE_VERSION,
       eventId: event ? event.getId() : "none",
+      calendarStatus: calendarStatus,
       whatsappStatus: waNotificationStatus,
+      adminWaStatus: adminWaStatus,
+      emailSenderUsed: emailSenderUsed || ADMIN_EMAIL,
+      adminEmail: ADMIN_EMAIL,
+      adminPhone: cleanAdminPhone,
       message: "Event successfully processed & synced."
     })).setMimeType(ContentService.MimeType.JSON);
 
@@ -655,8 +833,130 @@ function doGet(e) {
     return handleGetPgTransactions(clientKey, reqOrderId);
   }
 
-  return ContentService.createTextOutput("Greenwood Barbers Google Calendar Sync & Shadow Monitoring Webhook is Active.")
+  // FITUR B.13 (GET): Diagnostik Kesehatan Live Cloud (Versi GAS, Akun Email Pengirim, Status Fonnte WA)
+  if (action === "health" || action === "status") {
+    return handleHealthCheck(clientKey);
+  }
+
+  return ContentService.createTextOutput("Greenwood Barbers Google Calendar Sync & Shadow Monitoring Webhook is Active (" + GAS_ENGINE_VERSION + ").")
     .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function handleHealthCheck(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        version: GAS_ENGINE_VERSION,
+        message: "Unauthorized"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var deployerEmail = "";
+    try { deployerEmail = String(Session.getEffectiveUser().getEmail() || "").trim(); } catch (e) {}
+
+    var aliases = [];
+    try {
+      if (typeof GmailApp !== "undefined") aliases = GmailApp.getAliases() || [];
+    } catch (aliasErr) {}
+    var hasAdminAlias = aliases.some(function(a) {
+      return String(a || "").trim().toLowerCase() === String(ADMIN_EMAIL || "").trim().toLowerCase();
+    });
+
+    var overrides = [];
+    try {
+      var props = PropertiesService.getScriptProperties().getProperties() || {};
+      var watched = ["ADMIN_EMAIL", "ADMIN_PHONE", "FONNTE_API_TOKEN", "ADMIN_API_KEY", "DEV_MASTER_SHEET_ID"];
+      for (var i = 0; i < watched.length; i++) {
+        if (props[watched[i]] && String(props[watched[i]]).trim().length > 0) {
+          overrides.push(watched[i]);
+        }
+      }
+    } catch (pErr) {}
+
+    var cleanAdminPhone = normalizeIndonesianPhone_(ADMIN_PHONE);
+    var tokenStr = String(FONNTE_API_TOKEN || "").trim();
+    var tokenTail = tokenStr.length >= 4 ? ("..." + tokenStr.slice(-4)) : "(empty)";
+
+    var fonnteDevice = { status: "unchecked" };
+    if (tokenStr) {
+      try {
+        var fRes = UrlFetchApp.fetch("https://api.fonnte.com/device", {
+          method: "post",
+          headers: { Authorization: tokenStr },
+          muteHttpExceptions: true
+        });
+        var fParsed = JSON.parse(fRes.getContentText() || "{}");
+        var devNorm = normalizeIndonesianPhone_(fParsed.device || "");
+        fonnteDevice = {
+          httpCode: fRes.getResponseCode(),
+          apiOk: Boolean(fParsed.status),
+          name: fParsed.name || "",
+          deviceRaw: fParsed.device || "",
+          deviceNormalized: devNorm,
+          deviceStatus: fParsed.device_status || "unknown",
+          matchesAdminPhone: Boolean(devNorm && cleanAdminPhone && devNorm === cleanAdminPhone),
+          package: fParsed.package || "",
+          quota: fParsed.quota || "",
+          expired: fParsed.expired || "",
+          reason: fParsed.reason || ""
+        };
+      } catch (fErr) {
+        fonnteDevice = { status: "error", message: fErr.toString() };
+      }
+    }
+
+    var emailMatchesDeployer = Boolean(deployerEmail && ADMIN_EMAIL && deployerEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      version: GAS_ENGINE_VERSION,
+      timestampWib: Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss"),
+      deployerEmail: deployerEmail || "(unavailable)",
+      adminEmail: ADMIN_EMAIL,
+      emailMatchesDeployer: emailMatchesDeployer,
+      hasAdminGmailAlias: hasAdminAlias,
+      effectiveSenderOk: emailMatchesDeployer || hasAdminAlias,
+      adminPhone: cleanAdminPhone,
+      scriptPropertyOverrides: overrides,
+      fonnteTokenTail: tokenTail,
+      fonnteDevice: fonnteDevice,
+      endpoints: [
+        "get_bookings", "get_accounts", "get_guest_cards", "get_pg_transactions", "health",
+        "save_pos_transaction", "update_booking_session", "save_walkin_booking",
+        "clear_all_bookings", "sync_accounts", "save_guest_card",
+        "log_moderation_event", "pg_callback_sync", "submit_review"
+      ]
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      version: GAS_ENGINE_VERSION,
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
+ * Jalankan fungsi ini 1x di editor Google Apps Script (Run -> syncOfficialClientProperties)
+ * untuk membersihkan override ScriptProperties lama agar ADMIN_EMAIL & ADMIN_PHONE
+ * dijamin memakai akun resmi: salretailventures@gmail.com dan +62 819-9115-3322.
+ */
+function syncOfficialClientProperties() {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty("ADMIN_EMAIL", "salretailventures@gmail.com");
+  props.setProperty("ADMIN_PHONE", "6281991153322");
+  Logger.log("✅ ADMIN_EMAIL disetel ke salretailventures@gmail.com");
+  Logger.log("✅ ADMIN_PHONE disetel ke 6281991153322 (+62 819-9115-3322)");
+  Logger.log("ℹ️ Jika sudah mengganti Device Token Fonnte untuk 081991153322, jalankan:");
+  Logger.log("   PropertiesService.getScriptProperties().setProperty('FONNTE_API_TOKEN', 'TOKEN_BARU_ANDA');");
+  checkSystemHealthInEditor();
+}
+
+function checkSystemHealthInEditor() {
+  var out = handleHealthCheck(ADMIN_API_KEY);
+  Logger.log("=== GREENWOOD CLOUD HEALTH CHECK ===");
+  Logger.log(out.getContent());
 }
 
 // =========================================================================
@@ -1460,8 +1760,8 @@ function sendTelegramShadowLog(data, calendarStatus, waStatus, isError, errorDet
       return; // Skip senyap jika developer belum mengisi token Telegram
     }
 
-    var cleanPhone = (data.guestPhone || "").replace(/[^0-9]/g, "");
-    var waLink = cleanPhone ? "https://wa.me/" + (cleanPhone.indexOf("0") === 0 ? "62" + cleanPhone.substring(1) : cleanPhone) : "-";
+    var cleanPhone = normalizeIndonesianPhone_(data.guestPhone);
+    var waLink = cleanPhone ? "https://wa.me/" + cleanPhone : "-";
 
     var message = "";
     if (isError) {
@@ -1469,34 +1769,34 @@ function sendTelegramShadowLog(data, calendarStatus, waStatus, isError, errorDet
       message = 
         "🚨 <b>[SHADOW ALERT — SYSTEM WARNING]</b> ⚠️\n" +
         "Terdeteksi kendala pada sistem reservasi Greenwood:\n\n" +
-        "• <b>Kode Booking</b> : <code>" + (data.bookingCode || "-") + "</code>\n" +
-        "• <b>Nama Tamu</b> : <b>" + (data.guestName || "-") + "</b>\n" +
-        "• <b>Kontak Tamu</b> : " + (data.guestPhone || "-") + "\n" +
-        "• <b>Jadwal</b> : " + (data.dateKey || "-") + " @ " + (data.timeSlot || "-") + " WIB\n" +
-        "• <b>Barber</b> : " + (data.barberName || "-") + "\n\n" +
+        "• <b>Kode Booking</b> : <code>" + escapeTelegramHtml(data.bookingCode || "-") + "</code>\n" +
+        "• <b>Nama Tamu</b> : <b>" + escapeTelegramHtml(data.guestName || "-") + "</b>\n" +
+        "• <b>Kontak Tamu</b> : " + escapeTelegramHtml(data.guestPhone || "-") + "\n" +
+        "• <b>Jadwal</b> : " + escapeTelegramHtml(data.dateKey || "-") + " @ " + escapeTelegramHtml(data.timeSlot || "-") + " WIB\n" +
+        "• <b>Barber</b> : " + escapeTelegramHtml(data.barberName || "-") + "\n\n" +
         "⚠️ <b>Detail Kendala</b>:\n" +
-        "• " + errorDetail + "\n\n" +
+        "• " + escapeTelegramHtml(errorDetail || "-") + "\n\n" +
         "🔍 <b>Status Teknis</b>:\n" +
-        "• Kalender: " + calendarStatus + "\n" +
-        "• WhatsApp: " + waStatus + "\n\n" +
+        "• Kalender: " + escapeTelegramHtml(calendarStatus) + "\n" +
+        "• WhatsApp: " + escapeTelegramHtml(waStatus) + "\n\n" +
         "💡 <i>Catatan: Data tamu tetap tercatat di Google Sheets Master Anda.</i>";
     } else {
       // SOLUSI 1: FORMAT RADAR REAL-TIME (NOTIFIKASI TRANSAKSI BARU)
       message = 
         "🛡️ <b>[SHADOW MONITOR — NEW RESERVATION]</b> ✨\n" +
         "Reservasi baru berhasil dicatat di website:\n\n" +
-        "• <b>Booking Pass</b> : <code>" + (data.bookingCode || "-") + "</code>\n" +
-        "• <b>Nama Tamu</b> : <b>" + (data.guestName || "-") + "</b>\n" +
-        "• <b>WhatsApp</b> : <a href=\"" + waLink + "\">" + (data.guestPhone || "-") + "</a>\n" +
-        "• <b>Email</b> : " + (data.guestEmail || "-") + "\n" +
-        "• <b>Barber</b> : " + (data.barberName || "-") + "\n" +
-        "• <b>Treatment</b> : " + (data.serviceName || "-") + "\n" +
-        "• <b>Jadwal Sesi</b> : " + (data.dateKey || "-") + " @ " + (data.timeSlot || "-") + " WIB\n" +
-        "• <b>Total Omset</b> : <b>" + (data.totalPrice || "-") + "</b>\n" +
-        "• <b>Catatan</b> : " + (data.guestNotes || "Tidak ada") + "\n\n" +
+        "• <b>Booking Pass</b> : <code>" + escapeTelegramHtml(data.bookingCode || "-") + "</code>\n" +
+        "• <b>Nama Tamu</b> : <b>" + escapeTelegramHtml(data.guestName || "-") + "</b>\n" +
+        "• <b>WhatsApp</b> : <a href=\"" + waLink + "\">" + escapeTelegramHtml(data.guestPhone || "-") + "</a>\n" +
+        "• <b>Email</b> : " + escapeTelegramHtml(data.guestEmail || "-") + "\n" +
+        "• <b>Barber</b> : " + escapeTelegramHtml(data.barberName || "-") + "\n" +
+        "• <b>Treatment</b> : " + escapeTelegramHtml(data.serviceName || "-") + "\n" +
+        "• <b>Jadwal Sesi</b> : " + escapeTelegramHtml(data.dateKey || "-") + " @ " + escapeTelegramHtml(data.timeSlot || "-") + " WIB\n" +
+        "• <b>Total Omset</b> : <b>" + escapeTelegramHtml(data.totalPrice || "-") + "</b>\n" +
+        "• <b>Catatan</b> : " + escapeTelegramHtml(data.guestNotes || "Tidak ada") + "\n\n" +
         "📊 <b>Status Eksekusi</b>:\n" +
-        "• Kalender: " + calendarStatus + "\n" +
-        "• WhatsApp: " + waStatus + "\n" +
+        "• Kalender: " + escapeTelegramHtml(calendarStatus) + "\n" +
+        "• WhatsApp: " + escapeTelegramHtml(waStatus) + "\n" +
         "• Master Sheet: Recorded ✅\n\n" +
         "⏰ <i>Waktu Entri: " + Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss") + " WIB</i>";
     }
@@ -1635,17 +1935,17 @@ function handlePosTransaction(data) {
     // 2. Kirim Notifikasi Instan Radar ke Telegram Pengelola (Developer/Owner)
     try {
       var telegramText = 
-        "🛒 *TRANSAKSI KASIR POS BARU — GREENWOOD BARBERS*\n\n" +
-        "• *No. Nota*: `" + receiptNumber + "`\n" +
-        "• *Tamu*: " + guestName + " (" + guestPhone + ")\n" +
-        "• *Barber*: " + barberName + "\n" +
-        "• *Item*: " + serviceName + "\n" +
-        "• *Total*: Rp " + cleanTotalStr + " via *" + paymentMethod + "*\n" +
-        "• *Waktu*: " + dateKey + " · " + timeSlot + " WIB\n" +
-        (notes ? "• *Catatan*: " + notes + "\n" : "") +
-        "• *Status*: ✅ Tersimpan di Cloud Master Vault";
+        "🛒 <b>TRANSAKSI KASIR POS BARU — GREENWOOD BARBERS</b>\n\n" +
+        "• <b>No. Nota</b>: <code>" + escapeTelegramHtml(receiptNumber) + "</code>\n" +
+        "• <b>Tamu</b>: " + escapeTelegramHtml(guestName) + " (" + escapeTelegramHtml(guestPhone) + ")\n" +
+        "• <b>Barber</b>: " + escapeTelegramHtml(barberName) + "\n" +
+        "• <b>Item</b>: " + escapeTelegramHtml(serviceName) + "\n" +
+        "• <b>Total</b>: Rp " + escapeTelegramHtml(cleanTotalStr) + " via <b>" + escapeTelegramHtml(paymentMethod) + "</b>\n" +
+        "• <b>Waktu</b>: " + escapeTelegramHtml(dateKey) + " · " + escapeTelegramHtml(timeSlot) + " WIB\n" +
+        (notes ? "• <b>Catatan</b>: " + escapeTelegramHtml(notes) + "\n" : "") +
+        "• <b>Status</b>: ✅ Tersimpan di Cloud Master Vault";
 
-      sendTelegramMessage(telegramText);
+      sendTelegramMessage(telegramText, "HTML");
     } catch(tgErr) {}
 
     return ContentService.createTextOutput(JSON.stringify({
@@ -1863,8 +2163,11 @@ function autoSendPassiveCustomerReminders() {
               },
               muteHttpExceptions: true
             });
-            if (res.getResponseCode() === 200) {
+            var remBody = res.getContentText() || "";
+            if (res.getResponseCode() === 200 && remBody.indexOf('"status":true') !== -1) {
               isSuccess = true;
+            } else {
+              errors.push(phone + ": Fonnte (" + res.getResponseCode() + ") " + remBody);
             }
           } catch(errWa) {
             errors.push(phone + ": " + errWa.toString());

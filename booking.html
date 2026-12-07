@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261025_v3fixed">
-  <script src="assets/config.js?v=20261205_v10"></script>
-  <script src="assets/greenwood-i18n.js?v=20261205_v10" defer></script>
+  <script src="assets/config.js?v=20261207_v13"></script>
+  <script src="assets/greenwood-i18n.js?v=20261207_v13" defer></script>
 
   <style>
     /* ==========================================================================
@@ -1585,9 +1585,16 @@
             </div>
           </div>
 
+          <!-- LIVE DISPATCH STATUS (Calendar & WhatsApp Gateway) -->
+          <div id="passDispatchStatusBar" style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;">
+            <span id="passGcalStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Menyinkronkan kalender...</span>
+            <span id="passWaStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Mengirim konfirmasi WA...</span>
+          </div>
+          <div id="passWaFallbackHint" style="display: none; margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; font-size: 12px; line-height: 1.5; text-align: center;"></div>
+
           <!-- PROMINENT ACTIONS: WHATSAPP US & OPEN IN MAPS -->
-          <div style="display: flex; gap: 14px; margin-top: 24px; flex-wrap: wrap;">
-            <a href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: #25D366; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); transition: transform 0.2s ease, opacity 0.2s ease;">
+          <div style="display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap;">
+            <a id="passWaActionBtn" href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: #25D366; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); transition: transform 0.2s ease, opacity 0.2s ease;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.435 5.178L2 22l4.981-1.399C8.423 21.498 10.155 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>
               </svg>
@@ -1637,10 +1644,6 @@
               Kembali ke Beranda &rarr;
             </a>
           </div>
-
-          <!-- Hidden elements for script background execution -->
-          <span id="passGcalStatusBadge" style="display: none;"></span>
-          <span id="passWaStatusBadge" style="display: none;"></span>
         </div>
       </div>
 
@@ -2330,11 +2333,16 @@
       document.getElementById('passTotalPrice').textContent = formatRupiah(totalPrc);
 
       lastConfirmedSnapshot = {
+        bookingCode: bookingCode,
+        guestName: name,
+        guestPhone: phone,
+        guestNotes: notes,
         pkg: selectedPackage,
         addons: selectedAddons.slice(),
         barber: assignedBarber || null,
         dateKey: selectedDateObj.dateKey,
         timeSlot: selectedTimeSlot,
+        totalDuration: totalDur,
         totalPrice: totalPrc
       };
 
@@ -2356,7 +2364,9 @@
         endSlot = `${eH}:${eM}`;
       } catch(e) {}
 
-      const fullDayList = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const fullDayListEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const fullDayListId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const fullDayList = isEn ? fullDayListEn : fullDayListId;
       const dayName = selectedDateObj 
         ? (selectedDateObj.dayName && selectedDateObj.dayName.length > 3 ? selectedDateObj.dayName : fullDayList[selectedDateObj.dayOfWeek]) 
         : '';
@@ -2371,6 +2381,57 @@
         ? GREENWOOD_CONFIG.brand.mapsUrl 
         : 'https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639';
       const totalAmountNumber = Number(totalPrc || 0).toLocaleString(isEn ? 'en-US' : 'id-ID');
+      const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
+        ? GREENWOOD_CONFIG.brand.whatsappNumber
+        : '6281991153322';
+
+      const buildGuestToAdminWaText = (useEn, dName, dFmt, sDisplay, bName, totalFmt) => {
+        const lines = useEn
+          ? [
+              `Hello Greenwood Barbers, I would like to confirm my online booking:`,
+              `• Pass Code: ${bookingCode}`,
+              `• Name: ${name}`,
+              `• Service: ${sDisplay}`,
+              `• Barber: ${bName}`,
+              `• Schedule: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
+              `• Total: Rp ${totalFmt}`,
+              notes ? `• Note: ${notes}` : null
+            ]
+          : [
+              `Halo Greenwood Barbers, saya ingin konfirmasi reservasi online saya:`,
+              `• Kode Booking: ${bookingCode}`,
+              `• Nama: ${name}`,
+              `• Layanan: ${sDisplay}`,
+              `• Barber: ${bName}`,
+              `• Jadwal: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
+              `• Total: Rp ${totalFmt}`,
+              notes ? `• Catatan: ${notes}` : null
+            ];
+        return lines.filter(Boolean).join('\n');
+      };
+
+      const passWaActionBtn = document.getElementById('passWaActionBtn');
+      if (passWaActionBtn) {
+        const prefillText = buildGuestToAdminWaText(
+          isEn,
+          dayName,
+          dateFormatted,
+          servicesListDisplay,
+          barberDisplayName,
+          Number(totalPrc || 0).toLocaleString('id-ID')
+        );
+        passWaActionBtn.href = `https://wa.me/${officialWaNum}?text=${encodeURIComponent(prefillText)}`;
+      }
+      const waFallbackHint = document.getElementById('passWaFallbackHint');
+      if (waFallbackHint) {
+        waFallbackHint.style.display = 'none';
+        waFallbackHint.textContent = '';
+      }
+
+      const cleanGuestDigits = String(phone || '').replace(/[^0-9]/g, '');
+      const normalizedGuestPhone = cleanGuestDigits.startsWith('0')
+        ? ('62' + cleanGuestDigits.slice(1))
+        : (cleanGuestDigits.startsWith('8') ? ('62' + cleanGuestDigits) : cleanGuestDigits);
 
       let waLines = [];
       if (isEn) {
@@ -2433,11 +2494,14 @@
           : 'https://script.google.com/macros/s/AKfycbxTz-1pKwj_Dd0ebm1_CfY7V9801L91Qw6qvwTa3LA6MLV7oULTA76GCRA5K8ic1LSTwQ/exec';
 
         const gcalPayload = JSON.stringify({
+          action: 'create_booking',
+          lang: isEn ? 'en' : 'id',
           bookingCode: bookingCode,
           pass_code: bookingCode,
           guestName: name,
           name: name,
-          guestPhone: phone,
+          guestPhone: normalizedGuestPhone || phone,
+          guestPhoneRaw: phone,
           guestEmail: email,
           guestNotes: notes,
           notes: notes,
@@ -2475,18 +2539,41 @@
         }).then(function(txt) {
           try {
             var resJson = JSON.parse(txt);
-            console.log('Google Calendar Sync success:', resJson);
+            console.log('Google Calendar Sync result:', resJson);
+            var calOk = resJson && resJson.status === 'success' && (!resJson.calendarStatus || String(resJson.calendarStatus).indexOf('Error') === -1);
             if (statusGcalBadge) {
-              statusGcalBadge.textContent = isEn ? '✓ Scheduled on Calendar' : '✓ Terjadwal di Kalender';
-              statusGcalBadge.style.color = '#4ade80';
-              statusGcalBadge.style.background = 'rgba(74, 222, 128, 0.12)';
-              statusGcalBadge.style.borderColor = 'rgba(74, 222, 128, 0.3)';
+              if (calOk) {
+                statusGcalBadge.textContent = isEn ? '✓ Scheduled on Calendar & Email Sent' : '✓ Kalender & Email Terjadwal';
+                statusGcalBadge.style.color = '#4ade80';
+                statusGcalBadge.style.background = 'rgba(74, 222, 128, 0.12)';
+                statusGcalBadge.style.borderColor = 'rgba(74, 222, 128, 0.3)';
+              } else {
+                statusGcalBadge.textContent = isEn ? '⚠ Calendar Sync Delayed' : '⚠ Sinkronisasi Kalender Tertunda';
+                statusGcalBadge.style.color = '#fbbf24';
+                statusGcalBadge.style.background = 'rgba(251, 191, 36, 0.12)';
+                statusGcalBadge.style.borderColor = 'rgba(251, 191, 36, 0.35)';
+              }
             }
+            var waStatusStr = String((resJson && resJson.whatsappStatus) || '');
+            var waActuallySent = waStatusStr.indexOf('WhatsApp Sent') !== -1;
             if (statusWaBadge) {
-              statusWaBadge.textContent = isEn ? '✓ WhatsApp Dispatched' : '✓ WhatsApp Terkirim';
-              statusWaBadge.style.color = '#25d366';
-              statusWaBadge.style.background = 'rgba(37, 211, 102, 0.12)';
-              statusWaBadge.style.borderColor = 'rgba(37, 211, 102, 0.3)';
+              if (waActuallySent) {
+                statusWaBadge.textContent = isEn ? '✓ WhatsApp Confirmation Sent' : '✓ Konfirmasi WA Terkirim';
+                statusWaBadge.style.color = '#25d366';
+                statusWaBadge.style.background = 'rgba(37, 211, 102, 0.12)';
+                statusWaBadge.style.borderColor = 'rgba(37, 211, 102, 0.3)';
+              } else {
+                statusWaBadge.textContent = isEn ? '⚠ Auto-WA Delayed · Tap WhatsApp Below' : '⚠ WA Otomatis Tertunda · Klik Tombol WA';
+                statusWaBadge.style.color = '#fbbf24';
+                statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
+                statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+                if (waFallbackHint) {
+                  waFallbackHint.style.display = 'block';
+                  waFallbackHint.textContent = isEn
+                    ? 'Your booking is recorded, but automated WhatsApp dispatch is temporarily unavailable. Tap the green WhatsApp button below to send your pass directly to +62 819-9115-3322.'
+                    : 'Reservasi Anda sudah tercatat, namun pengiriman WhatsApp otomatis sedang tidak aktif. Klik tombol WhatsApp hijau di bawah untuk mengirim tiket langsung ke +62 819-9115-3322.';
+                }
+              }
             }
           } catch(e) {
             console.log('Google Calendar Sync output:', txt);
@@ -2497,7 +2584,16 @@
             statusGcalBadge.textContent = isEn ? '✓ Saved in System' : '✓ Tersimpan di Sistem';
           }
           if (statusWaBadge) {
-            statusWaBadge.textContent = isEn ? '✓ Ready via WhatsApp' : '✓ Siap via WhatsApp';
+            statusWaBadge.textContent = isEn ? '⚠ Tap WhatsApp Below to Confirm' : '⚠ Klik Tombol WA untuk Konfirmasi';
+            statusWaBadge.style.color = '#fbbf24';
+            statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
+            statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+          }
+          if (waFallbackHint) {
+            waFallbackHint.style.display = 'block';
+            waFallbackHint.textContent = isEn
+              ? 'Tap the green WhatsApp button below to send your booking details directly to +62 819-9115-3322.'
+              : 'Klik tombol WhatsApp hijau di bawah untuk mengirim rincian reservasi langsung ke +62 819-9115-3322.';
           }
         });
 
@@ -2505,8 +2601,8 @@
         try {
           const tgToken = "8871976803:AAHhACIfFGSzSQmzdWVulbthJ65K_7uXkhg";
           const tgChatId = "8678701390";
-          const cleanWa = (phone || "").replace(/[^0-9]/g, "");
-          const waInternational = cleanWa.startsWith("0") ? "62" + cleanWa.slice(1) : cleanWa;
+          const cleanWa = String(phone || "").replace(/[^0-9]/g, "");
+          const waInternational = cleanWa.startsWith("0") ? "62" + cleanWa.slice(1) : (cleanWa.startsWith("8") ? "62" + cleanWa : cleanWa);
           const waLink = "https://wa.me/" + waInternational;
           const barberNameStr = (assignedBarber ? assignedBarber.name : "First available barber");
           const scheduleStr = (bookingRecord && bookingRecord.dayFull ? bookingRecord.dayFull : "") + " @ " + selectedTimeSlot + " WIB";
@@ -2753,6 +2849,39 @@
         }
         document.getElementById('passServicesList').textContent = disp;
         document.getElementById('passTotalPrice').textContent = formatRupiah(snap.totalPrice);
+        const waBtn = document.getElementById('passWaActionBtn');
+        if (waBtn && snap.bookingCode) {
+          const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
+            ? GREENWOOD_CONFIG.brand.whatsappNumber
+            : '6281991153322';
+          const dLabel = matchedDay
+            ? (isEn ? `${matchedDay.dayName}, ${matchedDay.monthName} ${matchedDay.dayNum}` : `${matchedDay.dayName}, ${matchedDay.dayNum} ${matchedDay.monthName}`)
+            : snap.dateKey;
+          const bLabel = snap.barber ? snap.barber.name : defaultBarberTitle;
+          const tFmt = Number(snap.totalPrice || 0).toLocaleString('id-ID');
+          const msgLines = isEn
+            ? [
+                `Hello Greenwood Barbers, I would like to confirm my online booking:`,
+                `• Pass Code: ${snap.bookingCode}`,
+                `• Name: ${snap.guestName || '-'}`,
+                `• Service: ${disp}`,
+                `• Barber: ${bLabel}`,
+                `• Schedule: ${dLabel} · ${snap.timeSlot} WIB`,
+                `• Total: Rp ${tFmt}`,
+                snap.guestNotes ? `• Note: ${snap.guestNotes}` : null
+              ]
+            : [
+                `Halo Greenwood Barbers, saya ingin konfirmasi reservasi online saya:`,
+                `• Kode Booking: ${snap.bookingCode}`,
+                `• Nama: ${snap.guestName || '-'}`,
+                `• Layanan: ${disp}`,
+                `• Barber: ${bLabel}`,
+                `• Jadwal: ${dLabel} · ${snap.timeSlot} WIB`,
+                `• Total: Rp ${tFmt}`,
+                snap.guestNotes ? `• Catatan: ${snap.guestNotes}` : null
+              ];
+          waBtn.href = `https://wa.me/${officialWaNum}?text=${encodeURIComponent(msgLines.filter(Boolean).join('\n'))}`;
+        }
       }
     });
 

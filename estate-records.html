@@ -14,9 +14,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261205_v12">
-  <script src="assets/config.js?v=20261205_v12"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261205_v12"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261207_v13">
+  <script src="assets/config.js?v=20261207_v13"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261207_v13"></script>
 
   <style>
     :root {
@@ -7559,8 +7559,24 @@
           Payment Gateway</button>
       </div>
 
-      <!-- SECTION 1: SANDBOX SIMULATOR -->
+      <!-- SECTION 1: SANDBOX SIMULATOR & LIVE CLOUD HEALTH -->
       <div id="setSectionSandbox">
+        <div
+          style="background: rgba(6, 36, 24, 0.78); border: 1px solid rgba(229, 185, 95, 0.45); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="color: #e5b95f; font-weight: 700; font-size: 13px;">🩺 Diagnostik Koneksi Live (GAS, Email &amp; WhatsApp Fonnte)</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Verifikasi versi Google Apps Script live, akun pengirim email (<code>salretailventures@gmail.com</code>), dan status nomor WA Fonnte (<code>+62 819-9115-3322</code>).</div>
+            </div>
+            <button type="button" class="btn-gold-action" id="btnCheckLiveHealth"
+              style="font-size: 11.5px; padding: 7px 14px; white-space: nowrap;" onclick="runLiveCloudHealthCheck()">
+              🔍 Cek Koneksi Live
+            </button>
+          </div>
+          <div id="liveHealthOutput"
+            style="display: none; margin-top: 10px; background: #020704; border: 1px solid rgba(229, 185, 95, 0.25); border-radius: 6px; padding: 10px 12px; font-family: monospace; font-size: 11px; color: #e2e8f0; white-space: pre-wrap; line-height: 1.55;"></div>
+        </div>
+
         <div
           style="background: rgba(3,12,8,0.7); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
@@ -7594,9 +7610,10 @@
             <div class="form-row" style="margin-bottom: 8px;">
               <label class="form-label">Layanan</label>
               <select id="sbService" class="form-control" style="padding: 6px 10px; font-size: 12px;">
-                <option value="The Ritual">The Ritual (Rp 350.000)</option>
-                <option value="The Cut & Shave">The Cut &amp; Shave (Rp 210.000)</option>
-                <option value="The Cut">The Cut (Rp 150.000)</option>
+                <option value="The Ritual">The Ritual (Rp 590.000)</option>
+                <option value="The Cut & Shave / Trim">The Cut &amp; Shave / Trim (Rp 420.000)</option>
+                <option value="The Cut">The Cut (Rp 240.000)</option>
+                <option value="The Shave / Trim">The Shave / Trim (Rp 180.000)</option>
               </select>
             </div>
             <div class="form-row" style="margin-bottom: 8px;">
@@ -8613,16 +8630,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div class="form-row">
           <label class="form-label">Paket Perawatan *</label>
           <select id="walkinPackage" class="form-control" onchange="updateWalkinPrice()" required>
-            <option value="150000" data-name="The Cut">The Cut : Rp 150.000</option>
-            <option value="210000" data-name="The Cut &amp; Shave">The Cut &amp; Shave : Rp 210.000</option>
-            <option value="90000" data-name="Beard Grooming">Beard Grooming : Rp 90.000</option>
-            <option value="350000" data-name="The Ritual">The Ritual (Signature) : Rp 350.000</option>
-            <option value="120000" data-name="Royal Shave">Royal Shave : Rp 120.000</option>
+            <option value="240000" data-name="The Cut">The Cut : Rp 240.000 (45 mnt)</option>
+            <option value="180000" data-name="The Shave / Trim">The Shave / Trim : Rp 180.000 (30 mnt)</option>
+            <option value="420000" data-name="The Cut &amp; Shave / Trim">The Cut &amp; Shave / Trim : Rp 420.000 (75 mnt)</option>
+            <option value="590000" data-name="The Ritual">The Ritual : Rp 590.000 (95 mnt)</option>
           </select>
         </div>
         <div class="form-row">
           <label class="form-label">Total Tagihan (Rp)</label>
-          <input type="text" id="walkinPriceDisplay" class="form-control" value="Rp 150.000" readonly
+          <input type="text" id="walkinPriceDisplay" class="form-control" value="Rp 240.000" readonly
             style="color: var(--accent-gold-bright); font-weight: 700;">
         </div>
         <div class="modal-actions">
@@ -8848,14 +8864,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     // State Ledger
     let currentBookings = [];
 
-    // Catalog Data
+    // Catalog Data (diselaraskan dengan harga resmi GREENWOOD_CONFIG / booking.html)
     const CATALOG_ITEMS = [
       // Layanan (Services)
-      { id: "srv-cut", type: "service", name: "The Cut", price: 150000, duration: 45, desc: "Potongan presisi konsultatif, keramas & styling tonic." },
-      { id: "srv-cut-shave", type: "service", name: "The Cut & Shave", price: 210000, duration: 60, desc: "Kombinasi potongan rambut & cukur jenggot handuk hangat." },
-      { id: "srv-beard", type: "service", name: "Beard Grooming", price: 90000, duration: 30, desc: "Pahat kontur jenggot presisi dengan minyak botanikal." },
-      { id: "srv-ritual", type: "service", name: "The Ritual (Signature)", price: 350000, duration: 75, desc: "Layanan signature lengkap: Cut, Hot Towel, Shave & Scalp Spa." },
-      { id: "srv-royal-shave", type: "service", name: "Royal Shave", price: 120000, duration: 35, desc: "Traditional straight razor shave dengan lather sandalwood." },
+      { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 45, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
+      { id: "srv-shave-trim", type: "service", name: "The Shave / Trim", price: 180000, duration: 30, desc: "Cukur bersih pisau lurus atau perapian janggut dengan handuk hangat & balsem." },
+      { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 75, desc: "The Cut dilanjutkan cukur/rapikan janggut handuk hangat & pijat punggung 15 menit." },
+      { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 95, desc: "Paket lengkap: The Cut, cukur/janggut, Hair Spa, Black Mask & pijat punggung-bahu." },
 
       // Produk (Apothecary)
       { id: "prd-shave-cream", type: "product", name: "Mayfair Sandalwood Shaving Cream", price: 220000, duration: 0, desc: "190g Tub • Mysore Sandalwood lather kaya busa." },
@@ -8865,11 +8880,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       { id: "prd-tonic", type: "product", name: "Botanical Scalp Tonic", price: 195000, duration: 0, desc: "100ml Dropper • Tonic kulit kepala menyegarkan ekstrak herbal." },
       { id: "prd-pomade", type: "product", name: "Classic Matte Dressing Pomade", price: 160000, duration: 0, desc: "100g Jar • Pomade hasil matte natural water-based wangi elegan." },
 
-      // Add-ons
-      { id: "add-spa", type: "addon", name: "Hair Spa & Scalp Massage", price: 80000, duration: 20, desc: "Perawatan & relaksasi pijat kulit kepala essential oil." },
-      { id: "add-mask", type: "addon", name: "Black Charcoal Mask", price: 60000, duration: 15, desc: "Masker arang aktif pembersih komedo & pori mendalam." },
-      { id: "add-towel", type: "addon", name: "Hot Towel Refresh", price: 40000, duration: 10, desc: "Kompres uap herbal hangat minyak daun eucalyptus." },
-      { id: "add-scrub", type: "addon", name: "Charcoal Face Scrub", price: 50000, duration: 15, desc: "Scrub eksfoliasi wajah lembut angkat sel kulit mati." }
+      // Add-ons (selaras dengan GREENWOOD_CONFIG.addons)
+      { id: "add-massage", type: "addon", name: "Back & Shoulder Massage", price: 60000, duration: 15, desc: "Pijat relaksasi bahu & punggung atas ditutup handuk hangat di leher." },
+      { id: "add-mask", type: "addon", name: "Black Mask", price: 90000, duration: 20, desc: "Masker wajah kelupas pembersih pori dengan pijat leher-bahu & handuk dingin." },
+      { id: "add-spa", type: "addon", name: "Hair Spa", price: 90000, duration: 20, desc: "Masker rambut, pijat kulit kepala, uap hangat & pembilasan bersih." }
     ];
 
     function getMasterPin() {
@@ -11163,25 +11177,43 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
       }
 
-      // Add Service Item to Cart
+      // Add Service Item to Cart (prioritaskan exact match lalu nama terpanjang agar "The Cut & Shave / Trim" tidak tertukar "The Cut")
       clearPosCart();
-      const rawPkgName = (booking.serviceName || booking.packageName || "The Cut").toLowerCase();
-      let matchedItem = CATALOG_ITEMS.find(it => it.name.toLowerCase() === rawPkgName || rawPkgName.includes(it.name.toLowerCase()));
-      if (!matchedItem) {
-        matchedItem = CATALOG_ITEMS.find(it => it.id === 'srv-cut');
-      }
+      const rawPkgName = String(booking.packageName || (booking.serviceName ? String(booking.serviceName).split(' + ')[0] : "The Cut")).trim().toLowerCase();
+      const serviceItems = CATALOG_ITEMS.filter(it => it.type === 'service').sort((a, b) => b.name.length - a.name.length);
+      let matchedItem = serviceItems.find(it => it.name.toLowerCase() === rawPkgName)
+        || serviceItems.find(it => rawPkgName.includes(it.name.toLowerCase()))
+        || (rawPkgName.includes('ritual') ? CATALOG_ITEMS.find(it => it.id === 'srv-ritual') : null)
+        || (rawPkgName.includes('cut') && (rawPkgName.includes('shave') || rawPkgName.includes('trim')) ? CATALOG_ITEMS.find(it => it.id === 'srv-cut-shave') : null)
+        || ((rawPkgName.includes('shave') || rawPkgName.includes('trim') || rawPkgName.includes('beard')) ? CATALOG_ITEMS.find(it => it.id === 'srv-shave-trim') : null)
+        || CATALOG_ITEMS.find(it => it.id === 'srv-cut');
 
       if (matchedItem) {
         addToPosCart(matchedItem.id);
       }
 
-      // Add addons if present
+      // Add addons if present (dari array booking.addons atau teks " + Addon1, Addon2")
+      const addonCandidates = [];
       if (booking.addons && Array.isArray(booking.addons)) {
-        booking.addons.forEach(a => {
-          const matchedAddon = CATALOG_ITEMS.find(it => it.name.toLowerCase().includes(a.name.toLowerCase()));
-          if (matchedAddon) addToPosCart(matchedAddon.id);
+        booking.addons.forEach(a => { if (a && a.name) addonCandidates.push(String(a.name).toLowerCase()); });
+      } else if (booking.serviceName && String(booking.serviceName).includes(' + ')) {
+        String(booking.serviceName).split(' + ').slice(1).join(',').split(',').forEach(s => {
+          const clean = s.trim().toLowerCase();
+          if (clean) addonCandidates.push(clean);
         });
       }
+      addonCandidates.forEach(aName => {
+        const matchedAddon = CATALOG_ITEMS.find(it =>
+          it.type === 'addon' && (
+            it.name.toLowerCase().includes(aName) ||
+            aName.includes(it.name.toLowerCase()) ||
+            (aName.includes('pijat') && it.id === 'add-massage') ||
+            (aName.includes('masker') && it.id === 'add-mask') ||
+            (aName.includes('spa') && it.id === 'add-spa')
+          )
+        );
+        if (matchedAddon) addToPosCart(matchedAddon.id);
+      });
 
       // Auto update notes banner
       if (booking.guestNotes) {
@@ -13136,16 +13168,6 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       currentSelectedCustomerId = '';
       unlinkPosBookingSession();
 
-      // Also dispatch optional cloud clear to Google Apps Script (if re-deployed with clear_all_bookings)
-      try {
-        fetch(getCloudWebhookUrl(), {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'clear_all_bookings', key: 'gw_ledger_sec_2050' })
-        }).catch(() => {});
-      } catch (e) {}
-
       renderPosCart();
       renderPosItems(CATALOG_ITEMS);
       refreshPosCustomerDropdown();
@@ -13157,7 +13179,25 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       updateMetrics();
       renderAnalyticsDashboard();
       closeSettingsModal();
-      alert('Berhasil! Seluruh data uji coba telah dibersihkan (0 entri). Website siap digunakan dari kondisi awal.');
+
+      // Verifikasi langsung ke Google Apps Script agar Owner tahu apakah baris Google Sheet ikut terhapus
+      fetch(getCloudWebhookUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'clear_all_bookings', key: 'gw_ledger_sec_2050' }),
+        redirect: 'follow'
+      }).then(r => r.text()).then(txt => {
+        try {
+          const res = JSON.parse(txt);
+          if (res && res.status === 'success' && typeof res.removedRows === 'number') {
+            alert(`Berhasil! Data lokal (0 entri) dan ${res.removedRows} baris uji coba di Google Sheet Master telah dihapus bersih.`);
+            return;
+          }
+        } catch (e) {}
+        alert('Data lokal di browser sudah dibersihkan (0 entri).\n\n⚠️ PERHATIAN: Google Sheet Cloud belum ikut terhapus karena Google Apps Script live masih versi lama. Deploy ulang google-calendar-sync.gs versi terbaru lalu ulangi tombol ini.');
+      }).catch(() => {
+        alert('Data lokal di browser sudah dibersihkan (0 entri), namun koneksi ke Google Sheet Cloud tidak dapat diverifikasi.');
+      });
     }
 
     function exportAnalyticsCSV(scope) {
@@ -13791,6 +13831,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       statusSpan.style.color = "#fbbf24";
       consoleOut.textContent = `[${new Date().toLocaleTimeString()}] Menyiapkan payload simulasi webhook Google Calendar & WhatsApp...`;
 
+      const priceByService = {
+        'The Ritual': 'Rp 590.000',
+        'The Cut & Shave / Trim': 'Rp 420.000',
+        'The Cut': 'Rp 240.000',
+        'The Shave / Trim': 'Rp 180.000'
+      };
       const dummyPayload = {
         bookingCode: "SBX-" + Date.now().toString().slice(-4),
         guestName: guestName,
@@ -13799,7 +13845,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         barberName: barber,
         dateKey: new Date().toISOString().split('T')[0],
         timeSlot: "14:00",
-        totalPrice: service.includes('350') ? "Rp 350.000" : (service.includes('210') ? "Rp 210.000" : "Rp 150.000")
+        totalPrice: priceByService[service] || "Rp 240.000"
       };
 
       GreenwoodAdminDB.simulateGoogleApiDispatch(dummyPayload).then(resp => {
@@ -13816,6 +13862,57 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           `=== PAYLOAD TERKIRIM ===\n` +
           JSON.stringify(dummyPayload, null, 2);
       });
+    }
+
+    async function runLiveCloudHealthCheck() {
+      const box = document.getElementById('liveHealthOutput');
+      const btn = document.getElementById('btnCheckLiveHealth');
+      if (!box) return;
+      box.style.display = 'block';
+      box.style.color = '#fde68a';
+      box.textContent = '⏳ Memeriksa Google Apps Script live, akun pengirim email, dan perangkat Fonnte WA...';
+      if (btn) btn.disabled = true;
+
+      try {
+        const base = getCloudWebhookUrl();
+        const sep = base.includes('?') ? '&' : '?';
+        const res = await fetch(`${base}${sep}action=health&key=gw_ledger_sec_2050`, { redirect: 'follow' });
+        const raw = await res.text();
+        let data = null;
+        try { data = JSON.parse(raw); } catch (e) {}
+
+        if (!data || data.status !== 'success') {
+          box.style.color = '#fca5a5';
+          box.textContent =
+            '❌ GOOGLE APPS SCRIPT LIVE MASIH VERSI LAMA (BELUM DI-DEPLOY ULANG)\n' +
+            `• Respons server : ${String(raw || '').slice(0, 140)}\n` +
+            '• Solusi         : Buka script.google.com pakai akun salretailventures@gmail.com,\n' +
+            '                   paste isi terbaru google-calendar-sync.gs, lalu klik Deploy -> New deployment.';
+          return;
+        }
+
+        const f = data.fonnteDevice || {};
+        const emailOk = Boolean(data.effectiveSenderOk);
+        const waConnected = String(f.deviceStatus || '').toLowerCase() === 'connect';
+        const waNumOk = Boolean(f.matchesAdminPhone);
+        const allOk = emailOk && waConnected && waNumOk;
+
+        box.style.color = allOk ? '#86efac' : '#fde68a';
+        box.textContent =
+          `${allOk ? '✅ SEMUA SISTEM CLOUD SEHAT' : '⚠️ PERLU TINDAKAN DI AKUN CLOUD'}\n` +
+          `• Versi GAS Live  : ${data.version || '-'} (${data.timestampWib || '-'} WIB)\n` +
+          `• Pengirim Email  : ${data.deployerEmail || '-'} ${emailOk ? '✅' : '❌ (harus ' + data.adminEmail + ')'}\n` +
+          `• Target Admin    : ${data.adminEmail || '-'} | WA: +${data.adminPhone || '-'}\n` +
+          `• Token Fonnte    : ${data.fonnteTokenTail || '-'}\n` +
+          `• Nomor Fonnte    : ${f.deviceRaw || '-'} ${waNumOk ? '✅ cocok' : '❌ BEDA dari +62 819-9115-3322'}\n` +
+          `• Status Fonnte   : ${f.deviceStatus || '-'} ${waConnected ? '✅ terhubung' : '❌ TERPUTUS (scan ulang QR di md.fonnte.com)'}\n` +
+          `• Kuota Fonnte    : ${f.quota || '-'} (Paket: ${f.package || '-'}, Exp: ${f.expired || '-'})`;
+      } catch (err) {
+        box.style.color = '#fca5a5';
+        box.textContent = `❌ Gagal menghubungi webhook GAS: ${err.message || err}`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     // Reservation ledger management
