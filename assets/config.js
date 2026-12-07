@@ -28,7 +28,7 @@ const GREENWOOD_CONFIG = {
     parkingInfo: "7 minutes from Whoosh Padalarang and 5 minutes from the Padalarang toll exit. Free parking right in front of the door.",
     paymentNotice: "",
     cancellationNotice: "Kindly advise our concierge at least 3 hours prior if you need to reschedule.",
-    googleCalendarWebhookUrl: "https://script.google.com/macros/s/AKfycbxRBWMlBulc_Dwozi0WopJHzmvQ0Tp0MjagP6bIAMWm-p0bwM2T7vIhJLQ27y4kDDNDHA/exec"
+    googleCalendarWebhookUrl: "https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec"
   },
 
   // 2. OPERATING HOURS (10 Hours Daily • TUESDAY CLOSED)

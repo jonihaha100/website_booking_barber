@@ -16,7 +16,7 @@
 const crypto = require('crypto');
 
 const DEFAULT_GAS_WEBHOOK =
-  'https://script.google.com/macros/s/AKfycbxRBWMlBulc_Dwozi0WopJHzmvQ0Tp0MjagP6bIAMWm-p0bwM2T7vIhJLQ27y4kDDNDHA/exec';
+  'https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec';
 
 const ALLOWED_ORIGINS = [
   'https://greenwood.id',
