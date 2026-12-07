@@ -453,6 +453,18 @@ const GreenwoodBookingStore = {
     return slots;
   },
 
+  // Convert epoch ms to Asia/Jakarta (WIB, UTC+7) dateKey & minutes from midnight
+  _epochToWibParts: function(epochMs) {
+    const ms = Number(epochMs);
+    if (!ms || isNaN(ms)) return null;
+    const wib = new Date(ms + 7 * 60 * 60 * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return {
+      dateKey: `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-${pad(wib.getUTCDate())}`,
+      minutes: wib.getUTCHours() * 60 + wib.getUTCMinutes()
+    };
+  },
+
   // Compute effective slot duration in minutes (supports Early-Release & Overrun Auto-Extend)
   getEffectiveBookingDuration: function(b) {
     if (!b) return 45;
@@ -470,6 +482,59 @@ const GreenwoodBookingStore = {
     }
 
     return standardDur;
+  },
+
+  // Compute occupied [start, end] minute interval on booking's dateKey:
+  // - Confirmed/Pending: [scheduledStart, scheduledStart + standardDur]
+  // - In-Progress (after receptionist ACC "Mulai"): shifts end by actual startedAt if guest arrived late,
+  //   and auto-extends live past standardDur until cashier finishes payment ("Bayar & Stop").
+  // - Completed (locked by POS payment): releases remaining slots immediately at actual completedAt.
+  getEffectiveBookingInterval: function(b, nowMs) {
+    if (!b) return null;
+    const st = (b.status || '').toLowerCase();
+    if (st === 'cancelled' || st === 'no-show') return null;
+
+    const parts = String(b.timeSlot || '10:00').split(':').map(Number);
+    const schedStart = (parts[0] || 0) * 60 + (parts[1] || 0);
+    const standardDur = Number(b.totalDuration) || 45;
+    const refNow = typeof nowMs === 'number' ? nowMs : Date.now();
+    const startParts = b.startedAt ? this._epochToWibParts(b.startedAt) : null;
+    const hasSameDayStart = Boolean(startParts && startParts.dateKey === b.dateKey);
+    const actualStart = hasSameDayStart ? startParts.minutes : schedStart;
+
+    if (st === 'in-progress') {
+      const nowParts = this._epochToWibParts(refNow);
+      const isToday = Boolean(nowParts && nowParts.dateKey === b.dateKey);
+      const liveElapsedEnd = hasSameDayStart
+        ? (actualStart + Math.max(standardDur, Math.ceil(Math.max(1, refNow - Number(b.startedAt)) / 60000)))
+        : (schedStart + standardDur);
+      const minExpectedEnd = Math.max(actualStart + standardDur, isToday ? nowParts.minutes : 0);
+      return {
+        start: Math.min(schedStart, actualStart),
+        end: Math.max(liveElapsedEnd, minExpectedEnd)
+      };
+    }
+
+    if (st === 'completed') {
+      const endParts = b.completedAt ? this._epochToWibParts(b.completedAt) : null;
+      if (endParts && endParts.dateKey === b.dateKey) {
+        const baseStart = hasSameDayStart ? Math.min(schedStart, actualStart) : schedStart;
+        return {
+          start: baseStart,
+          end: Math.max(baseStart + 1, endParts.minutes)
+        };
+      }
+      const effDur = (typeof b.actualDuration === 'number' && b.actualDuration > 0) ? b.actualDuration : standardDur;
+      return {
+        start: Math.min(schedStart, actualStart),
+        end: actualStart + effDur
+      };
+    }
+
+    return {
+      start: schedStart,
+      end: schedStart + standardDur
+    };
   },
 
   // Resolve canonical barber ID from barber ID or display name
@@ -497,7 +562,7 @@ const GreenwoodBookingStore = {
 
     if (s.includes('black mask') || s.includes('mask')) base += 20;
     if (s.includes('hair spa') || s.includes('spa')) base += 20;
-    if (s.includes('massage')) base += 20;
+    if ((s.includes('massage') || s.includes('pijat')) && base < 75) base += 15;
     return base;
   },
 
@@ -817,15 +882,14 @@ const GreenwoodBookingStore = {
     };
 
     if (barberId && barberId !== 'any') {
-      // Specific barber: Check for overlapping bookings using live effective duration
+      // Specific barber: Check for overlapping bookings using live check-in / POS-stop interval
       for (const b of dayBookings) {
         if (matchesBarber(b, barberId)) {
-          const [bStartH, bStartM] = (b.timeSlot || '10:00').split(':').map(Number);
-          const bStart = bStartH * 60 + bStartM;
-          const bEnd = bStart + this.getEffectiveBookingDuration(b);
+          const interval = this.getEffectiveBookingInterval(b);
+          if (!interval) continue;
 
           // Conflict if time intervals overlap
-          if (startMinutesFromMidnight < bEnd && endMinutesFromMidnight > bStart) {
+          if (startMinutesFromMidnight < interval.end && endMinutesFromMidnight > interval.start) {
             return false;
           }
         }
@@ -838,10 +902,9 @@ const GreenwoodBookingStore = {
         let isBarberFree = true;
         for (const b of dayBookings) {
           if (matchesBarber(b, bId)) {
-            const [bStartH, bStartM] = (b.timeSlot || '10:00').split(':').map(Number);
-            const bStart = bStartH * 60 + bStartM;
-            const bEnd = bStart + this.getEffectiveBookingDuration(b);
-            if (startMinutesFromMidnight < bEnd && endMinutesFromMidnight > bStart) {
+            const interval = this.getEffectiveBookingInterval(b);
+            if (!interval) continue;
+            if (startMinutesFromMidnight < interval.end && endMinutesFromMidnight > interval.start) {
               isBarberFree = false;
               break;
             }
