@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261208_v21"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v21"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261208_v21"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v21"></script>
+  <script src="assets/config.js?v=20261208_v22"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v22"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261208_v22"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v22"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -1175,6 +1175,21 @@
       if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
     });
 
+    window.addEventListener('greenwood:pgStatusChanged', (ev) => {
+      const det = ev && ev.detail ? ev.detail : null;
+      if (!det || String(det.nextStatus || '').toUpperCase() !== 'PAID') return;
+      loadLocalState();
+      if (currentReceiptTx && det.orderId && String(currentReceiptTx.pgOrderId || '').toLowerCase() === String(det.orderId).toLowerCase()) {
+        currentReceiptTx.pgStatus = 'PAID';
+        const badge = document.getElementById('receiptPgStatusBadge');
+        if (badge) { badge.style.color = '#4ade80'; badge.textContent = '✓ PEMBAYARAN LUNAS (iPay88) — Timer Kursi STOP!'; }
+        const actions = document.getElementById('receiptPgPendingActions');
+        if (actions) actions.style.display = 'none';
+        renderPrintableReceipt(currentReceiptTx);
+      }
+      renderAll();
+    });
+
     function populateBarberSelectors() {
       const slots = GreenwoodAdminDB.getChairSlots();
       const opts = slots.map(s => `<option value="${esc(s.chairId)}">${esc(s.chairLabel)} · ${esc(s.barberName)}${s.isStandby ? ' (Cadangan)' : ''}</option>`).join('');
@@ -1215,6 +1230,13 @@
         if (dot) dot.className = 'sync-dot err';
         if (lbl) lbl.textContent = 'Mode Lokal';
       });
+
+      if (GreenwoodAdminDB.syncPgTransactionsFromCloud) {
+        GreenwoodAdminDB.syncPgTransactionsFromCloud().then(() => {
+          loadLocalState();
+          renderAll();
+        }).catch(() => {});
+      }
     }
 
     function switchView(viewId) {
@@ -1404,15 +1426,56 @@
       const barberSel = document.getElementById('billBarberSelect');
       if (barberSel && bill.barberId) barberSel.value = bill.barberId;
 
-      // Session Banner
+      // Session Banner (+ Auto-Deteksi Tagihan iPay88 PENDING pada kursi ini agar tidak pernah macet!)
       const banner = document.getElementById('activeSessionBanner');
       if (bill.status === 'IN_PROGRESS' && bill.bookingCode) {
         banner.style.display = 'block';
         const clk = document.getElementById('billStopwatchClock');
         clk.setAttribute('data-started-at', String(bill.startedAt || Date.now()));
         clk.textContent = formatElapsed(bill.startedAt || Date.now());
+
+        const pgList = GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : [];
+        const bPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(bill.customerPhone) : '';
+        const bName = String(bill.customerName || '').trim().toLowerCase();
+        const pendingPg = pgList.find(p => {
+          if (!p || String(p.status || '').toUpperCase() !== 'PENDING') return false;
+          if (bill.pgOrderId && String(p.orderId || '').toLowerCase() === String(bill.pgOrderId).toLowerCase()) return true;
+          const pPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(p.customerPhone) : '';
+          const pName = String(p.customerName || '').trim().toLowerCase();
+          return (bPhone && pPhone && pPhone === bPhone) || (bName && bName !== 'walk-in guest' && pName === bName);
+        }) || null;
+
+        const safeCode = esc(bill.bookingCode).replace(/'/g, "\\'");
+        const safeChair = esc(selectedChairId).replace(/'/g, "\\'");
+        let pendingHtml = '';
+        if (pendingPg || bill.pgOrderId) {
+          const refNo = (pendingPg && pendingPg.orderId) || bill.pgOrderId;
+          const amt = (pendingPg && Number(pendingPg.amount)) || 0;
+          const safeRef = esc(refNo).replace(/'/g, "\\'");
+          const pgCfgEnv = (GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig().environment : 'sandbox') || 'sandbox';
+          const isSandbox = String(pgCfgEnv).toLowerCase() !== 'production';
+          pendingHtml = `
+            <div style="margin-top:8px; padding:8px; border-radius:7px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45);">
+              <div style="font-size:11.5px; font-weight:700; color:#fde68a; margin-bottom:6px;">
+                ⏳ Menunggu Pelunasan iPay88: <code>${esc(refNo)}</code> (${esc((pendingPg && pendingPg.channel) || 'iPay88')})
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-outline" style="font-size:11px; padding:5px 9px;" onclick="checkReceiptPgNow('${safeRef}','${safeCode}','${safeChair}', true)">🔄 Cek Status</button>
+                ${isSandbox ? `<button type="button" class="btn-outline" style="font-size:11px; padding:5px 9px; border-color:#38bdf8; color:#7dd3fc;" onclick="simulateReceiptPgPaid('${safeRef}','${safeCode}','${safeChair}', ${amt})">⚡ Simulasi Lunas (Sandbox)</button>` : ''}
+                <button type="button" class="btn-start" style="font-size:11px; padding:5px 10px;" onclick="confirmReceiptPgPaidManual('${safeRef}','${safeCode}','${safeChair}', ${amt})">✓ Konfirmasi Sudah Bayar &amp; Stop Timer</button>
+              </div>
+            </div>
+          `;
+        } else {
+          pendingHtml = `
+            <div style="margin-top:6px;">
+              <button type="button" class="btn-outline" style="font-size:10.5px; padding:4px 8px; border-color:rgba(34,197,94,0.45); color:#86efac;" onclick="forceStopPaidSession('${safeCode}','${safeChair}')">⏹ Sudah Bayar? Stop &amp; Kunci Timer Manual</button>
+            </div>
+          `;
+        }
+
         document.getElementById('billSessionInfo').innerHTML =
-          `<strong>${esc(bill.bookingCode)}</strong> &bull; ${esc(bill.customerName || 'Tamu')} (Est. ${bill.standardDuration || 45} mnt) &mdash; <em>Otomatis STOP &amp; terkunci saat lunas.</em>`;
+          `<div><strong>${esc(bill.bookingCode)}</strong> &bull; ${esc(bill.customerName || 'Tamu')} (Est. ${bill.standardDuration || 45} mnt) &mdash; <em>Otomatis STOP &amp; terkunci saat lunas.</em></div>${pendingHtml}`;
       } else {
         banner.style.display = 'none';
       }
@@ -1619,17 +1682,33 @@
       const btn = document.getElementById('btnExecutePay');
       btn.disabled = true;
 
+      // Resolve target booking In-Progress secara otomatis agar timer kursi PASTI terdeteksi saat bayar
+      let targetBookingCode = bill.bookingCode || '';
+      if (!targetBookingCode) {
+        const bPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(bill.customerPhone) : '';
+        const bName = String(bill.customerName || '').trim().toLowerCase();
+        const matchRunning = currentBookings.find(b => {
+          if (!b || !b.bookingCode || b.isPosReceipt) return false;
+          if (String(b.status || '').toLowerCase() !== 'in-progress') return false;
+          const sameChair = selectedChairId !== 'walkin' && GreenwoodAdminDB.resolveChairIdForBooking(b) === selectedChairId;
+          const sameGuest = (bPhone && GreenwoodAdminDB.normalizePhoneDigits(b.guestPhone) === bPhone) ||
+            (bName && bName !== 'walk-in guest' && String(b.guestName || '').trim().toLowerCase() === bName);
+          return sameChair || sameGuest;
+        });
+        if (matchRunning) targetBookingCode = matchRunning.bookingCode;
+      }
+
       try {
         let pgRes = null;
         if (isIpay) {
           btn.textContent = '⏳ Menghubungi iPay88...';
-          const channelType = pm.includes('Credit') ? 'credit_card' : (pm.includes('Virtual Account') ? 'virtual_account' : 'qris');
-          const paymentId = channelType === 'credit_card'
+          const channelKey = pm.includes('Credit') ? 'credit' : (pm.includes('Virtual Account') ? 'va' : 'qris');
+          const paymentId = channelKey === 'credit'
             ? document.getElementById('pgCcChannel').value
-            : (channelType === 'virtual_account' ? document.getElementById('pgVaBank').value : document.getElementById('pgQrisChannel').value);
+            : (channelKey === 'va' ? document.getElementById('pgVaBank').value : document.getElementById('pgQrisChannel').value);
           const customRef = (document.getElementById('pgRefInput')?.value || '').trim();
           pgRes = await GreenwoodAdminDB.initiateIpay88Checkout({
-            channelType: channelType,
+            channel: channelKey,
             paymentId: paymentId,
             amount: total,
             refNo: customRef || undefined,
@@ -1656,7 +1735,7 @@
           cashTendered: cashTendered,
           changeDue: changeDue,
           rebooked: rebooked,
-          pendingBookingCode: isIpay ? (bill.bookingCode || '') : '',
+          pendingBookingCode: isIpay ? targetBookingCode : '',
           pgOrderId: pgRes ? (pgRes.refNo || pgRes.orderId || '') : '',
           pgProvider: isIpay ? 'ipay88' : '',
           pgStatus: pgRes ? (pgRes.status || 'PENDING') : 'PAID',
@@ -1674,15 +1753,15 @@
           pgResponseUrl: pgRes ? (pgRes.responseUrl || '') : '',
           pgBackendUrl: pgRes ? (pgRes.backendUrl || '') : '',
           pgMode: pgRes ? (pgRes.mode || '') : '',
-          notes: bill.bookingCode ? `Checkout Reservasi ${bill.bookingCode}` : `POS ${bill.chairLabel}`
+          notes: targetBookingCode ? `Checkout Reservasi ${targetBookingCode}` : `POS ${bill.chairLabel}`
         });
 
         const isPendingPg = isIpay && String(txRecord.pgStatus || '').toUpperCase() === 'PENDING';
 
         // AUTO-STOP TIMER KURSI SAAT PEMBAYARAN LUNAS!
         let completedSession = null;
-        if (!isPendingPg && bill.bookingCode) {
-          completedSession = finalizeChairBookingSession(bill.bookingCode, txRecord);
+        if (!isPendingPg && targetBookingCode) {
+          completedSession = finalizeChairBookingSession(targetBookingCode, txRecord);
         }
 
         // Push POS transaction to Cloud
@@ -1693,7 +1772,7 @@
           GreenwoodAdminDB.clearOpenBill(selectedChairId);
           document.getElementById('cashTendered').value = '';
         } else {
-          GreenwoodAdminDB.saveOpenBill(selectedChairId, { pgOrderId: txRecord.pgOrderId });
+          GreenwoodAdminDB.saveOpenBill(selectedChairId, { pgOrderId: txRecord.pgOrderId, bookingCode: targetBookingCode });
         }
 
         renderAll();
@@ -1972,7 +2051,17 @@
           inner += `<div style="color:#fca5a5; font-size:11.5px; margin-top:4px;">Catatan Gateway: ${esc(tx.pgError)}</div>`;
         }
         if (!isPaid) {
-          inner += `<div style="margin-top:8px;"><button type="button" class="btn-outline" onclick="checkReceiptPgNow('${esc(tx.pgOrderId)}', '${esc(tx.pendingBookingCode || '')}', '${esc(chairIdForPending || '')}')">🔄 Cek Status Pembayaran Sekarang</button></div>`;
+          const pgCfgEnv = (GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig().environment : 'sandbox') || 'sandbox';
+          const isSandbox = String(pgCfgEnv).toLowerCase() !== 'production';
+          const safeRef = esc(tx.pgOrderId).replace(/'/g, "\\'");
+          const safeBCode = esc(tx.pendingBookingCode || '').replace(/'/g, "\\'");
+          const safeChair = esc(chairIdForPending || '').replace(/'/g, "\\'");
+          inner += `<div id="receiptPgStatusNote" style="font-size:11px; color:var(--muted); margin-top:6px;">⏱ Timer kursi otomatis berhenti &amp; terkunci saat status berubah LUNAS.</div>`;
+          inner += `<div id="receiptPgPendingActions" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <button type="button" class="btn-outline" style="justify-content:center;" onclick="checkReceiptPgNow('${safeRef}', '${safeBCode}', '${safeChair}', true)">🔄 Cek Status Pembayaran iPay88</button>
+            ${isSandbox ? `<button type="button" class="btn-outline" style="justify-content:center; border-color:#38bdf8; color:#7dd3fc;" onclick="simulateReceiptPgPaid('${safeRef}', '${safeBCode}', '${safeChair}', ${Number(tx.total) || 0})">⚡ Simulasi Lunas (iPay88 Sandbox)</button>` : ''}
+            <button type="button" class="btn-start" style="width:100%;" onclick="confirmReceiptPgPaidManual('${safeRef}', '${safeBCode}', '${safeChair}', ${Number(tx.total) || 0})">✓ Konfirmasi Sudah Bayar &amp; Stop Timer Kursi</button>
+          </div>`;
         }
         pgSec.innerHTML = inner;
 
@@ -1990,7 +2079,7 @@
 
         if (!isPaid) {
           stopPgPoll();
-          pgPollTimer = setInterval(() => checkReceiptPgNow(tx.pgOrderId, tx.pendingBookingCode || '', chairIdForPending || ''), 5000);
+          pgPollTimer = setInterval(() => checkReceiptPgNow(tx.pgOrderId, tx.pendingBookingCode || '', chairIdForPending || '', false), 5000);
         }
       } else {
         pgSec.style.display = 'none';
@@ -2010,23 +2099,72 @@
       document.body.appendChild(f); f.submit(); f.remove();
     }
 
-    async function checkReceiptPgNow(orderId, pendingBookingCode, chairId) {
+    function handlePgPaidSettlement(orderId, pendingBookingCode, chairId) {
+      stopPgPoll();
+      const badge = document.getElementById('receiptPgStatusBadge');
+      if (badge) { badge.style.color = '#4ade80'; badge.textContent = '✓ PEMBAYARAN LUNAS (iPay88) — Timer Kursi STOP!'; }
+      const actions = document.getElementById('receiptPgPendingActions');
+      if (actions) actions.style.display = 'none';
+      const note = document.getElementById('receiptPgStatusNote');
+      if (note) { note.style.color = '#86efac'; note.textContent = '✓ Sesi kursi telah otomatis dihentikan & terkunci ke Cloud.'; }
+
+      let completed = null;
+      if (pendingBookingCode) {
+        completed = finalizeChairBookingSession(pendingBookingCode, currentReceiptTx);
+      }
+      if (currentReceiptTx && (!orderId || String(currentReceiptTx.pgOrderId || '').toLowerCase() === String(orderId).toLowerCase())) {
+        currentReceiptTx.pgStatus = 'PAID';
+        if (completed) {
+          currentReceiptTx.actualDuration = completed.actualDuration;
+          currentReceiptTx.standardDuration = completed.totalDuration || 45;
+        }
+        renderPrintableReceipt(currentReceiptTx);
+      }
+      if (chairId) GreenwoodAdminDB.clearOpenBill(chairId);
+      loadLocalState();
+      renderAll();
+    }
+
+    async function checkReceiptPgNow(orderId, pendingBookingCode, chairId, isManualClick) {
       if (!GreenwoodAdminDB.checkPgStatus) return;
+      const note = document.getElementById('receiptPgStatusNote');
+      if (isManualClick && note) { note.style.color = '#fde68a'; note.textContent = '⏳ Mengecek status terbaru dari server iPay88...'; }
       try {
         const res = await GreenwoodAdminDB.checkPgStatus(orderId);
-        if (res && String(res.status || '').toUpperCase() === 'PAID') {
-          stopPgPoll();
-          const badge = document.getElementById('receiptPgStatusBadge');
-          if (badge) { badge.style.color = '#4ade80'; badge.textContent = '✓ PEMBAYARAN LUNAS (iPay88) — Timer Kursi STOP!'; }
-          if (currentReceiptTx && currentReceiptTx.pgOrderId === orderId) {
-            currentReceiptTx.pgStatus = 'PAID';
-            renderPrintableReceipt(currentReceiptTx);
-          }
-          if (pendingBookingCode) finalizeChairBookingSession(pendingBookingCode, null);
-          if (chairId) GreenwoodAdminDB.clearOpenBill(chairId);
-          renderAll();
+        const st = String((res && res.record && res.record.status) || (res && res.status) || '').toUpperCase();
+        if (st === 'PAID') {
+          handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
+        } else if (isManualClick) {
+          const msg = 'Status iPay88 masih PENDING. Jika tamu sudah menunjukkan bukti bayar, klik "Konfirmasi Sudah Bayar & Stop Timer Kursi".';
+          if (note) { note.style.color = '#fde68a'; note.textContent = '⏳ ' + msg; }
+          else alert(msg);
         }
-      } catch (e) {}
+      } catch (e) {
+        if (isManualClick && note) { note.style.color = '#fca5a5'; note.textContent = 'Gagal memeriksa status gateway.'; }
+      }
+    }
+
+    async function simulateReceiptPgPaid(orderId, pendingBookingCode, chairId, amount) {
+      if (!GreenwoodAdminDB.simulatePgCallback) return;
+      await GreenwoodAdminDB.simulatePgCallback({ orderId: orderId, status: 'PAID', amount: Number(amount) || 0 });
+      handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
+    }
+
+    function confirmReceiptPgPaidManual(orderId, pendingBookingCode, chairId, amount) {
+      if (!confirm(`Konfirmasi pembayaran RefNo ${orderId} sudah diterima LUNAS dan hentikan timer kursi sekarang?`)) return;
+      if (GreenwoodAdminDB.confirmManualPgPaid) {
+        GreenwoodAdminDB.confirmManualPgPaid({ orderId: orderId, amount: Number(amount) || 0 });
+      }
+      handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
+    }
+
+    function forceStopPaidSession(bookingCode, chairId) {
+      if (!bookingCode) return;
+      if (!confirm(`Hentikan & kunci timer sesi ${bookingCode} (tandai selesai/lunas)?`)) return;
+      finalizeChairBookingSession(bookingCode, null);
+      if (chairId) GreenwoodAdminDB.clearOpenBill(chairId);
+      loadLocalState();
+      renderAll();
     }
 
     // =========================================================================

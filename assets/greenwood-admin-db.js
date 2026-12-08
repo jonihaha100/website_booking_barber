@@ -3338,6 +3338,55 @@
         );
       }
 
+      // 3. CENTRALIZED AUTO-STOP: Saat PG berstatus PAID, otomatis STOP & kunci sesi kursi berjalan (cross-portal & cloud!)
+      if (normStatus === 'PAID') {
+        const openBills = this.getOpenBills ? this.getOpenBills() : {};
+        let chairIdsToClear = [];
+        Object.keys(openBills).forEach(cid => {
+          const ob = openBills[cid];
+          if (!ob) return;
+          const matchByPg = ob.pgOrderId && String(ob.pgOrderId).toLowerCase() === cleanOid.toLowerCase();
+          const matchByCode = matchedBookingToStop && ob.bookingCode === matchedBookingToStop;
+          if (matchByPg || matchByCode) {
+            if (!matchedBookingToStop && ob.bookingCode) matchedBookingToStop = ob.bookingCode;
+            chairIdsToClear.push(cid);
+          }
+        });
+
+        // Fallback cocokkan booking In-Progress berdasar No HP / Nama Tamu jika pendingBookingCode belum tersimpan di lokal
+        if (!matchedBookingToStop && typeof window !== 'undefined' && window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.getBookings === 'function') {
+          const allB = window.GreenwoodBookingStore.getBookings() || [];
+          const normPhone = this.normalizePhoneDigits(merged.customerPhone);
+          const normName = String(merged.customerName || '').trim().toLowerCase();
+          const runningMatch = allB.find(b => {
+            if (!b || !b.bookingCode || b.isPosReceipt) return false;
+            if (String(b.status || '').toLowerCase() !== 'in-progress') return false;
+            const bPhone = this.normalizePhoneDigits(b.guestPhone);
+            const bName = String(b.guestName || '').trim().toLowerCase();
+            return (normPhone && bPhone && bPhone === normPhone) || (normName && normName !== 'walk-in guest' && bName === normName);
+          });
+          if (runningMatch) {
+            matchedBookingToStop = runningMatch.bookingCode;
+            const cid = this.resolveChairIdForBooking ? this.resolveChairIdForBooking(runningMatch) : '';
+            if (cid && !chairIdsToClear.includes(cid)) chairIdsToClear.push(cid);
+          }
+        }
+
+        if (matchedBookingToStop && typeof window !== 'undefined' && window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.completeBookingSession === 'function') {
+          const completed = window.GreenwoodBookingStore.completeBookingSession(matchedBookingToStop, matchedReceiptForStop);
+          if (completed) {
+            if (typeof this.pushBookingSessionToCloud === 'function') {
+              this.pushBookingSessionToCloud(completed, 'checkout');
+            }
+            const resolvedChair = this.resolveChairIdForBooking ? this.resolveChairIdForBooking(completed) : '';
+            if (resolvedChair && !chairIdsToClear.includes(resolvedChair)) chairIdsToClear.push(resolvedChair);
+          }
+        }
+        chairIdsToClear.forEach(cid => {
+          if (typeof this.clearOpenBill === 'function') this.clearOpenBill(cid);
+        });
+      }
+
       if (pushToCloud && typeof fetch !== 'undefined') {
         try {
           fetch(getDbCloudWebhookUrl(), {
@@ -3530,6 +3579,40 @@
 
       const saved = this.upsertPgTransaction(ipay88CallbackPayload, true);
       this.logActivity('Webhook BackendPost iPay88 (Sandbox)', `RefNo ${orderId} (${saved.channel}) status: ${saved.status} • TransId: ${transId} • Rp ${resolvedAmount.toLocaleString('id-ID')}.`, 'shift');
+      return { ok: true, record: saved };
+    },
+
+    /**
+     * Konfirmasi Pembayaran PG Diterima oleh Kasir (setelah cek bukti transfer/QRIS/VA/EDC)
+     * Sekaligus otomatis STOP & kunci timer kursi + sinkron ke Cloud & CRM.
+     */
+    confirmManualPgPaid: function (opts) {
+      const params = opts || {};
+      const orderId = String(params.orderId || '').trim();
+      if (!orderId) return { ok: false, error: 'RefNo / Order ID tidak ditemukan.' };
+      const existing = this.getPgTransactions().find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase()) || {};
+      const nowIso = new Date().toISOString();
+      const payload = {
+        orderId: orderId,
+        provider: params.provider || existing.provider || 'ipay88',
+        channel: params.channel || existing.channel || 'iPay88',
+        paymentId: params.paymentId || existing.paymentId || '',
+        amount: Number(params.amount) || Number(existing.amount) || 0,
+        status: 'PAID',
+        pgReference: params.pgReference || existing.pgReference || ('KASIR-' + Date.now().toString().slice(-8)),
+        customerId: params.customerId || existing.customerId || '',
+        customerName: params.customerName || existing.customerName || '',
+        customerPhone: params.customerPhone || existing.customerPhone || '',
+        receiptId: params.receiptId || existing.receiptId || orderId,
+        paidAt: nowIso,
+        verifiedBy: `cashier-confirmed (${this.getActiveActorLabel()})`
+      };
+      const saved = this.upsertPgTransaction(payload, true);
+      this.logActivity(
+        'Konfirmasi Pembayaran PG oleh Kasir',
+        `Kasir mengonfirmasi RefNo ${orderId} (${saved.channel}) LUNAS (Rp ${Number(saved.amount || 0).toLocaleString('id-ID')}). Timer kursi otomatis dihentikan.`,
+        'shift'
+      );
       return { ok: true, record: saved };
     },
 
