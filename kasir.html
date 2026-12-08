@@ -453,6 +453,192 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
     .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+
+    /* DEDICATED THERMAL / PDF RECEIPT PRINT ENGINE */
+    #printReceiptRoot {
+      display: none;
+    }
+
+    @page {
+      size: auto;
+      margin: 0;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+
+      html,
+      body,
+      body.light-mode {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+
+      body.receipt-print-active > *:not(#printReceiptRoot) {
+        display: none !important;
+      }
+
+      body.receipt-print-active #printReceiptRoot {
+        display: block !important;
+        width: 78mm !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        padding: 6mm 4mm 8mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Courier New', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace !important;
+        font-size: 11px !important;
+        line-height: 1.45 !important;
+        font-variant-numeric: tabular-nums !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      #printReceiptRoot .pr-header {
+        text-align: center !important;
+        margin-bottom: 6px !important;
+      }
+      #printReceiptRoot .pr-logo {
+        display: block !important;
+        height: 26px !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin: 0 auto 5px !important;
+        filter: brightness(0) !important;
+      }
+      #printReceiptRoot .pr-brand-fallback {
+        font-family: 'Lora', Georgia, serif !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        letter-spacing: 1.4px !important;
+        color: #000000 !important;
+        margin-bottom: 2px !important;
+      }
+      #printReceiptRoot .pr-addr {
+        font-size: 9.5px !important;
+        line-height: 1.38 !important;
+        color: #000000 !important;
+      }
+      #printReceiptRoot .pr-rule {
+        border: 0 !important;
+        border-top: 1px dashed #000000 !important;
+        margin: 7px 0 !important;
+      }
+      #printReceiptRoot .pr-meta-row,
+      #printReceiptRoot .pr-sum-row,
+      #printReceiptRoot .pr-item-sub,
+      #printReceiptRoot .pr-items-head {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: baseline !important;
+        gap: 8px !important;
+      }
+      #printReceiptRoot .pr-meta-row {
+        font-size: 10.5px !important;
+        margin-bottom: 2px !important;
+      }
+      #printReceiptRoot .pr-meta-label {
+        color: #000000 !important;
+        flex-shrink: 0 !important;
+      }
+      #printReceiptRoot .pr-meta-val {
+        color: #000000 !important;
+        text-align: right !important;
+        word-break: break-word !important;
+      }
+      #printReceiptRoot .pr-items-head {
+        font-size: 9.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.6px !important;
+        text-transform: uppercase !important;
+        padding-bottom: 4px !important;
+        border-bottom: 1px solid #000000 !important;
+        margin-bottom: 5px !important;
+      }
+      #printReceiptRoot .pr-item {
+        margin-bottom: 5px !important;
+      }
+      #printReceiptRoot .pr-item:last-child {
+        margin-bottom: 0 !important;
+      }
+      #printReceiptRoot .pr-item-name {
+        font-weight: 700 !important;
+        font-size: 11px !important;
+        color: #000000 !important;
+      }
+      #printReceiptRoot .pr-item-sub {
+        font-size: 10.5px !important;
+        color: #000000 !important;
+        padding-left: 6px !important;
+      }
+      #printReceiptRoot .pr-sum-row {
+        font-size: 10.5px !important;
+        margin-bottom: 2px !important;
+      }
+      #printReceiptRoot .pr-total-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: baseline !important;
+        gap: 8px !important;
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        border-top: 1.5px solid #000000 !important;
+        border-bottom: 1.5px solid #000000 !important;
+        padding: 4px 0 !important;
+        margin: 5px 0 !important;
+      }
+      #printReceiptRoot .pr-status-bar {
+        text-align: center !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.8px !important;
+        border: 1px solid #000000 !important;
+        padding: 3px 6px !important;
+        margin: 6px 0 2px !important;
+      }
+      #printReceiptRoot .pr-pg-box {
+        text-align: center !important;
+        border: 1px dashed #000000 !important;
+        padding: 6px !important;
+        margin-top: 6px !important;
+      }
+      #printReceiptRoot .pr-va-num {
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        letter-spacing: 1px !important;
+        margin: 4px 0 !important;
+      }
+      #printReceiptRoot .pr-qr-img {
+        display: block !important;
+        width: 136px !important;
+        height: 136px !important;
+        margin: 6px auto 4px !important;
+      }
+      #printReceiptRoot .pr-footer {
+        text-align: center !important;
+        font-size: 9.5px !important;
+        line-height: 1.45 !important;
+        color: #000000 !important;
+        margin-top: 6px !important;
+      }
+      #printReceiptRoot .pr-footer-url {
+        font-weight: 700 !important;
+        letter-spacing: 0.5px !important;
+        margin-top: 3px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -830,11 +1016,14 @@
       <div id="receiptBody" style="font-size:13px; line-height:1.55;"></div>
       <div id="receiptPgSection" style="display:none; margin-top:12px; padding:12px; border:1px solid rgba(56,189,248,0.4); border-radius:8px; background:rgba(56,189,248,0.08); text-align:center;"></div>
       <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
-        <button type="button" class="btn-gold" style="flex:1;" onclick="window.print()">🖨️ Cetak Nota</button>
+        <button type="button" class="btn-gold" style="flex:1;" onclick="printDigitalReceipt()">🖨️ Cetak Nota</button>
         <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline" style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
       </div>
     </div>
   </div>
+
+  <!-- DEDICATED PRINT-ONLY RECEIPT CONTAINER (HIDDEN ON SCREEN, SOLE OUTPUT ON PRINT) -->
+  <div id="printReceiptRoot" aria-hidden="true"></div>
 
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
@@ -844,6 +1033,7 @@
     let syncIntervalId = null;
     let stopwatchIntervalId = null;
     let pgPollTimer = null;
+    let currentReceiptTx = null;
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -1532,9 +1722,155 @@
     }
     function closeReceiptModal() {
       stopPgPoll();
+      document.body.classList.remove('receipt-print-active');
       closeModal('modalReceipt');
     }
+
+    function generateReceiptQrDataUrl(qrText) {
+      if (!qrText) return '';
+      try {
+        if (typeof qrcode === 'function') {
+          const qr = qrcode(0, 'M');
+          qr.addData(String(qrText));
+          qr.make();
+          return qr.createDataURL(5, 6);
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function captureReceiptQrDataUrl(tx) {
+      if (tx && tx.pgQrString) {
+        const direct = generateReceiptQrDataUrl(tx.pgQrString);
+        if (direct) return direct;
+      }
+      const wrap = document.getElementById('receiptQrCanvasWrap');
+      if (!wrap) return '';
+      const canvas = wrap.querySelector('canvas');
+      if (canvas && typeof canvas.toDataURL === 'function') {
+        try { return canvas.toDataURL('image/png'); } catch (e) {}
+      }
+      const img = wrap.querySelector('img');
+      if (img && img.src) return img.src;
+      return '';
+    }
+
+    function buildPrintableReceiptHtml(tx, qrDataUrl) {
+      if (!tx) return '';
+      const items = Array.isArray(tx.items) ? tx.items : [];
+      const computedSub = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const subtotal = Number(tx.subtotal) > 0 ? Number(tx.subtotal) : computedSub;
+      const discount = Math.max(0, Number(tx.discount) || 0);
+      const tip = Math.max(0, Number(tx.tip) || 0);
+      const total = Number(tx.total || 0);
+      const bookingCode = tx.bookingCode || tx.linkedBookingCode || tx.pendingBookingCode || '';
+      const cashier = tx.cashierName || (() => {
+        const acc = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveAccount) ? GreenwoodAdminDB.getActiveAccount() : null;
+        return acc ? acc.displayName : 'Kasir Greenwood';
+      })();
+      const phoneStr = (tx.customerPhone && tx.customerPhone !== '-') ? String(tx.customerPhone) : '';
+      const pgStatusUpper = String(tx.pgStatus || 'PAID').toUpperCase();
+      const isPending = Boolean(tx.pgOrderId) && pgStatusUpper !== 'PAID';
+
+      const itemsHtml = items.map(it => {
+        const qty = Number(it.qty || 1);
+        const unit = Number(it.price || 0);
+        const lineTotal = unit * qty;
+        return `
+          <div class="pr-item">
+            <div class="pr-item-name">${esc(it.name || 'Layanan')}</div>
+            <div class="pr-item-sub">
+              <span>${qty} x ${rupiah(unit)}</span>
+              <span>${rupiah(lineTotal)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let pgPrintHtml = '';
+      if (tx.pgOrderId) {
+        const qrSrc = qrDataUrl || tx.pgQrImageUrl || '';
+        pgPrintHtml = `
+          <div class="pr-pg-box">
+            <div style="font-weight:700; font-size:10px;">${esc(tx.pgApiTitle || tx.paymentMethod)}</div>
+            <div style="font-size:9.5px; margin-top:2px;">RefNo: <strong>${esc(tx.pgOrderId)}</strong></div>
+            ${(isPending && tx.pgVaNumber && !tx.pgQrString) ? `<div style="font-size:9.5px; margin-top:4px;">NO. VIRTUAL ACCOUNT</div><div class="pr-va-num">${esc(tx.pgVaNumber)}</div>` : ''}
+            ${(isPending && qrSrc) ? `<img src="${esc(qrSrc)}" alt="QRIS" class="pr-qr-img"><div style="font-size:9px;">Scan QRIS untuk menyelesaikan pembayaran</div>` : ''}
+            ${(isPending && tx.pgExpiredDate) ? `<div style="font-size:9px; margin-top:3px;">Batas Bayar: ${esc(tx.pgExpiredDate)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="pr-header">
+          <img src="assets/greenwood_logo_transparent.png" alt="GREENWOOD BARBERS" class="pr-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <div class="pr-brand-fallback" style="display:none;">GREENWOOD BARBERS</div>
+          <div class="pr-addr">
+            Ruko PancaTengah, Jl. Parahyangan No. 87<br>
+            Kota Baru Parahyangan, Padalarang<br>
+            Telp / WA: +62 819-9115-3322
+          </div>
+        </div>
+        <hr class="pr-rule">
+        <div class="pr-meta-row"><span class="pr-meta-label">No. Nota</span><strong class="pr-meta-val">${esc(tx.receiptNumber)}</strong></div>
+        <div class="pr-meta-row"><span class="pr-meta-label">Tanggal</span><span class="pr-meta-val">${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}</span></div>
+        <div class="pr-meta-row"><span class="pr-meta-label">Kasir</span><span class="pr-meta-val">${esc(cashier)}</span></div>
+        ${bookingCode ? `<div class="pr-meta-row"><span class="pr-meta-label">Booking</span><span class="pr-meta-val">${esc(bookingCode)}</span></div>` : ''}
+        <div class="pr-meta-row"><span class="pr-meta-label">Tamu</span><strong class="pr-meta-val">${esc(tx.customerName)}</strong></div>
+        ${phoneStr ? `<div class="pr-meta-row"><span class="pr-meta-label">No. HP</span><span class="pr-meta-val">${esc(phoneStr)}</span></div>` : ''}
+        <div class="pr-meta-row"><span class="pr-meta-label">Barber</span><span class="pr-meta-val">${esc(tx.barberName || '-')}</span></div>
+        <hr class="pr-rule">
+        <div class="pr-items-head"><span>Layanan / Produk</span><span>Jumlah</span></div>
+        ${itemsHtml}
+        <hr class="pr-rule">
+        <div class="pr-sum-row"><span>Subtotal</span><span>${rupiah(subtotal)}</span></div>
+        ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon</span><span>-${rupiah(discount)}</span></div>` : ''}
+        ${tip > 0 ? `<div class="pr-sum-row"><span>Tip Barber</span><span>${rupiah(tip)}</span></div>` : ''}
+        <div class="pr-total-row"><span>TOTAL</span><span>${rupiah(total)}</span></div>
+        <div class="pr-sum-row"><span>Pembayaran</span><strong>${esc(tx.paymentMethod)}</strong></div>
+        ${tx.paymentMethod === 'Cash' ? `
+          <div class="pr-sum-row"><span>Tunai</span><span>${rupiah(tx.cashTendered)}</span></div>
+          <div class="pr-sum-row"><span>Kembalian</span><span>${rupiah(tx.changeDue)}</span></div>
+        ` : ''}
+        <div class="pr-status-bar">${isPending ? 'STATUS : MENUNGGU PEMBAYARAN' : 'STATUS : LUNAS'}</div>
+        ${pgPrintHtml}
+        <hr class="pr-rule">
+        <div class="pr-footer">
+          Terima kasih atas kunjungan Anda.<br>
+          Simpan struk ini sebagai bukti pembayaran.
+          <div class="pr-footer-url">greenwood.id</div>
+        </div>
+      `;
+    }
+
+    function renderPrintableReceipt(tx) {
+      const root = document.getElementById('printReceiptRoot');
+      if (!root || !tx) return;
+      const qrDataUrl = captureReceiptQrDataUrl(tx);
+      root.innerHTML = buildPrintableReceiptHtml(tx, qrDataUrl);
+    }
+
+    function printDigitalReceipt() {
+      if (!currentReceiptTx) return;
+      renderPrintableReceipt(currentReceiptTx);
+      document.body.classList.add('receipt-print-active');
+      const prevTitle = document.title;
+      document.title = `Struk ${currentReceiptTx.receiptNumber || 'Greenwood'} · Greenwood Barbers`;
+      const restoreTitle = () => {
+        document.title = prevTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 1500);
+    }
+
     function openReceiptModal(tx, completedSession, chairIdForPending) {
+      if (!tx.cashierName) {
+        const acc = GreenwoodAdminDB.getActiveAccount();
+        tx.cashierName = acc ? acc.displayName : 'Kasir Greenwood';
+      }
+      currentReceiptTx = tx;
       const body = document.getElementById('receiptBody');
       const itemsHtml = (tx.items || []).map(it =>
         `<div style="display:flex; justify-content:space-between;"><span>${esc(it.name)} x${it.qty || 1}</span><span>${rupiah((it.price || 0) * (it.qty || 1))}</span></div>`
@@ -1546,7 +1882,7 @@
       body.innerHTML = `
         <div style="text-align:center; border-bottom:1px dashed var(--border); padding-bottom:10px; margin-bottom:10px;">
           <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:16px;">GREENWOOD BARBERS</strong><br>
-          <span style="font-size:11px; color:var(--muted);">Ruko PancaTengah, Kota Baru Parahyangan</span><br>
+          <span style="font-size:11px; color:var(--muted);">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan</span><br>
           <code style="font-size:11.5px;">${esc(tx.receiptNumber)}</code> &bull; ${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}
         </div>
         <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
@@ -1590,10 +1926,16 @@
         }
         pgSec.innerHTML = inner;
 
-        if (tx.pgQrString && typeof QRCode !== 'undefined') {
-          try {
-            new QRCode(document.getElementById('receiptQrCanvasWrap'), { text: tx.pgQrString, width: 180, height: 180 });
-          } catch (e) {}
+        if (tx.pgQrString) {
+          const qrWrap = document.getElementById('receiptQrCanvasWrap');
+          const qrUrl = generateReceiptQrDataUrl(tx.pgQrString);
+          if (qrWrap && qrUrl) {
+            qrWrap.innerHTML = `<img src="${qrUrl}" alt="QRIS iPay88" style="display:block; width:180px; height:180px;">`;
+          } else if (qrWrap && typeof QRCode !== 'undefined') {
+            try {
+              new QRCode(qrWrap, { text: tx.pgQrString, width: 180, height: 180 });
+            } catch (e) {}
+          }
         }
 
         if (!isPaid) {
@@ -1604,6 +1946,8 @@
         pgSec.style.display = 'none';
       }
 
+      document.body.classList.add('receipt-print-active');
+      renderPrintableReceipt(tx);
       document.getElementById('modalReceipt').style.display = 'flex';
     }
 
@@ -1624,6 +1968,10 @@
           stopPgPoll();
           const badge = document.getElementById('receiptPgStatusBadge');
           if (badge) { badge.style.color = '#4ade80'; badge.textContent = '✓ PEMBAYARAN LUNAS (iPay88) — Timer Kursi STOP!'; }
+          if (currentReceiptTx && currentReceiptTx.pgOrderId === orderId) {
+            currentReceiptTx.pgStatus = 'PAID';
+            renderPrintableReceipt(currentReceiptTx);
+          }
           if (pendingBookingCode) finalizeChairBookingSession(pendingBookingCode, null);
           if (chairId) GreenwoodAdminDB.clearOpenBill(chairId);
           renderAll();
