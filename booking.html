@@ -248,19 +248,12 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 4px;
       flex-wrap: wrap;
     }
     .pkg-name {
       font-size: 17px;
       font-weight: 700;
       color: var(--text-main);
-    }
-    .pkg-tagline-sub {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      line-height: 1.4;
-      margin-top: 2px;
     }
     .pkg-badge-pill {
       font-size: 10.5px;
@@ -1716,10 +1709,6 @@
       if (!pkg) return 'The Cut';
       return isEnglishMode() ? pkg.name : (pkg.name_id || pkg.name);
     }
-    function getLocalizedPkgTagline(pkg) {
-      if (!pkg) return '';
-      return isEnglishMode() ? (pkg.tagline_en || '') : (pkg.tagline_id || '');
-    }
     function getLocalizedPkgSummary(pkg) {
       if (!pkg) return '';
       return isEnglishMode() ? (pkg.summary || '') : (pkg.summary_id || pkg.summary || '');
@@ -1752,7 +1741,6 @@
       const viewDetailsText = typeof GreenwoodI18n !== 'undefined' ? GreenwoodI18n.t('viewDetailsTooltip') : (isEnglishMode() ? 'View service details' : 'Lihat rincian layanan');
       pkgContainer.innerHTML = GREENWOOD_CONFIG.packages.map(pkg => {
         const isSelected = selectedPackage && selectedPackage.id === pkg.id;
-        const tagline = getLocalizedPkgTagline(pkg);
         return `
           <div class="package-radio-card ${isSelected ? 'selected' : ''}" id="pkgCard-${pkg.id}" onclick="selectPackage('${pkg.id}')">
             <div class="pkg-info-left">
@@ -1760,7 +1748,6 @@
                 <span class="pkg-name">${getLocalizedPkgName(pkg)}</span>
                 <button type="button" class="btn-pkg-info" onclick="openPackageDetails('${pkg.id}', event)" title="${viewDetailsText}" aria-label="${viewDetailsText}">i</button>
               </div>
-              ${tagline ? `<div class="pkg-tagline-sub">${tagline}</div>` : ''}
             </div>
             <div class="pkg-price-col">
               <div class="pkg-price-val">${formatRupiah(pkg.price)}</div>
