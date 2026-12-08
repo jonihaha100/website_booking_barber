@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v18">
-  <script src="assets/config.js?v=20261208_v18"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v18"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v18"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v19">
+  <script src="assets/config.js?v=20261208_v19"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v19"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v19"></script>
 
   <style>
     :root {
@@ -3272,6 +3272,77 @@
       }
     }
 
+    /* POS INCOMING ONLINE BOOKINGS QUEUE & MATRIX DATE PILLS */
+    .pos-incoming-bar {
+      background: rgba(9, 28, 19, 0.82);
+      border: 1px solid rgba(197, 155, 72, 0.35);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .pos-incoming-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .pos-incoming-list {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .pos-incoming-card {
+      min-width: 245px;
+      max-width: 290px;
+      flex: 0 0 auto;
+      background: rgba(3, 12, 8, 0.85);
+      border: 1px solid rgba(197, 155, 72, 0.32);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pos-incoming-card.is-inprogress {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(69, 10, 10, 0.25);
+    }
+    .tm15-date-pills-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(3, 12, 8, 0.45);
+      font-size: 11.5px;
+    }
+    .tm15-upcoming-pill {
+      background: rgba(197, 155, 72, 0.12);
+      border: 1px solid rgba(197, 155, 72, 0.35);
+      color: #f0d797;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tm15-upcoming-pill.active {
+      background: var(--accent-gold);
+      color: #030c08;
+      border-color: var(--accent-gold);
+    }
+    body.portal-theme-light .pos-incoming-bar { background: #ffffff; border-color: #e2e0d8; }
+    body.portal-theme-light .pos-incoming-card { background: #faf9f5; border-color: #d6d3cb; }
+    body.portal-theme-light .pos-incoming-card strong { color: #1c1917 !important; }
+    body.portal-theme-light .tm15-date-pills-row { background: #f5f4ef; border-bottom-color: #e2e0d8; }
+    body.portal-theme-light .tm15-upcoming-pill { background: #fff; color: #44403c; border-color: #d6d3cb; }
+    body.portal-theme-light .tm15-upcoming-pill.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+
     /* POS CART PANEL */
     .pos-cart-panel {
       background: rgba(9, 28, 19, 0.85);
@@ -6425,6 +6496,24 @@
           </div>
         </div>
 
+        <!-- LIVE INCOMING ONLINE BOOKINGS QUEUE FOR KASIR POS -->
+        <div class="pos-incoming-bar" id="posIncomingBookingsBar">
+          <div class="pos-incoming-header">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="color:var(--accent-gold-bright); font-size:13px;">📅 Antrean Reservasi Online Masuk</strong>
+              <span id="posIncomingCountBadge" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(197,155,72,0.18); color:var(--accent-gold-bright); border:1px solid rgba(197,155,72,0.4);">0 aktif</span>
+              <span id="posIncomingSyncHint" style="font-size:11px; color:var(--text-muted);">Klik "Muat ke Kasir" untuk langsung memproses pembayaran tamu</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn-portal-action" style="padding:4px 10px; font-size:11px;" onclick="syncLedgerFromCloud(true)">🔄 Refresh Antrean</button>
+              <button type="button" class="btn-portal-action" style="padding:4px 10px; font-size:11px;" onclick="switchTab('reservations')">Lihat Semua Jadwal &rarr;</button>
+            </div>
+          </div>
+          <div class="pos-incoming-list" id="posIncomingBookingsList">
+            <div style="font-size:12px; color:var(--text-muted); padding:4px 0;">Memuat reservasi online dari server cloud...</div>
+          </div>
+        </div>
+
         <div class="pos-layout">
 
           <!-- LEFT: ITEMS CATALOG -->
@@ -6879,6 +6968,8 @@
               <span class="tm15-legend-item"><span class="tm15-dot" style="background:#94a3b8;"></span> Selesai POS (Terkunci)</span>
             </div>
           </div>
+
+          <div class="tm15-date-pills-row" id="matrixUpcomingDatePills" style="display:none;"></div>
 
           <div class="tm15-grid-scroll" id="chairMatrixContent">
             <!-- Dynamically populated 15-minute vertical matrix by renderChairMatrix() -->
@@ -9061,18 +9152,20 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       applyRolePermissionsToUI();
 
       // 2. Only render modules permitted for this role
+      userManuallyPickedMatrixDate = false;
+      activeMatrixDateKey = null;
+
       if (authRole !== 'Barber') {
         initPosCatalog();
         refreshPosCustomerDropdown();
+        if (typeof renderPosIncomingBookings === 'function') renderPosIncomingBookings();
         if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
       }
 
+      // CRM / Kartu Tamu aktif untuk Owner, Manager, Kasir (semua kursi), dan Barber (tamu kursi sendiri)
+      renderCrmTable();
       if (authRole === 'Owner' || authRole === 'Manager') {
-        renderCrmTable();
         renderAnalyticsDashboard();
-      } else {
-        const crmBody = document.getElementById('crmTableBody');
-        if (crmBody) crmBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#ef4444; background:rgba(239,68,68,0.06); font-weight:600;">🔒 Modul CRM dilindungi. Akses dibatasi untuk peran ${authRole}.</td></tr>`;
       }
 
       if (authRole !== 'Cashier') {
@@ -10140,7 +10233,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (tabId === 'crm') renderCrmTable();
       if (tabId === 'staff') { renderStaffCards(); renderStaffCommissionTable(); }
       if (tabId === 'analytics') renderAnalyticsDashboard();
-      if (tabId === 'pos') refreshPosCustomerDropdown();
+      if (tabId === 'pos') { refreshPosCustomerDropdown(); if (typeof renderPosIncomingBookings === 'function') renderPosIncomingBookings(); }
       if (tabId === 'reservations') { filterLedger(); updateMetrics(); }
     }
 
@@ -10447,25 +10540,39 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function openGuestCardFromBooking(bookingCode) {
-      if (!GreenwoodAdminDB) return;
-      const bookings = (typeof getFilteredLedgerData === 'function') ? getFilteredLedgerData() : [];
-      const b = bookings.find(item => item.bookingCode === bookingCode);
+      if (typeof GreenwoodAdminDB === 'undefined') return;
+      const storeList = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getBookings)
+        ? GreenwoodBookingStore.getBookings()
+        : [];
+      const b = (currentBookings || []).find(item => item && item.bookingCode === bookingCode)
+        || storeList.find(item => item && item.bookingCode === bookingCode);
       if (!b) {
         alert("Reservasi tidak ditemukan.");
         return;
       }
-      const cust = GreenwoodAdminDB.findCustomerByPhoneOrName(b.guestPhone || b.guestName);
-      if (cust) {
-        openCustomerDetailModal(cust.id);
-      } else {
-        // Tamu belum ada ID, buatkan akun tamu kilat
-        const newCust = GreenwoodAdminDB.saveCustomer({
+      let cust = null;
+      if (typeof GreenwoodAdminDB.upsertCustomerFromBooking === 'function') {
+        const up = GreenwoodAdminDB.upsertCustomerFromBooking(b);
+        cust = up && up.customer ? up.customer : null;
+      }
+      if (!cust) {
+        cust = GreenwoodAdminDB.findCustomerByPhoneOrName(b.guestPhone || b.guestName);
+      }
+      if (!cust) {
+        cust = GreenwoodAdminDB.saveCustomer({
           name: b.guestName || "Tamu Reservasi",
           howToAddress: b.guestName ? b.guestName.split(' ')[0] : "Bpk.",
-          phone: b.guestPhone || "",
+          phone: b.guestPhone || "-",
+          email: b.guestEmail || "",
+          lastBarber: b.assignedBarberName || b.barberName || "Jay",
+          lastService: b.serviceName || b.packageName || "The Cut",
           internalNotes: b.guestNotes || b.notes || ""
         });
-        openCustomerDetailModal(newCust.id);
+      }
+      if (typeof refreshPosCustomerDropdown === 'function') refreshPosCustomerDropdown();
+      if (typeof renderCrmTable === 'function') renderCrmTable();
+      if (cust && cust.id) {
+        openCustomerDetailModal(cust.id);
       }
     }
 
@@ -10758,6 +10865,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
       }
       unlinkPosBookingSession();
+      if (typeof renderPosIncomingBookings === 'function') renderPosIncomingBookings();
       return completedSession;
     }
 
@@ -11455,25 +11563,39 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       switchTab('pos');
       try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
 
-      // Match Customer in Dropdown
-      if (booking.guestPhone) {
-        const cust = GreenwoodAdminDB.findCustomerByPhoneOrName(booking.guestPhone);
-        if (cust) {
-          document.getElementById('posCustomerSelect').value = cust.id;
-          handlePosCustomerChange(cust.id);
+      // Match or auto-create Customer in CRM Dropdown so Kasir always gets the exact guest (e.g. udin)
+      let matchedCust = null;
+      if (typeof GreenwoodAdminDB.upsertCustomerFromBooking === 'function') {
+        const up = GreenwoodAdminDB.upsertCustomerFromBooking(booking);
+        matchedCust = up && up.customer ? up.customer : null;
+      }
+      if (!matchedCust && (booking.guestPhone || booking.guestName)) {
+        matchedCust = GreenwoodAdminDB.findCustomerByPhoneOrName(booking.guestPhone || booking.guestName);
+      }
+      refreshPosCustomerDropdown();
+      const custSel = document.getElementById('posCustomerSelect');
+      if (custSel) {
+        if (matchedCust && matchedCust.id) {
+          custSel.value = matchedCust.id;
+          handlePosCustomerChange(matchedCust.id);
         } else {
-          document.getElementById('posCustomerSelect').value = "";
+          custSel.value = "";
           handlePosCustomerChange("");
         }
       }
 
-      // Match Barber
+      // Match Barber (supports both 'jay' and 'barber-jay' and display name)
       const barberSelect = document.getElementById('posBarberSelect');
-      const targetBarberName = (booking.assignedBarberName || booking.barberName || "").toLowerCase();
-      for (let i = 0; i < barberSelect.options.length; i++) {
-        if (barberSelect.options[i].text.toLowerCase().includes(targetBarberName)) {
-          barberSelect.selectedIndex = i;
-          break;
+      const targetBarberId = String(booking.assignedBarberId || booking.barberId || '').toLowerCase().replace(/^barber-/, '');
+      const targetBarberName = String(booking.assignedBarberName || booking.barberName || "").toLowerCase().split(' ')[0];
+      if (barberSelect) {
+        for (let i = 0; i < barberSelect.options.length; i++) {
+          const optVal = String(barberSelect.options[i].value || '').toLowerCase().replace(/^barber-/, '');
+          const optTxt = String(barberSelect.options[i].text || '').toLowerCase();
+          if ((targetBarberId && optVal === targetBarberId) || (targetBarberName && optTxt.includes(targetBarberName))) {
+            barberSelect.selectedIndex = i;
+            break;
+          }
         }
       }
 
@@ -11618,13 +11740,40 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const category = document.getElementById('crmCategoryFilter') ? document.getElementById('crmCategoryFilter').value : "all";
       const sortBy = document.getElementById('crmSortBy') ? document.getElementById('crmSortBy').value : "last_visit_desc";
 
-      const customers = GreenwoodAdminDB.getCustomers({
+      const rawCustomers = GreenwoodAdminDB.getCustomers({
         keyword: keyword,
         category: category,
         sortBy: sortBy
       });
 
-      const allCustomers = GreenwoodAdminDB.getCustomers();
+      const activeRoleForScope = GreenwoodAdminDB.getActiveRole();
+      const isBarberCrmScope = activeRoleForScope === 'Barber';
+      const scopeBarberId = isBarberCrmScope ? GreenwoodAdminDB.getActiveBarberId() : '';
+      const scopeBarberName = isBarberCrmScope ? GreenwoodAdminDB.getActiveBarberName() : '';
+      const belongsToActiveBarber = (c) => {
+        if (!isBarberCrmScope) return true;
+        const normTargetId = String(scopeBarberId || '').toLowerCase().replace(/^barber-/, '');
+        const normTargetName = String(scopeBarberName || '').toLowerCase().split(' ')[0];
+        const matchStr = (val) => {
+          const s = String(val || '').toLowerCase().trim();
+          if (!s) return false;
+          return (normTargetId && (s === normTargetId || s.replace(/^barber-/, '') === normTargetId || s.includes(normTargetId)))
+            || (normTargetName && s.includes(normTargetName));
+        };
+        if (matchStr(c.lastBarber) || matchStr(c.hospitality && c.hospitality.preferredBarber)) return true;
+        if (Array.isArray(c.visitHistory) && c.visitHistory.some(v => matchStr(v.barberName) || matchStr(v.barberId))) return true;
+        const cPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(c.phone) : String(c.phone || '').replace(/\D/g, '');
+        const cName = String(c.name || '').trim().toLowerCase();
+        return (currentBookings || []).some(b =>
+          matchesBarberIdentity(b, scopeBarberId, scopeBarberName) && (
+            (cName && String(b.guestName || '').trim().toLowerCase() === cName) ||
+            (cPhone && (GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(b.guestPhone) : String(b.guestPhone || '').replace(/\D/g, '')) === cPhone)
+          )
+        );
+      };
+
+      const customers = isBarberCrmScope ? rawCustomers.filter(belongsToActiveBarber) : rawCustomers;
+      const allCustomers = isBarberCrmScope ? GreenwoodAdminDB.getCustomers().filter(belongsToActiveBarber) : GreenwoodAdminDB.getCustomers();
       const currentMonth = (new Date().getMonth() + 1).toString().padStart(2, '0');
       
       const hasPendingPgVisit = (c) => Array.isArray(c.visitHistory) && c.visitHistory.some(v => String(v.pgStatus || '').toUpperCase() === 'PENDING');
@@ -14350,12 +14499,93 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     // Reservation ledger management
+    function matchesBarberIdentity(booking, targetBarberId, targetBarberName) {
+      if (!booking) return false;
+      const normTargetId = String(targetBarberId || '').toLowerCase().trim().replace(/^barber-/, '');
+      const normTargetName = String(targetBarberName || '').toLowerCase().trim().split(' ')[0];
+      const bId = String(booking.assignedBarberId || booking.barberId || '').toLowerCase().trim().replace(/^barber-/, '');
+      const bName = String(booking.assignedBarberName || booking.barberName || '').toLowerCase().trim();
+      const bNameFirst = bName.split(' ')[0];
+      if (normTargetId && bId && (bId === normTargetId || bId.includes(normTargetId))) return true;
+      if (normTargetId && bName && bName.includes(normTargetId)) return true;
+      if (normTargetName && bName && (bNameFirst === normTargetName || bName.includes(normTargetName))) return true;
+      if (normTargetName && bId && bId === normTargetName) return true;
+      return false;
+    }
+
+    function renderPosIncomingBookings() {
+      const listEl = document.getElementById('posIncomingBookingsList');
+      const countEl = document.getElementById('posIncomingCountBadge');
+      if (!listEl) return;
+
+      const storeList = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getBookings)
+        ? GreenwoodBookingStore.getBookings()
+        : [];
+      const source = (Array.isArray(currentBookings) && currentBookings.length > 0) ? currentBookings : storeList;
+      const activeList = source.filter(b => {
+        if (!b || !b.bookingCode) return false;
+        if (b.isPosReceipt || String(b.bookingCode).startsWith('RCP-')) return false;
+        const st = String(b.status || 'Confirmed').toLowerCase();
+        return st !== 'completed' && st !== 'cancelled' && st !== 'no-show';
+      }).sort((a, b) => {
+        const ka = `${a.dateKey || '9999-99-99'} ${a.timeSlot || '99:99'}`;
+        const kb = `${b.dateKey || '9999-99-99'} ${b.timeSlot || '99:99'}`;
+        return ka.localeCompare(kb);
+      });
+
+      if (countEl) countEl.textContent = `${activeList.length} aktif`;
+
+      if (activeList.length === 0) {
+        listEl.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:4px 0;">Belum ada antrean reservasi online aktif. Klik "Refresh Antrean" untuk menarik order baru.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = activeList.map(b => {
+        const isInProg = String(b.status || '').toLowerCase() === 'in-progress';
+        const safeCode = escapeHtml(b.bookingCode);
+        const safeCodeJs = String(b.bookingCode || '').replace(/'/g, "\\'");
+        const barberLabel = escapeHtml(b.assignedBarberName || b.barberName || 'Jay');
+        const svcLabel = escapeHtml(b.serviceName || b.packageName || 'The Cut');
+        const statusPill = isInProg
+          ? `<span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:999px; background:rgba(239,68,68,0.22); color:#fca5a5;">⏱ Berjalan</span>`
+          : `<span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:999px; background:rgba(197,155,72,0.18); color:var(--accent-gold-bright);">Terkonfirmasi</span>`;
+        return `
+          <div class="pos-incoming-card ${isInProg ? 'is-inprogress' : ''}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                <strong style="font-size:13px; color:#fff;">${escapeHtml(b.guestName || 'Tamu')}</strong>
+                ${statusPill}
+              </div>
+              <div style="font-size:11px; color:var(--accent-gold-bright); font-weight:600;">
+                ${formatScheduleDate(b.dateKey)} &bull; ${escapeHtml(b.timeSlot || '')} WIB
+              </div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                💈 ${barberLabel} &bull; ${svcLabel} &bull; ${formatRupiah(b.totalPrice || b.total || 0)}
+              </div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">
+                <code>${safeCode}</code>${b.guestPhone ? ' &bull; ' + escapeHtml(b.guestPhone) : ''}
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              ${!isInProg ? `<button type="button" class="tm15-mini-btn tm15-btn-start" style="flex:1;" onclick="startBookingTimer('${safeCodeJs}')">▶ Mulai</button>` : ''}
+              <button type="button" class="tm15-mini-btn tm15-btn-pos" style="flex:1;" onclick="proceedBookingToPos('${safeCodeJs}')">💳 Muat ke Kasir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function reloadLedgerData() {
       if (typeof GreenwoodBookingStore !== 'undefined') {
         currentBookings = GreenwoodBookingStore.getBookings() || [];
       }
+      if (currentBookings.length > 0) {
+        syncCloudCustomersToCRM(currentBookings);
+      }
       filterLedger();
       updateMetrics();
+      renderPosIncomingBookings();
+      refreshPosCustomerDropdown();
     }
 
     function switchBarberProfile(barberId) {
@@ -14403,14 +14633,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
         let matchBarber = true;
         if (isBarber) {
-          // Barber strictly sees only appointments assigned to their own chair/name
-          const bAssigned = (b.assignedBarberId || b.barberId || "").toLowerCase();
-          const bName = (b.assignedBarberName || b.barberName || "").toLowerCase();
-          const targetId = activeBarberId.toLowerCase();
-          const targetName = activeBarberName.toLowerCase();
-          matchBarber = bAssigned === targetId || bName.includes(targetName) || bName.includes(targetId);
+          matchBarber = matchesBarberIdentity(b, activeBarberId, activeBarberName);
         } else if (barber !== 'all') {
-          matchBarber = (b.barberId === barber || b.assignedBarberId === barber || (b.assignedBarberName && b.assignedBarberName.toLowerCase().includes(barber)));
+          matchBarber = matchesBarberIdentity(b, barber, barber);
         }
         let matchStatus = true;
         if (status !== 'all') {
@@ -14428,6 +14653,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
        ========================================================================== */
     let activePosBookingCode = null;
     let activeMatrixDateKey = null;
+    let userManuallyPickedMatrixDate = false;
     let activeMatrixBarberFocus = 'all';
     let liveStopwatchIntervalId = null;
 
@@ -14457,6 +14683,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function setMatrixDateToday() {
+      userManuallyPickedMatrixDate = true;
       activeMatrixDateKey = getLocalTodayDateKey();
       const inp = document.getElementById('matrixDatePicker');
       if (inp) inp.value = activeMatrixDateKey;
@@ -14464,11 +14691,21 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function onMatrixDateChange(val) {
+      userManuallyPickedMatrixDate = true;
       activeMatrixDateKey = val || getLocalTodayDateKey();
       renderChairMatrix();
     }
 
+    function selectMatrixUpcomingDate(dateKey) {
+      userManuallyPickedMatrixDate = true;
+      activeMatrixDateKey = dateKey || getLocalTodayDateKey();
+      const inp = document.getElementById('matrixDatePicker');
+      if (inp) inp.value = activeMatrixDateKey;
+      renderChairMatrix();
+    }
+
     function shiftMatrixDate(deltaDays) {
+      userManuallyPickedMatrixDate = true;
       const base = activeMatrixDateKey ? new Date(activeMatrixDateKey + 'T12:00:00') : new Date();
       base.setDate(base.getDate() + deltaDays);
       activeMatrixDateKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
@@ -14506,6 +14743,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       ensureLiveStopwatchTicker();
       filterLedger();
       updateMetrics();
+      renderPosIncomingBookings();
     }
 
     function linkPosBookingSession(booking) {
@@ -14545,17 +14783,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (!container) return;
       ensureLiveStopwatchTicker();
 
+      const todayKey = getLocalTodayDateKey();
       if (!activeMatrixDateKey) {
-        activeMatrixDateKey = getLocalTodayDateKey();
-      }
-      const dateInp = document.getElementById('matrixDatePicker');
-      if (dateInp && dateInp.value !== activeMatrixDateKey) {
-        dateInp.value = activeMatrixDateKey;
+        activeMatrixDateKey = todayKey;
       }
 
       const activeRole = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
       const isBarberRole = activeRole === 'Barber';
       const activeBarberId = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveBarberId) ? GreenwoodAdminDB.getActiveBarberId() : '';
+      const activeBarberName = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveBarberName) ? GreenwoodAdminDB.getActiveBarberName() : '';
 
       const allBarbers = [
         { id: 'jay', chair: 'Kursi #1', name: 'Jay' },
@@ -14563,9 +14799,16 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         { id: 'nando', chair: 'Kursi #3', name: 'Nando' }
       ];
 
+      const barberFilterPillsWrap = document.getElementById('matrixBarberFilterPills');
+      if (barberFilterPillsWrap) {
+        barberFilterPillsWrap.style.display = isBarberRole ? 'none' : 'flex';
+      }
+
       let visibleBarbers = allBarbers;
       if (isBarberRole && activeBarberId) {
-        visibleBarbers = allBarbers.filter(b => activeBarberId.toLowerCase().includes(b.id));
+        visibleBarbers = allBarbers.filter(b =>
+          activeBarberId.toLowerCase().includes(b.id) || activeBarberName.toLowerCase().includes(b.name.toLowerCase())
+        );
         if (!visibleBarbers.length) visibleBarbers = [allBarbers[0]];
       } else if (activeMatrixBarberFocus !== 'all') {
         visibleBarbers = allBarbers.filter(b => b.id === activeMatrixBarberFocus);
@@ -14583,17 +14826,51 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
       }
 
-      // Filter bookings for selected date (merged cloud + local, excluding standalone POS receipt rows)
-      const sourceBookings = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getBookings)
+      const storeBookings = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getBookings)
         ? GreenwoodBookingStore.getBookings()
-        : (currentBookings || []);
+        : [];
+      const sourceBookings = (Array.isArray(currentBookings) && currentBookings.length > 0) ? currentBookings : storeBookings;
 
-      const dayBookings = sourceBookings.filter(b => {
-        if (!b || b.dateKey !== activeMatrixDateKey) return false;
+      const relevantBookings = sourceBookings.filter(b => {
+        if (!b || !b.dateKey) return false;
         if (b.isPosReceipt || String(b.bookingCode || '').startsWith('RCP-')) return false;
         const st = (b.status || '').toLowerCase();
-        return st !== 'cancelled' && st !== 'no-show';
+        if (st === 'cancelled' || st === 'no-show') return false;
+        return visibleBarbers.some(brb => matchesBarberIdentity(b, brb.id, brb.name));
       });
+
+      const dateCountMap = {};
+      relevantBookings.forEach(b => { dateCountMap[b.dateKey] = (dateCountMap[b.dateKey] || 0) + 1; });
+      const bookedDatesSorted = Object.keys(dateCountMap).sort();
+
+      if (!userManuallyPickedMatrixDate && !dateCountMap[activeMatrixDateKey] && bookedDatesSorted.length > 0) {
+        const nearestUpcoming = bookedDatesSorted.find(dk => dk >= todayKey) || bookedDatesSorted[bookedDatesSorted.length - 1];
+        if (nearestUpcoming) activeMatrixDateKey = nearestUpcoming;
+      }
+
+      const dateInp = document.getElementById('matrixDatePicker');
+      if (dateInp && dateInp.value !== activeMatrixDateKey) {
+        dateInp.value = activeMatrixDateKey;
+      }
+
+      const pillsBar = document.getElementById('matrixUpcomingDatePills');
+      if (pillsBar) {
+        const upcomingDates = bookedDatesSorted.filter(dk => dk >= todayKey);
+        const showDates = upcomingDates.length > 0 ? upcomingDates : bookedDatesSorted.slice(-5);
+        if (showDates.length > 0) {
+          pillsBar.style.display = 'flex';
+          pillsBar.innerHTML = `<span style="color:var(--text-muted); font-weight:600;">Tanggal Terjadwal:</span>` +
+            showDates.map(dk => {
+              const isAct = dk === activeMatrixDateKey;
+              return `<button type="button" class="tm15-upcoming-pill ${isAct ? 'active' : ''}" onclick="selectMatrixUpcomingDate('${dk}')">${formatScheduleDate(dk)} (${dateCountMap[dk]})</button>`;
+            }).join('');
+        } else {
+          pillsBar.style.display = 'none';
+          pillsBar.innerHTML = '';
+        }
+      }
+
+      const dayBookings = relevantBookings.filter(b => b.dateKey === activeMatrixDateKey);
 
       // Map each barber's slot occupancy
       const occupancy = {}; // occupancy[barberId][slotIndex] = { type: 'start', booking, span } | { type: 'covered' }
@@ -14754,6 +15031,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function quickBookFromMatrix(chairName, barberIdOrName, timeSlot) {
+      if (typeof GreenwoodAdminDB !== 'undefined' && !GreenwoodAdminDB.hasPermission('booking_create') && GreenwoodAdminDB.getActiveRole() !== 'Owner') {
+        return;
+      }
       openWalkinModal();
       setTimeout(() => {
         const selBarber = document.getElementById('walkinBarber');
@@ -14973,14 +15253,18 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         revCard.style.display = isOwnerOrMgr ? 'block' : 'none';
       }
 
-      const count = currentBookings.length;
-      const rev = currentBookings.reduce((sum, b) => sum + (Number(b.totalPrice || b.total) || 0), 0);
-      const completed = currentBookings.filter(b => b.status === 'Completed').length;
+      const scopedBookings = (activeRole === 'Barber' && typeof GreenwoodAdminDB !== 'undefined')
+        ? currentBookings.filter(b => matchesBarberIdentity(b, GreenwoodAdminDB.getActiveBarberId(), GreenwoodAdminDB.getActiveBarberName()))
+        : currentBookings;
+
+      const count = scopedBookings.length;
+      const rev = scopedBookings.reduce((sum, b) => sum + (Number(b.totalPrice || b.total) || 0), 0);
+      const completed = scopedBookings.filter(b => b.status === 'Completed').length;
 
       const now = new Date();
       const pad = (n) => String(n).padStart(2, '0');
       const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-      const todayCount = currentBookings.filter(b => b.dateKey === todayKey).length;
+      const todayCount = scopedBookings.filter(b => b.dateKey === todayKey).length;
 
       if (document.getElementById('metricTotalCount')) document.getElementById('metricTotalCount').textContent = count;
       if (document.getElementById('metricTotalRevenue') && isOwnerOrMgr) document.getElementById('metricTotalRevenue').textContent = formatRupiah(rev);
@@ -14998,6 +15282,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
       filterLedger();
       updateMetrics();
+      renderPosIncomingBookings();
     }
 
     function deleteBookingRow(code) {
@@ -15012,11 +15297,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
       filterLedger();
       updateMetrics();
+      renderPosIncomingBookings();
     }
 
     // Real-Time Auto Sync Engine & CRM Data Link
     let realTimeSyncTimer = null;
-    const REALTIME_SYNC_INTERVAL_MS = 25000; // Live auto-pulse every 25 seconds
+    const REALTIME_SYNC_INTERVAL_MS = 10000; // Live auto-pulse every 10 seconds
 
     function startRealTimeSync() {
       if (realTimeSyncTimer) clearInterval(realTimeSyncTimer);
@@ -15042,43 +15328,30 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     });
 
+    // Instant cross-tab sync when customer books in another tab of the same browser
+    window.addEventListener('storage', (ev) => {
+      if (!ev || sessionStorage.getItem(SESSION_KEY) !== 'true') return;
+      const bKey = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.STORAGE_KEY)
+        ? GreenwoodBookingStore.STORAGE_KEY
+        : 'greenwood_confirmed_bookings_v2';
+      if (ev.key === bKey || ev.key === 'greenwood_pos_crm_customers_v2') {
+        reloadLedgerData();
+      }
+    });
+
     const filterReservations = filterLedger;
 
     function syncCloudCustomersToCRM(bookings) {
       if (!bookings || !Array.isArray(bookings) || typeof GreenwoodAdminDB === 'undefined') return;
-      let hasNew = false;
+      let hasChanges = false;
       bookings.forEach(b => {
-        const guestName = (b.guestName || "").trim();
-        const guestPhone = (b.guestPhone || "").trim();
-        if (!guestName || guestName === "Guest" || !guestPhone) return;
-
-        const existing = GreenwoodAdminDB.findCustomerByPhoneOrName(guestPhone);
-        if (!existing) {
-          GreenwoodAdminDB.saveCustomer({
-            name: guestName,
-            phone: guestPhone,
-            email: b.guestEmail || "",
-            internalNotes: `Reservasi online (${b.bookingCode || 'Web'}). Layanan: ${b.serviceName || b.packageName || 'The Cut'} bersama ${b.barberName || 'Barber'}.`,
-            tags: ["Reguler", "Online Booking"],
-            lastVisit: b.dateKey || new Date().toISOString().slice(0, 10),
-            lastBarber: b.barberName || "Jay",
-            lastService: b.serviceName || b.packageName || "The Cut",
-            totalSpend: Number(b.totalPrice) || 0,
-            visitCount: 1,
-            visitHistory: [{
-              date: b.dateKey || new Date().toISOString().slice(0, 10),
-              receiptId: b.bookingCode || "BK-ONLINE",
-              barberName: b.barberName || "Jay",
-              serviceName: b.serviceName || b.packageName || "The Cut",
-              total: Number(b.totalPrice) || 0,
-              tip: 0,
-              notes: b.guestNotes || "Online reservation"
-            }]
-          });
-          hasNew = true;
+        if (!b) return;
+        if (typeof GreenwoodAdminDB.upsertCustomerFromBooking === 'function') {
+          const res = GreenwoodAdminDB.upsertCustomerFromBooking(b);
+          if (res && res.changed) hasChanges = true;
         }
       });
-      if (hasNew) {
+      if (hasChanges) {
         refreshPosCustomerDropdown();
         renderCrmTable();
       }
@@ -15112,21 +15385,26 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             if (txt) txt.innerHTML = `Live Sync &bull; Terhubung ke Google Sheets (${activeCloud.length} entri aktif)`;
             if (stamp) stamp.innerHTML = `&bull; Terakhir: <strong>${timeStr} WIB</strong>`;
 
-            if (document.getElementById('btnOpenSheet')) {
-              if (res.sheetUrl) {
-                document.getElementById('btnOpenSheet').href = res.sheetUrl;
-              }
-              document.getElementById('btnOpenSheet').style.display = 'inline-flex';
+            const activeRoleNow = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
+            const openSheetBtn = document.getElementById('btnOpenSheet');
+            if (openSheetBtn) {
+              if (res.sheetUrl) openSheetBtn.href = res.sheetUrl;
+              openSheetBtn.style.display = (activeRoleNow === 'Owner' || activeRoleNow === 'Manager') ? 'inline-flex' : 'none';
             }
             if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.mergeCloudBookings) {
               currentBookings = GreenwoodBookingStore.mergeCloudBookings(activeCloud);
             } else {
               currentBookings = activeCloud;
             }
+            if (currentBookings.length > 0) {
+              syncCloudCustomersToCRM(currentBookings);
+            }
             if (activeCloud.length > 0) {
-              syncCloudCustomersToCRM(activeCloud);
               syncCloudTransactionsToLocalDB(activeCloud);
             }
+            refreshPosCustomerDropdown();
+            renderPosIncomingBookings();
+            renderCrmTable();
             filterLedger();
             updateMetrics();
             if (typeof renderDurationEfficiencyView === 'function') {
@@ -15135,9 +15413,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
               GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((syncRes) => {
                 if (syncRes && (syncRes.accounts || syncRes.cards)) {
+                  renderCrmTable();
+                  refreshPosCustomerDropdown();
                   const r = GreenwoodAdminDB.getActiveRole();
                   if (r === 'Owner' || r === 'Manager') {
-                    renderCrmTable();
                     renderActivityLogs();
                   }
                 }
@@ -15246,9 +15525,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         GreenwoodBookingStore.addBooking(newBooking);
       }
       currentBookings.unshift(newBooking);
+      syncCloudCustomersToCRM([newBooking]);
       pushBookingSessionToCloud(newBooking, 'walkin');
       filterLedger();
       updateMetrics();
+      renderPosIncomingBookings();
       closeWalkinModal();
     }
 

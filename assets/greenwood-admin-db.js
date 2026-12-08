@@ -612,21 +612,169 @@
       return list.find(c => c.id === id) || null;
     },
 
+    normalizePhoneDigits: function(rawPhone) {
+      let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    },
+
     findCustomerByPhoneOrName: function(query) {
       if (!query) return null;
-      const q = query.toLowerCase().replace(/[^0-9a-z]/g, "");
+      const rawStr = String(query).trim();
+      const qDigits = this.normalizePhoneDigits(rawStr);
+      const qAlpha = rawStr.toLowerCase().replace(/[^0-9a-z]/g, "");
       const list = getStorage(KEYS.CUSTOMERS, []);
+      if (qDigits && qDigits.length >= 8) {
+        const byPhone = list.find(c => {
+          const cDigits = this.normalizePhoneDigits(c.phone);
+          return cDigits && (cDigits === qDigits || cDigits.endsWith(qDigits.slice(-9)) || qDigits.endsWith(cDigits.slice(-9)));
+        });
+        if (byPhone) return byPhone;
+      }
       return list.find(c => {
         const cleanPhone = (c.phone || "").replace(/[^0-9]/g, "");
-        const cleanName = (c.name || "").toLowerCase().replace(/[^a-z]/g, "");
-        return (cleanPhone && cleanPhone.includes(q)) || (cleanName && cleanName.includes(q));
+        const cleanName = (c.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        return (qAlpha && cleanPhone && cleanPhone.includes(qAlpha)) || (qAlpha && cleanName && cleanName.includes(qAlpha));
       }) || null;
+    },
+
+    findCustomerForBooking: function(phone, name) {
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const targetPhone = this.normalizePhoneDigits(phone);
+      const targetName = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (targetPhone && targetName) {
+        const exactBoth = list.find(c =>
+          this.normalizePhoneDigits(c.phone) === targetPhone &&
+          String(c.name || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetName
+        );
+        if (exactBoth) return exactBoth;
+        // Jika nomor HP sama tetapi nama berbeda (mis. booking untuk anggota keluarga / uji beberapa nama),
+        // buat profil terpisah agar kedua nama muncul jelas di Kasir & Barber.
+        return null;
+      }
+      if (targetPhone) {
+        return list.find(c => this.normalizePhoneDigits(c.phone) === targetPhone) || null;
+      }
+      if (targetName) {
+        return list.find(c => String(c.name || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetName) || null;
+      }
+      return null;
+    },
+
+    upsertCustomerFromBooking: function(booking) {
+      if (!booking) return { customer: null, changed: false };
+      const guestName = String(booking.guestName || booking.name || '').trim();
+      const guestPhoneRaw = String(booking.guestPhone || booking.phone || '').trim();
+      if (!guestName || guestName.toLowerCase() === 'guest' || guestName === '-') {
+        return { customer: null, changed: false };
+      }
+      const code = String(booking.bookingCode || '').trim();
+      const barberName = String(booking.assignedBarberName || booking.barberName || 'Jay').trim();
+      const serviceName = String(booking.serviceName || booking.packageName || 'The Cut').trim();
+      const dateKey = String(booking.dateKey || new Date().toISOString().slice(0, 10)).trim();
+      const totalPrice = Number(booking.totalPrice || booking.total) || 0;
+      const guestNotes = String(booking.guestNotes || booking.notes || '').trim();
+      const cleanNotes = (guestNotes && guestNotes !== '-' && guestNotes.toLowerCase() !== 'none') ? guestNotes : '';
+      const bookingStatus = String(booking.status || 'Confirmed').trim();
+      const isPaid = bookingStatus === 'Completed' || Boolean(booking.isPosReceipt) || code.startsWith('RCP-');
+
+      let list = getStorage(KEYS.CUSTOMERS, []);
+      let existing = this.findCustomerForBooking(guestPhoneRaw, guestName);
+      if (existing) {
+        const idx = list.findIndex(c => c.id === existing.id);
+        if (idx === -1) return { customer: existing, changed: false };
+        const cust = Object.assign({}, list[idx]);
+        cust.visitHistory = Array.isArray(cust.visitHistory) ? cust.visitHistory.slice() : [];
+        let changed = false;
+
+        if (booking.guestEmail && !cust.email) {
+          cust.email = String(booking.guestEmail).trim();
+          changed = true;
+        }
+        if (guestPhoneRaw && !cust.phone) {
+          cust.phone = guestPhoneRaw;
+          changed = true;
+        }
+        if (code) {
+          const vIdx = cust.visitHistory.findIndex(v => (v.receiptId === code || v.bookingCode === code));
+          if (vIdx === -1) {
+            cust.visitHistory.unshift({
+              date: dateKey,
+              timeSlot: booking.timeSlot || '',
+              bookingCode: code,
+              receiptId: code,
+              barberName: barberName,
+              serviceName: serviceName,
+              total: totalPrice,
+              tip: 0,
+              status: bookingStatus,
+              notes: cleanNotes || 'Online reservation'
+            });
+            cust.visitCount = Math.max(Number(cust.visitCount) || 0, cust.visitHistory.length);
+            if (!cust.lastVisit || dateKey >= cust.lastVisit) {
+              cust.lastVisit = dateKey;
+              cust.lastBarber = barberName;
+              cust.lastService = serviceName;
+            }
+            if (isPaid && Number(cust.totalSpend || 0) < totalPrice) {
+              cust.totalSpend = Number(cust.totalSpend || 0) + totalPrice;
+            }
+            if (cleanNotes && (!cust.internalNotes || !cust.internalNotes.includes(cleanNotes))) {
+              cust.internalNotes = cust.internalNotes ? `${cust.internalNotes} | ${cleanNotes}` : cleanNotes;
+            }
+            changed = true;
+          } else if (cust.visitHistory[vIdx].status !== bookingStatus) {
+            cust.visitHistory[vIdx] = Object.assign({}, cust.visitHistory[vIdx], {
+              status: bookingStatus,
+              barberName: barberName,
+              serviceName: serviceName
+            });
+            changed = true;
+          }
+        }
+        if (changed) {
+          list[idx] = cust;
+          setStorage(KEYS.CUSTOMERS, list);
+        }
+        return { customer: list[idx], changed: changed };
+      }
+
+      const newCust = {
+        name: guestName,
+        phone: guestPhoneRaw || '-',
+        email: String(booking.guestEmail || '').trim(),
+        internalNotes: cleanNotes || `Reservasi online (${code || 'Web'}). Layanan: ${serviceName} bersama ${barberName}.`,
+        tags: ['Reguler', 'Online Booking'],
+        lastVisit: dateKey,
+        lastBarber: barberName,
+        lastService: serviceName,
+        totalSpend: isPaid ? totalPrice : 0,
+        visitCount: 1,
+        visitHistory: [{
+          date: dateKey,
+          timeSlot: booking.timeSlot || '',
+          bookingCode: code || 'BK-ONLINE',
+          receiptId: code || 'BK-ONLINE',
+          barberName: barberName,
+          serviceName: serviceName,
+          total: totalPrice,
+          tip: 0,
+          status: bookingStatus,
+          notes: cleanNotes || 'Online reservation'
+        }]
+      };
+      const saved = this.saveCustomer(newCust);
+      return { customer: saved, changed: true };
     },
 
     saveCustomer: function(customerData) {
       let list = getStorage(KEYS.CUSTOMERS, []);
       if (!customerData.id) {
-        customerData.id = "CUST-" + Date.now().toString().slice(-6);
+        this._custIdSeq = (this._custIdSeq || 0) + 1;
+        const randPart = Math.random().toString(36).slice(2, 5).toUpperCase();
+        customerData.id = `CUST-${Date.now().toString().slice(-6)}-${this._custIdSeq}${randPart}`;
         customerData.firstVisit = customerData.firstVisit || new Date().toISOString().split('T')[0];
         customerData.totalSpend = customerData.totalSpend || 0;
         customerData.visitCount = customerData.visitCount || 0;
