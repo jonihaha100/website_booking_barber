@@ -34,12 +34,12 @@ const DEFAULT_GAS_WEBHOOK =
 const IPAY88_SANDBOX_BASE_URL = 'https://sandbox.ipay88.co.id';
 const IPAY88_PROD_BASE_URL = 'https://www.ipay88.co.id';
 
-// Exact Postman Request Titles & PaymentId defaults from "AsteriPay x Syam Barber Collection"
+// Exact Postman Request Titles & Live Verified PaymentId defaults on ID02395
 const IPAY88_CHANNELS = {
   credit: {
     key: 'credit',
     apiTitle: 'Payment Request - Credit Card (Seamless)',
-    paymentId: '52',
+    paymentId: '35', // Live verified subscribed CC channel on ID02395 (also supports 52 if enabled)
     requestType: 'SEAMLESS',
     refPrefix: 'GWDCC',
     label: 'Credit Card (iPay88)'
@@ -47,7 +47,7 @@ const IPAY88_CHANNELS = {
   va: {
     key: 'va',
     apiTitle: 'Payment Request - Virtual Account (Seamless)',
-    paymentId: '140', // 140 BCA VA, 61 BRI VA, 119 Mandiri VA, 9 Maybank VA, 112 Permata VA
+    paymentId: '140', // Live verified on ID02395: 140 BCA VA, 61 BRI VA, 112 Permata VA, 9 Maybank VA (119 Mandiri VA)
     requestType: 'SEAMLESS',
     refPrefix: 'GWDVA',
     label: 'Virtual Account (iPay88)'
@@ -55,14 +55,15 @@ const IPAY88_CHANNELS = {
   qris: {
     key: 'qris',
     apiTitle: 'Payment Request - QRIS (Seamless)',
-    paymentId: '120', // 120 QRIS Dynamic, 141 Nobu QRIS Static
-    requestType: 'QRCustomerScan',
+    paymentId: '120', // Live verified: PaymentId 120 + RequestType SEAMLESS returns real EMVCo QR string in VirtualAccountAssigned
+    requestType: 'SEAMLESS',
     refPrefix: 'GWDQRIS',
     label: 'QRIS (iPay88)'
   }
 };
 
 const IPAY88_PAYMENT_ID_LABELS = {
+  '35': 'CREDIT_CARD',
   '52': 'CREDIT_CARD',
   '140': 'BCA_VA',
   '61': 'BRI_VA',
@@ -303,7 +304,7 @@ function splitCustomerName(fullName) {
   };
 }
 
-function extractIpay88CheckoutDisplay(respData, channelKey, refNo, amountStr, paymentId) {
+function extractIpay88CheckoutDisplay(respData, channelKey, refNo, amountStr, paymentId, baseUrl) {
   const d = (respData && typeof respData === 'object') ? respData : {};
   const nested = (d.Data && typeof d.Data === 'object') ? d.Data : d;
   const pick = (...keys) => {
@@ -315,11 +316,15 @@ function extractIpay88CheckoutDisplay(respData, channelKey, refNo, amountStr, pa
   };
 
   const checkoutId = pick('CheckoutID', 'checkoutId', 'checkout_id', 'TransId', 'TransactionId');
-  const qrString = pick('QRCode', 'QRString', 'QrCode', 'QrString', 'qr_code', 'qr_string', 'QRContent', 'RawQR');
+  const signature = pick('Signature', 'signature');
+  const rawVaOrQr = pick('VirtualAccountAssigned', 'VANumber', 'VirtualAccount', 'AccountNo', 'VaNumber', 'va_number', 'PaymentCode');
+  const isEmvQris = rawVaOrQr.startsWith('000201');
+  const qrString = pick('QRCode', 'QRString', 'QrCode', 'QrString', 'qr_code', 'qr_string', 'QRContent', 'RawQR') || (isEmvQris ? rawVaOrQr : '');
   const qrImageUrl = pick('QRUrl', 'QRImage', 'QrUrl', 'QrImage', 'qr_url', 'qr_image_url');
-  const vaNumber = pick('VirtualAccountAssigned', 'VANumber', 'VirtualAccount', 'AccountNo', 'VaNumber', 'va_number', 'PaymentCode');
-  const checkoutUrl = pick('CheckoutURL', 'PaymentURL', 'RedirectURL', 'Url', 'checkout_url', 'payment_url');
-  const expiredDate = pick('ExpiredDate', 'ExpiryDate', 'ExpiredAt', 'expired_at');
+  const vaNumber = isEmvQris ? '' : rawVaOrQr;
+  const pgRedirectBase = baseUrl && baseUrl.includes('sandbox') ? 'https://sandbox.ipay88.co.id/PG/' : 'https://payment.ipay88.co.id/PG/';
+  const checkoutUrl = pick('CheckoutURL', 'PaymentURL', 'RedirectURL', 'Url', 'checkout_url', 'payment_url') || (checkoutId ? pgRedirectBase : '');
+  const expiredDate = pick('TransactionExpiryDate', 'ExpiredDate', 'ExpiryDate', 'ExpiredAt', 'expired_at');
   const responseCode = pick('Code', 'ResponseCode', 'Status');
   const responseMsg = pick('ErrDesc', 'Message', 'ResponseMessage', 'Description');
 
@@ -330,11 +335,12 @@ function extractIpay88CheckoutDisplay(respData, channelKey, refNo, amountStr, pa
     refNo,
     amount: Number(amountStr) || 0,
     checkoutId,
-    signature: pick('Signature', 'signature'),
+    signature,
     qrString,
     qrImageUrl,
     vaNumber,
     checkoutUrl,
+    pgRedirectUrl: pgRedirectBase,
     expiredDate,
     responseCode,
     responseMessage: responseMsg
@@ -608,8 +614,9 @@ async function handleIpay88Checkout(rawBody, rawHeaders) {
       respJson = { rawText: rawText.slice(0, 1000) };
     }
 
-    const display = extractIpay88CheckoutDisplay(respJson, channelCfg.key, refNo, amountStr, paymentId);
-    const hasErr = Boolean(respJson && respJson.ErrDesc && String(respJson.ErrDesc).trim() !== '' && !display.checkoutId && !display.qrString && !display.vaNumber);
+    const display = extractIpay88CheckoutDisplay(respJson, channelCfg.key, refNo, amountStr, paymentId, baseUrl);
+    const explicitFailCode = respJson && String(respJson.Code || '').trim() === '0';
+    const hasErr = explicitFailCode || Boolean(respJson && respJson.ErrDesc && String(respJson.ErrDesc).trim() !== '' && !display.checkoutId && !display.qrString && !display.vaNumber);
     const pgRecord = {
       orderId: refNo,
       pgReference: display.checkoutId || '',
@@ -654,7 +661,7 @@ async function handleIpay88Checkout(rawBody, rawHeaders) {
         backendUrl,
         checkout: display,
         rawResponse: respJson,
-        error: hasErr ? String(respJson.ErrDesc) : (resp.ok ? '' : `iPay88 HTTP ${resp.status}`)
+        error: hasErr ? String((respJson && (respJson.ErrDesc || respJson.Message)) || 'iPay88 rejected checkout') : (resp.ok ? '' : `iPay88 HTTP ${resp.status}`)
       }
     };
   } catch (err) {

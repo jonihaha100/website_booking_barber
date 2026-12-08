@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v17">
-  <script src="assets/config.js?v=20261208_v17"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v17"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v17"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v18">
+  <script src="assets/config.js?v=20261208_v18"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v18"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v18"></script>
 
   <style>
     :root {
@@ -6584,20 +6584,27 @@
                 <span id="posIpay88ApiTitleBadge" style="font-size: 11px; font-weight: 700; color: #7dd3fc;">Payment Request - QRIS (Seamless)</span>
                 <span id="posIpay88EnvBadge" style="font-size: 10px; color: #fde68a; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); padding: 1px 6px; border-radius: 999px;">SANDBOX</span>
               </div>
+              <div id="posIpay88CcWrap" style="display: none; margin-bottom: 7px;">
+                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Channel Credit Card (PaymentId):</label>
+                <select id="posIpay88CcType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
+                  <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif di ID02395)</option>
+                  <option value="52">Credit Card Seamless Alt (PaymentId: 52)</option>
+                </select>
+              </div>
               <div id="posIpay88VaBankWrap" style="display: none; margin-bottom: 7px;">
                 <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Pilih Bank Virtual Account (PaymentId):</label>
                 <select id="posIpay88VaBank" class="form-control" style="padding: 5px 8px; font-size: 12px;">
-                  <option value="140">BCA Virtual Account (PaymentId: 140)</option>
+                  <option value="140">BCA Virtual Account (PaymentId: 140 • Aktif)</option>
+                  <option value="61">BRI Virtual Account (PaymentId: 61 • Aktif)</option>
+                  <option value="112">Permata Virtual Account (PaymentId: 112 • Aktif)</option>
+                  <option value="9">Maybank Virtual Account (PaymentId: 9 • Aktif)</option>
                   <option value="119">Mandiri Virtual Account (PaymentId: 119)</option>
-                  <option value="61">BRI Virtual Account (PaymentId: 61)</option>
-                  <option value="112">Permata Virtual Account (PaymentId: 112)</option>
-                  <option value="9">Maybank Virtual Account (PaymentId: 9)</option>
                 </select>
               </div>
               <div id="posIpay88QrisTypeWrap" style="display: none; margin-bottom: 7px;">
-                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Tipe QRIS (RequestType: QRCustomerScan):</label>
+                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Tipe QRIS (SEAMLESS EMVCo QR langsung ke Struk):</label>
                 <select id="posIpay88QrisType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
-                  <option value="120">QRIS Dynamic Seamless (PaymentId: 120)</option>
+                  <option value="120">QRIS Dynamic Seamless (PaymentId: 120 • Aktif)</option>
                   <option value="141">Nobu QRIS Static (PaymentId: 141)</option>
                 </select>
               </div>
@@ -10345,6 +10352,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const chKey = getIpay88ChannelKeyFromMethod(method);
       const pgBox = document.getElementById('pgOrderIdBox');
+      const ccWrap = document.getElementById('posIpay88CcWrap');
       const vaWrap = document.getElementById('posIpay88VaBankWrap');
       const qrisWrap = document.getElementById('posIpay88QrisTypeWrap');
       const titleBadge = document.getElementById('posIpay88ApiTitleBadge');
@@ -10354,6 +10362,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (pgBox) {
         pgBox.style.display = chKey ? 'block' : 'none';
       }
+      if (ccWrap) ccWrap.style.display = (chKey === 'credit') ? 'block' : 'none';
       if (vaWrap) vaWrap.style.display = (chKey === 'va') ? 'block' : 'none';
       if (qrisWrap) qrisWrap.style.display = (chKey === 'qris') ? 'block' : 'none';
 
@@ -10620,11 +10629,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
         try {
           const paymentId = ipay88ChannelKey === 'credit'
-            ? '52'
+            ? (document.getElementById('posIpay88CcType')?.value || '35')
             : (ipay88ChannelKey === 'va'
               ? (document.getElementById('posIpay88VaBank')?.value || '140')
               : (document.getElementById('posIpay88QrisType')?.value || '120'));
-          const requestType = ipay88ChannelKey === 'qris' ? 'QRCustomerScan' : 'SEAMLESS';
+          const requestType = 'SEAMLESS';
           const prodDesc = posCart.map(i => `${i.name} x${i.qty}`).join(', ').slice(0, 95);
 
           ipay88Resp = await GreenwoodAdminDB.initiateIpay88Checkout({
@@ -10649,11 +10658,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             pgPaymentId: paymentId,
             pgApiTitle: (ipay88Resp && ipay88Resp.apiTitle) || '',
             pgCheckoutId: chk.checkoutId || '',
+            pgSignature: chk.signature || '',
+            pgExpiredDate: chk.expiredDate || '',
+            pgError: (ipay88Resp && ipay88Resp.error) || '',
             pgReference: chk.checkoutId || '',
             pgQrString: chk.qrString || '',
             pgQrImageUrl: chk.qrImageUrl || '',
             pgVaNumber: chk.vaNumber || '',
-            pgCheckoutUrl: chk.checkoutUrl || '',
+            pgCheckoutUrl: chk.checkoutUrl || chk.pgRedirectUrl || '',
             pgResponseUrl: (ipay88Resp && ipay88Resp.responseUrl) || '',
             pgBackendUrl: (ipay88Resp && ipay88Resp.backendUrl) || '',
             pgMode: (ipay88Resp && ipay88Resp.mode) || '',
@@ -10749,6 +10761,23 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       return completedSession;
     }
 
+    function openIpay88HostedRedirect(checkoutId, signature, redirectUrl) {
+      if (!checkoutId || !signature || !redirectUrl) return;
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = redirectUrl;
+      form.target = '_blank';
+      form.style.display = 'none';
+      const f1 = document.createElement('input');
+      f1.type = 'hidden'; f1.name = 'CheckoutID'; f1.value = checkoutId;
+      const f2 = document.createElement('input');
+      f2.type = 'hidden'; f2.name = 'Signature'; f2.value = signature;
+      form.appendChild(f1); form.appendChild(f2);
+      document.body.appendChild(form);
+      form.submit();
+      setTimeout(() => { form.remove(); }, 500);
+    }
+
     function renderDigitalReceipt(tx) {
       const container = document.getElementById('thermalReceiptContent');
       let itemsLines = tx.items.map(i => `
@@ -10804,18 +10833,23 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
               <div style="font-size:16px; font-weight:800; letter-spacing:1.2px; margin:6px 0; padding:6px; background:#fff; border:1px solid #cbd5e1; border-radius:4px;">${escapeHtml(tx.pgVaNumber || tx.pgCheckoutId || '-')}</div>
               ${safeVa ? `<button type="button" onclick="copyTextToClipboardPos('${safeVa}', this)" style="font-size:10px; padding:3px 8px; border:1px solid #94a3b8; border-radius:4px; background:#fff; cursor:pointer; margin-bottom:4px;">📋 Salin Nomor VA</button>` : ''}
               <div style="font-size:10.5px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong> &bull; Total: <strong>${formatRupiah(tx.total)}</strong></div>
+              ${tx.pgExpiredDate ? `<div style="font-size:10px; color:#475569;">Berlaku s/d: ${escapeHtml(tx.pgExpiredDate)} WIB</div>` : ''}
               <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU TRANSFER VA (PENDING)</div>
             </div>`;
         } else if (isCredit) {
+          const safeCid = escapeHtml(tx.pgCheckoutId || '').replace(/'/g, "\\'");
+          const safeSig = escapeHtml(tx.pgSignature || '').replace(/'/g, "\\'");
+          const safeRedir = escapeHtml(tx.pgCheckoutUrl || 'https://sandbox.ipay88.co.id/PG/').replace(/'/g, "\\'");
           ipay88ReceiptBlock = `
             <div class="thermal-receipt-divider"></div>
             <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
               <div style="font-weight:800; font-size:12px;">CREDIT CARD · iPay88 SEAMLESS</div>
               <div style="font-size:10px; color:#475569;">${escapeHtml(tx.pgApiTitle || 'Payment Request - Credit Card (Seamless)')}</div>
               <div style="font-size:11px; margin-top:5px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
-              ${tx.pgCheckoutId ? `<div style="font-size:11px;">CheckoutID: <strong>${escapeHtml(tx.pgCheckoutId)}</strong></div>` : ''}
+              ${tx.pgCheckoutId ? `<div style="font-size:10px; word-break:break-all;">CheckoutID: <strong>${escapeHtml(tx.pgCheckoutId)}</strong></div>` : ''}
               <div style="font-size:12px; font-weight:800; margin-top:4px;">${formatRupiah(tx.total)}</div>
-              ${tx.pgCheckoutUrl && tx.pgCheckoutUrl.startsWith('http') && tx.pgMode && tx.pgMode.includes('live') ? `<a href="${escapeHtml(tx.pgCheckoutUrl)}" target="_blank" rel="noopener" style="display:inline-block; margin-top:6px; padding:5px 10px; background:#0f172a; color:#fff; border-radius:4px; font-size:11px; text-decoration:none;">💳 Buka Halaman Bayar Kartu</a>` : ''}
+              ${tx.pgError ? `<div style="font-size:10.5px; color:#dc2626; margin-top:4px;">⚠️ ${escapeHtml(tx.pgError)}</div>` : ''}
+              ${tx.pgCheckoutId && tx.pgSignature ? `<button type="button" onclick="openIpay88HostedRedirect('${safeCid}', '${safeSig}', '${safeRedir}')" style="display:inline-block; margin-top:6px; padding:6px 12px; background:#0f172a; color:#fff; border:none; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">💳 Buka Halaman Bayar Kartu iPay88</button>` : ''}
               <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU OTORISASI KARTU (PENDING)</div>
             </div>`;
         }

@@ -790,6 +790,9 @@
         pgPaymentId: txData.pgPaymentId || '',
         pgApiTitle: txData.pgApiTitle || '',
         pgCheckoutId: txData.pgCheckoutId || '',
+        pgSignature: txData.pgSignature || '',
+        pgExpiredDate: txData.pgExpiredDate || '',
+        pgError: txData.pgError || '',
         pgReference: txData.pgReference || txData.pgCheckoutId || '',
         pgQrString: txData.pgQrString || '',
         pgQrImageUrl: txData.pgQrImageUrl || '',
@@ -2815,7 +2818,7 @@
       credit: {
         key: 'credit',
         apiTitle: 'Payment Request - Credit Card (Seamless)',
-        paymentId: '52',
+        paymentId: '35',
         requestType: 'SEAMLESS',
         refPrefix: 'GWDCC',
         label: 'Credit Card (iPay88)'
@@ -2832,7 +2835,7 @@
         key: 'qris',
         apiTitle: 'Payment Request - QRIS (Seamless)',
         paymentId: '120',
-        requestType: 'QRCustomerScan',
+        requestType: 'SEAMLESS',
         refPrefix: 'GWDQRIS',
         label: 'QRIS (iPay88)'
       }
