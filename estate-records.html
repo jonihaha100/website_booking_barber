@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v19">
-  <script src="assets/config.js?v=20261208_v19"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v19"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v19"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
+  <script src="assets/config.js?v=20261208_v20"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
   <style>
     :root {
@@ -6377,6 +6377,14 @@
           </svg>
           <span data-i18n="btn_passkey">Manajemen Akun &amp; PIN</span>
         </button>
+        <a href="kasir.html" class="sidebar-util-btn" id="btnNavKasirPortal">
+          <span>💳</span>
+          <span>Terminal Kasir (4 Kursi)</span>
+        </a>
+        <a href="barber.html" class="sidebar-util-btn" id="btnNavBarberPortal">
+          <span>💈</span>
+          <span>Stasiun Kursi Barber</span>
+        </a>
         <a href="index.html" class="sidebar-util-btn btn-header-web" target="_blank">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
@@ -6496,22 +6504,14 @@
           </div>
         </div>
 
-        <!-- LIVE INCOMING ONLINE BOOKINGS QUEUE FOR KASIR POS -->
-        <div class="pos-incoming-bar" id="posIncomingBookingsBar">
-          <div class="pos-incoming-header">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong style="color:var(--accent-gold-bright); font-size:13px;">📅 Antrean Reservasi Online Masuk</strong>
-              <span id="posIncomingCountBadge" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(197,155,72,0.18); color:var(--accent-gold-bright); border:1px solid rgba(197,155,72,0.4);">0 aktif</span>
-              <span id="posIncomingSyncHint" style="font-size:11px; color:var(--text-muted);">Klik "Muat ke Kasir" untuk langsung memproses pembayaran tamu</span>
-            </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="btn-portal-action" style="padding:4px 10px; font-size:11px;" onclick="syncLedgerFromCloud(true)">🔄 Refresh Antrean</button>
-              <button type="button" class="btn-portal-action" style="padding:4px 10px; font-size:11px;" onclick="switchTab('reservations')">Lihat Semua Jadwal &rarr;</button>
-            </div>
+        <!-- LINK TO DEDICATED 4-CHAIR KASIR TERMINAL (Clean Back-Office POS) -->
+        <div class="pos-incoming-bar" id="posIncomingBookingsBar" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:var(--accent-gold-bright); font-size:13px;">💈 Mode Multi-Kursi (4 Barber Paralel)</strong>
+            <span id="posIncomingCountBadge" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(197,155,72,0.18); color:var(--accent-gold-bright); border:1px solid rgba(197,155,72,0.4);">0 aktif</span>
+            <span style="font-size:11.5px; color:var(--text-muted);">Gunakan Terminal Kasir terpisah untuk Check-In Resepsionis &amp; 4 Open Bill kursi paralel.</span>
           </div>
-          <div class="pos-incoming-list" id="posIncomingBookingsList">
-            <div style="font-size:12px; color:var(--text-muted); padding:4px 0;">Memuat reservasi online dari server cloud...</div>
-          </div>
+          <a href="kasir.html" class="btn-gold-action" style="text-decoration:none; padding:6px 14px; font-size:12px;">💳 Buka Terminal Kasir (kasir.html) &rarr;</a>
         </div>
 
         <div class="pos-layout">
@@ -9084,6 +9084,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         ? GreenwoodAdminDB.getActiveAccount()
         : null;
       if (isUnlocked && activeAcc) {
+        if (activeAcc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+        if (activeAcc.role === 'Barber') { window.location.href = 'barber.html'; return; }
         showPortalContent();
       } else {
         sessionStorage.removeItem(SESSION_KEY);
@@ -9115,6 +9117,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const err = document.getElementById('gateErrMsg');
         if (err) err.style.display = 'none';
         if (pinInp) pinInp.value = '';
+        if (acc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+        if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
         showPortalContent();
       } else {
         const err = document.getElementById('gateErrMsg');

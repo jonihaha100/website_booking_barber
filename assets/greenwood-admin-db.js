@@ -31,7 +31,8 @@
     ACTIVE_SHIFT: DB_PREFIX + 'active_shift_v1',
     ACCOUNTS: DB_PREFIX + 'accounts_v1',
     ACTIVE_ACCOUNT_SESSION: 'greenwood_active_account_v1',
-    PG_TRANSACTIONS: DB_PREFIX + 'pg_transactions_v1'
+    PG_TRANSACTIONS: DB_PREFIX + 'pg_transactions_v1',
+    OPEN_BILLS: DB_PREFIX + 'open_bills_v1'
   };
 
   // Synchronous pure-JS SHA-256 (per-username salted PIN hashing; works identically on HTTP & HTTPS)
@@ -3785,6 +3786,333 @@
           resolve(mockResponse);
         }, state.mockDelayMs || 500);
       });
+    },
+
+    // =========================================================================
+    // MULTI-CHAIR OPEN BILLS ENGINE (4 KURSI BARBER PARALEL + WALK-IN/RETAIL)
+    // =========================================================================
+    getCatalogItems: function() {
+      return [
+        { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 45, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
+        { id: "srv-shave-trim", type: "service", name: "The Shave / Trim", price: 180000, duration: 30, desc: "Cukur bersih pisau lurus atau perapian janggut dengan handuk hangat & balsem." },
+        { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 75, desc: "Pangkas rambut utama + cukur handuk hangat/perapian janggut + pijat bahu 15 mnt." },
+        { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 95, desc: "Paket paripurna: The Cut, Shave/Trim, Hair Spa, Black Mask & pijat bahu." },
+        { id: "add-massage", type: "addon", name: "Back & Shoulder Massage", price: 60000, duration: 15, desc: "Pijat relaksasi bahu & punggung atas ditutup handuk hangat di leher." },
+        { id: "add-mask", type: "addon", name: "Black Mask", price: 90000, duration: 20, desc: "Masker wajah kelupas pembersih pori dengan pijat leher-bahu & handuk dingin." },
+        { id: "add-spa", type: "addon", name: "Hair Spa", price: 90000, duration: 20, desc: "Masker rambut, pijat kulit kepala, uap hangat & pembilasan bersih." },
+        { id: "prd-shave-cream", type: "product", name: "Mayfair Sandalwood Shaving Cream", price: 220000, duration: 0, desc: "150ml Tub • Krim cukur premium aroma sandalwood." },
+        { id: "prd-pre-shave", type: "product", name: "Botanical Pre-Shave Glaze Oil", price: 175000, duration: 0, desc: "60ml Dropper • Minyak pelindung sebelum mencukur." },
+        { id: "prd-brush", type: "product", name: "Silvertip Badger Shaving Brush", price: 350000, duration: 0, desc: "Hand-turned walnut wood • Kuas cukur bulu lembut." },
+        { id: "prd-balm", type: "product", name: "Post-Shave Soothing Relief Balm", price: 185000, duration: 0, desc: "100ml Jar • Balm penyejuk & relaksasi kulit sesudah cukur." },
+        { id: "prd-tonic", type: "product", name: "Botanical Scalp Tonic", price: 195000, duration: 0, desc: "100ml Dropper • Tonic kulit kepala menyegarkan ekstrak herbal." },
+        { id: "prd-pomade", type: "product", name: "Classic Matte Dressing Pomade", price: 160000, duration: 0, desc: "100g Jar • Pomade hasil matte natural water-based wangi elegan." }
+      ];
+    },
+
+    getChairSlots: function() {
+      const accounts = this.getAccounts() || [];
+      const barberAccs = accounts.filter(a => a && a.role === 'Barber');
+      const slots = [];
+      // Selalu siapkan minimal 4 kursi barber (Kursi #1 - #4) + kursi aktif tambahan jika ada
+      barberAccs.forEach((a, idx) => {
+        const isFirstFour = idx < 4;
+        if (isFirstFour || a.active !== false) {
+          const shortName = a.displayName && !a.displayName.startsWith('Slot Barber')
+            ? a.displayName
+            : (`Barber ${idx + 1}`);
+          slots.push({
+            chairId: a.barberId || (`barber-slot${idx + 1}`),
+            username: a.username,
+            chairNumber: idx + 1,
+            chairLabel: a.chair || (`Kursi #${idx + 1}`),
+            barberName: shortName,
+            fullDisplayName: a.displayName || shortName,
+            shiftLabel: a.shiftLabel || '',
+            active: a.active !== false,
+            isStandby: a.active === false
+          });
+        }
+      });
+      if (slots.length === 0) {
+        return [
+          { chairId: 'barber-jay', username: 'barber1', chairNumber: 1, chairLabel: 'Kursi #1', barberName: 'Jay', fullDisplayName: 'Jay', shiftLabel: '10:00 - 18:00', active: true, isStandby: false },
+          { chairId: 'barber-aden', username: 'barber2', chairNumber: 2, chairLabel: 'Kursi #2', barberName: 'Aden', fullDisplayName: 'Aden', shiftLabel: '12:00 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-nando', username: 'barber3', chairNumber: 3, chairLabel: 'Kursi #3', barberName: 'Nando', fullDisplayName: 'Nando', shiftLabel: '10:00 - 18:00', active: true, isStandby: false },
+          { chairId: 'barber-slot4', username: 'barber4', chairNumber: 4, chairLabel: 'Kursi #4', barberName: 'Barber 4', fullDisplayName: 'Slot Barber 4 (Cadangan)', shiftLabel: 'Cadangan', active: false, isStandby: true }
+        ];
+      }
+      return slots;
+    },
+
+    matchesBarberBooking: function(booking, targetBarberId, targetBarberName) {
+      if (!booking) return false;
+      const normTargetId = String(targetBarberId || '').toLowerCase().trim().replace(/^barber-/, '');
+      const normTargetName = String(targetBarberName || '').toLowerCase().trim().split(' ')[0];
+      const bId = String(booking.assignedBarberId || booking.barberId || '').toLowerCase().trim().replace(/^barber-/, '');
+      const bName = String(booking.assignedBarberName || booking.barberName || '').toLowerCase().trim();
+      const bNameFirst = bName.split(' ')[0];
+      if (normTargetId && bId && (bId === normTargetId || bId.includes(normTargetId))) return true;
+      if (normTargetId && bName && bName.includes(normTargetId)) return true;
+      if (normTargetName && bName && (bNameFirst === normTargetName || bName.includes(normTargetName))) return true;
+      if (normTargetName && bId && bId === normTargetName) return true;
+      return false;
+    },
+
+    resolveChairIdForBooking: function(booking) {
+      const slots = this.getChairSlots();
+      if (!booking) return slots[0] ? slots[0].chairId : 'barber-jay';
+      const matched = slots.find(s => this.matchesBarberBooking(booking, s.chairId, s.barberName));
+      return matched ? matched.chairId : (slots[0] ? slots[0].chairId : 'barber-jay');
+    },
+
+    matchBookingItemsFromCatalog: function(booking) {
+      const catalog = this.getCatalogItems();
+      const items = [];
+      if (!booking) return items;
+      const rawPkg = String(booking.packageName || (booking.serviceName ? String(booking.serviceName).split(' + ')[0] : 'The Cut')).trim().toLowerCase();
+      const services = catalog.filter(it => it.type === 'service').sort((a, b) => b.name.length - a.name.length);
+      const matchedSvc = services.find(it => it.name.toLowerCase() === rawPkg)
+        || services.find(it => rawPkg.includes(it.name.toLowerCase()))
+        || (rawPkg.includes('ritual') ? catalog.find(it => it.id === 'srv-ritual') : null)
+        || (rawPkg.includes('cut') && (rawPkg.includes('shave') || rawPkg.includes('trim')) ? catalog.find(it => it.id === 'srv-cut-shave') : null)
+        || ((rawPkg.includes('shave') || rawPkg.includes('trim') || rawPkg.includes('beard')) ? catalog.find(it => it.id === 'srv-shave-trim') : null)
+        || catalog.find(it => it.id === 'srv-cut');
+      if (matchedSvc) {
+        items.push({ id: matchedSvc.id, type: matchedSvc.type, name: matchedSvc.name, price: matchedSvc.price, qty: 1 });
+      }
+      const addonCandidates = [];
+      if (Array.isArray(booking.addons)) {
+        booking.addons.forEach(a => { if (a && a.name) addonCandidates.push(String(a.name).toLowerCase()); });
+      } else if (booking.serviceName && String(booking.serviceName).includes(' + ')) {
+        String(booking.serviceName).split(' + ').slice(1).join(',').split(',').forEach(s => {
+          const clean = s.trim().toLowerCase();
+          if (clean) addonCandidates.push(clean);
+        });
+      }
+      addonCandidates.forEach(aName => {
+        const matchedAddon = catalog.find(it =>
+          it.type === 'addon' && (
+            it.name.toLowerCase().includes(aName) ||
+            aName.includes(it.name.toLowerCase()) ||
+            (aName.includes('pijat') && it.id === 'add-massage') ||
+            (aName.includes('massage') && it.id === 'add-massage') ||
+            (aName.includes('mask') && it.id === 'add-mask') ||
+            (aName.includes('spa') && it.id === 'add-spa')
+          )
+        );
+        if (matchedAddon && !items.some(x => x.id === matchedAddon.id)) {
+          items.push({ id: matchedAddon.id, type: matchedAddon.type, name: matchedAddon.name, price: matchedAddon.price, qty: 1 });
+        }
+      });
+      return items;
+    },
+
+    getOpenBills: function() {
+      const raw = getStorage(KEYS.OPEN_BILLS, {});
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    },
+
+    getOpenBill: function(chairId) {
+      const cid = String(chairId || 'walkin');
+      const all = this.getOpenBills();
+      if (all[cid]) return all[cid];
+      const slot = this.getChairSlots().find(s => s.chairId === cid);
+      return {
+        chairId: cid,
+        chairLabel: slot ? `${slot.chairLabel} · ${slot.barberName}` : 'Walk-In / Retail',
+        barberId: slot ? slot.chairId : 'barber-jay',
+        barberName: slot ? slot.barberName : 'Jay',
+        bookingCode: '',
+        status: 'READY',
+        startedAt: null,
+        standardDuration: 45,
+        customerId: '',
+        customerName: '',
+        customerPhone: '',
+        customerEmail: '',
+        customerNotes: '',
+        items: [],
+        discount: 0,
+        tip: 0,
+        paymentMethod: 'Cash',
+        pgOrderId: '',
+        rebooked: false,
+        updatedAt: ''
+      };
+    },
+
+    saveOpenBill: function(chairId, billData) {
+      const cid = String(chairId || 'walkin');
+      const all = this.getOpenBills();
+      const base = this.getOpenBill(cid);
+      const merged = Object.assign({}, base, billData, {
+        chairId: cid,
+        updatedAt: new Date().toISOString()
+      });
+      all[cid] = merged;
+      setStorage(KEYS.OPEN_BILLS, all);
+      return merged;
+    },
+
+    clearOpenBill: function(chairId) {
+      const cid = String(chairId || 'walkin');
+      const all = this.getOpenBills();
+      delete all[cid];
+      setStorage(KEYS.OPEN_BILLS, all);
+      return this.getOpenBill(cid);
+    },
+
+    openChairBillFromBooking: function(booking) {
+      if (!booking) return null;
+      const chairId = this.resolveChairIdForBooking(booking);
+      const slot = this.getChairSlots().find(s => s.chairId === chairId);
+      const up = this.upsertCustomerFromBooking(booking);
+      const cust = (up && up.customer) ? up.customer : null;
+      const existingBill = this.getOpenBills()[chairId];
+      // Pertahankan item tambahan bila Open Bill kursi ini sudah dibuka untuk bookingCode yang sama
+      const items = (existingBill && existingBill.bookingCode === booking.bookingCode && Array.isArray(existingBill.items) && existingBill.items.length > 0)
+        ? existingBill.items
+        : this.matchBookingItemsFromCatalog(booking);
+      const cleanNote = (booking.guestNotes && booking.guestNotes !== '-' && String(booking.guestNotes).toLowerCase() !== 'none')
+        ? String(booking.guestNotes)
+        : (cust && cust.internalNotes ? cust.internalNotes : '');
+
+      return this.saveOpenBill(chairId, {
+        chairId: chairId,
+        chairLabel: slot ? `${slot.chairLabel} · ${slot.barberName}` : (booking.assignedBarberName || booking.barberName || 'Barber'),
+        barberId: chairId,
+        barberName: slot ? slot.barberName : (booking.assignedBarberName || booking.barberName || 'Jay'),
+        bookingCode: booking.bookingCode || '',
+        status: 'IN_PROGRESS',
+        startedAt: Number(booking.startedAt) || (existingBill && existingBill.bookingCode === booking.bookingCode ? existingBill.startedAt : null) || Date.now(),
+        standardDuration: Number(booking.totalDuration) || 45,
+        customerId: cust ? cust.id : '',
+        customerName: booking.guestName || (cust ? cust.name : 'Tamu'),
+        customerPhone: booking.guestPhone || (cust ? cust.phone : ''),
+        customerEmail: booking.guestEmail || (cust ? cust.email : ''),
+        customerNotes: cleanNote,
+        items: items,
+        discount: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (Number(existingBill.discount) || 0) : 0,
+        tip: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (Number(existingBill.tip) || 0) : 0,
+        paymentMethod: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (existingBill.paymentMethod || 'Cash') : 'Cash',
+        pgOrderId: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (existingBill.pgOrderId || '') : ''
+      });
+    },
+
+    syncOpenBillsFromBookings: function(bookings) {
+      if (!Array.isArray(bookings)) return this.getOpenBills();
+      const all = this.getOpenBills();
+      let dirty = false;
+      const byCode = {};
+      bookings.forEach(b => { if (b && b.bookingCode) byCode[b.bookingCode] = b; });
+
+      // 1. Tutup Open Bill yang booking-nya sudah Completed / Cancelled di cloud/tab lain
+      Object.keys(all).forEach(cid => {
+        const bill = all[cid];
+        if (bill && bill.bookingCode && byCode[bill.bookingCode]) {
+          const st = String(byCode[bill.bookingCode].status || '').toLowerCase();
+          if (st === 'completed' || st === 'cancelled' || st === 'no-show') {
+            delete all[cid];
+            dirty = true;
+          }
+        }
+      });
+      if (dirty) setStorage(KEYS.OPEN_BILLS, all);
+
+      // 2. Pastikan setiap booking In-Progress punya Open Bill aktif di kursinya masing-masing
+      bookings.forEach(b => {
+        if (!b || !b.bookingCode) return;
+        if (b.isPosReceipt || String(b.bookingCode).startsWith('RCP-')) return;
+        if (String(b.status || '').toLowerCase() !== 'in-progress') return;
+        const cid = this.resolveChairIdForBooking(b);
+        const cur = this.getOpenBills()[cid];
+        if (!cur || !cur.bookingCode || cur.bookingCode === b.bookingCode) {
+          this.openChairBillFromBooking(b);
+        }
+      });
+      return this.getOpenBills();
+    },
+
+    pushBookingSessionToCloud: function(booking, eventType) {
+      if (!booking || !booking.bookingCode || typeof fetch === 'undefined') return;
+      const webhookUrl = getDbCloudWebhookUrl();
+      const action = (eventType === 'walkin') ? 'save_walkin_booking' : 'update_booking_session';
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const payload = {
+        action: action,
+        key: 'gw_ledger_sec_2050',
+        eventType: eventType || 'update',
+        bookingCode: booking.bookingCode,
+        guestName: booking.guestName || 'Tamu',
+        guestPhone: booking.guestPhone || '-',
+        guestEmail: booking.guestEmail || '',
+        barberName: booking.assignedBarberName || booking.barberName || 'Jay',
+        dateKey: booking.dateKey || todayKey,
+        timeSlot: booking.timeSlot || '10:00',
+        serviceName: booking.packageName || booking.serviceName || 'The Cut',
+        totalPrice: Number(booking.totalPrice || booking.total) || 0,
+        totalDuration: Number(booking.totalDuration) || 45,
+        status: booking.status || 'Confirmed',
+        startedAt: booking.startedAt || '',
+        completedAt: booking.completedAt || '',
+        actualDuration: booking.actualDuration || '',
+        paymentLocked: Boolean(booking.paymentLocked),
+        receiptNumber: booking.receiptNumber || '',
+        guestNotes: booking.guestNotes || ''
+      };
+      try {
+        fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    },
+
+    pushPosTransactionToCloud: function(txRecord) {
+      if (!txRecord || typeof fetch === 'undefined') return;
+      const webhookUrl = getDbCloudWebhookUrl();
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      let notesWithSession = txRecord.notes || 'Kasir POS';
+      if (txRecord.linkedBookingCode && txRecord.actualDuration) {
+        const stdDur = txRecord.standardDuration || 45;
+        notesWithSession = `${notesWithSession} [SESSION:${txRecord.linkedBookingCode}|ACT:${txRecord.actualDuration}|STD:${stdDur}]`.trim();
+      }
+      const payload = {
+        action: 'save_pos_transaction',
+        isPosTransaction: true,
+        bookingCode: txRecord.receiptNumber,
+        receiptNumber: txRecord.receiptNumber,
+        linkedBookingCode: txRecord.linkedBookingCode || '',
+        actualDuration: txRecord.actualDuration || '',
+        standardDuration: txRecord.standardDuration || '',
+        guestName: txRecord.customerName,
+        guestPhone: txRecord.customerPhone,
+        guestEmail: txRecord.customerEmail || '',
+        barberName: txRecord.barberName,
+        dateKey: todayKey,
+        timeSlot: txRecord.timeFormatted,
+        serviceName: (txRecord.items || []).map(i => `${i.name} (x${i.qty})`).join(', '),
+        totalPrice: txRecord.total,
+        total: txRecord.total,
+        paymentMethod: txRecord.paymentMethod,
+        subtotal: txRecord.subtotal,
+        discount: txRecord.discount,
+        tip: txRecord.tip,
+        notes: notesWithSession,
+        items: txRecord.items || []
+      };
+      try {
+        fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
     }
   };
 

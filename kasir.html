@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Terminal Kasir &amp; Resepsionis &middot; Greenwood Barbers</title>
+  <link rel="icon" type="image/png" href="assets/greenwood_monogram_cropped.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="assets/config.js?v=20261208_v20"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v20"></script>
+  <style>
+    :root {
+      --bg: #030c08;
+      --surface: #091c13;
+      --surface-2: #0e291c;
+      --border: rgba(197, 155, 72, 0.25);
+      --border-strong: rgba(197, 155, 72, 0.55);
+      --gold: #c59b48;
+      --gold-bright: #e5b95f;
+      --text: #f3efe6;
+      --muted: #93a89c;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body.light-mode {
+      --bg: #f5f4ef;
+      --surface: #ffffff;
+      --surface-2: #faf9f5;
+      --border: #e2e0d8;
+      --border-strong: #c59b48;
+      --text: #1c1917;
+      --muted: #6b7280;
+    }
+
+    /* LOGIN GATE */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #0e2b1d 0%, #030c08 85%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(9, 28, 19, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 28px 26px;
+      text-align: center;
+      color: #f3efe6;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .gate-logo { height: 48px; margin-bottom: 10px; }
+    .gate-title { font-family: 'Lora', serif; font-size: 21px; color: var(--gold-bright); margin: 0 0 4px; }
+    .gate-sub { font-size: 12.5px; color: #9bb2a6; margin: 0 0 20px; line-height: 1.5; }
+    .field-group { text-align: left; margin-bottom: 12px; }
+    .field-label { display: block; font-size: 11.5px; color: #b5c7bd; font-weight: 600; margin-bottom: 5px; }
+    .input-ctrl {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(3, 12, 8, 0.9);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    body.light-mode .input-ctrl { background: #ffffff; color: #1c1917; }
+    .input-ctrl:focus { border-color: var(--gold-bright); }
+    .btn-gold {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d6b05e, #b88b35);
+      color: #030c08;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
+    .gate-err { display: none; margin-top: 10px; font-size: 12px; color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); border-radius: 6px; padding: 8px; }
+
+    /* APP SHELL */
+    .app-shell { display: none; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-left img { height: 32px; }
+    .brand-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 700; color: var(--gold-bright); line-height: 1.1; }
+    .brand-meta { font-size: 11px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .nav-tab.active {
+      background: rgba(197, 155, 72, 0.18);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+    body.light-mode .nav-tab.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+    .pill-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(197, 155, 72, 0.22);
+      color: var(--gold-bright);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-outline:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #e5b95f; }
+    .sync-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.65); }
+    .sync-dot.err { background: var(--red); }
+
+    /* MAIN CONTENT */
+    .main-wrap { max-width: 1440px; width: 100%; margin: 0 auto; padding: 16px 20px 32px; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* SHIFT STATUS STRIP */
+    .shift-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    /* 4-CHAIR PARALLEL OPEN BILLS BAR */
+    .chairs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chairs-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1120px) { .chairs-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+    .chair-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .chair-card:hover { border-color: var(--gold); }
+    .chair-card.selected {
+      border-color: var(--gold-bright);
+      background: var(--surface-2);
+      box-shadow: 0 0 0 1px var(--gold-bright), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .chair-card.running { border-color: rgba(239, 68, 68, 0.65); }
+    .chair-card.running.selected { border-color: var(--gold-bright); }
+    .chair-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .chair-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+    .chair-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .chair-badge.ready { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .chair-badge.running { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .chair-badge.draft { background: rgba(197,155,72,0.18); color: var(--gold-bright); border: 1px solid rgba(197,155,72,0.4); }
+    .chair-guest { font-size: 12px; color: var(--gold-bright); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chair-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+    .chair-timer { font-family: monospace; font-size: 12px; font-weight: 700; color: #fca5a5; }
+    body.light-mode .chair-timer { color: #dc2626; }
+
+    /* POS 2-COLUMN WORKSPACE */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .pos-grid { grid-template-columns: 1fr; } }
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel-box.bill-box { border: 1.5px solid var(--gold); }
+    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .cat-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-pill.active { background: var(--gold); color: #030c08; border-color: var(--gold); }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+    .cat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cat-card:hover { border-color: var(--gold); }
+    .cat-card-title { font-family: 'Lora', serif; font-size: 14px; font-weight: 700; color: var(--text); }
+    .cat-card-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .cat-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
+    .price-tag { font-weight: 700; color: var(--gold-bright); font-size: 13px; }
+    .btn-add {
+      background: rgba(197, 155, 72, 0.16);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-add:hover { background: var(--gold); color: #030c08; }
+
+    /* BILL ITEMS & PAYMENT */
+    .session-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .notes-banner {
+      display: none;
+      background: rgba(197, 155, 72, 0.1);
+      border: 1px dashed var(--gold);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0 12px;
+      font-size: 12px;
+    }
+    .cart-list {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(3, 12, 8, 0.35);
+    }
+    body.light-mode .cart-list { background: #faf9f5; }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 12.5px;
+    }
+    .cart-row:last-child { border-bottom: none; }
+    .qty-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sum-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 12.5px; }
+    .sum-total { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 700; }
+    .pay-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+    .pay-btn {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .pay-btn.active { background: rgba(197, 155, 72, 0.2); border-color: var(--gold-bright); color: var(--gold-bright); }
+    body.light-mode .pay-btn.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+    .pg-box {
+      display: none;
+      margin-top: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+    .tip-chips { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+    .tip-chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      color: var(--gold-bright);
+    }
+
+    /* CHECK-IN QUEUE & CRM TABLES */
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .queue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+    .queue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .queue-card.inprogress { border-color: rgba(239, 68, 68, 0.6); background: rgba(69, 10, 10, 0.16); }
+    .btn-start {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-start:hover { background: #15803d; }
+    .btn-pay-jump {
+      background: var(--gold);
+      color: #030c08;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .data-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.data-table th, table.data-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+
+    /* MODALS */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
+    .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN GATE -->
+  <div class="gate-overlay" id="gateOverlay">
+    <div class="gate-card">
+      <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
+      <h1 class="gate-title">Terminal Kasir &amp; Resepsionis</h1>
+      <p class="gate-sub">Konfirmasi kedatangan tamu, Multi-Chair Open Bill (4 kursi paralel), &amp; pembayaran POS.</p>
+      <form id="kasirLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
+        <div class="field-group">
+          <label class="field-label" for="loginUser">Username Akun</label>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: kasir1, kasir2" autocapitalize="none" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="loginPin">PIN / Password</label>
+          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16" required>
+        </div>
+        <button type="submit" class="btn-gold">Masuk ke Terminal Kasir</button>
+        <div class="gate-err" id="loginErr"></div>
+      </form>
+      <div style="margin-top: 14px; font-size: 11.5px; color: #8ea69a;">
+        Barber? <a href="barber.html" style="color: var(--gold-bright);">Buka Stasiun Barber</a> &bull;
+        Owner/Manager? <a href="estate-records.html" style="color: var(--gold-bright);">Portal Manajemen</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN KASIR APP -->
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand-left">
+        <img src="assets/greenwood_monogram_cropped.png" alt="GW">
+        <div>
+          <div class="brand-title">Greenwood Kasir POS</div>
+          <div class="brand-meta">
+            <span id="actorLabel">Kasir</span> &bull;
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncLabel">Menyinkronkan...</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" id="navPos" onclick="switchView('pos')">
+          💈 Meja Kasir (4 Kursi) <span class="pill-badge" id="badgeRunningChairs">0 jalan</span>
+        </button>
+        <button type="button" class="nav-tab" id="navQueue" onclick="switchView('queue')">
+          📋 Antrean Kedatangan <span class="pill-badge" id="badgePendingQueue">0</span>
+        </button>
+        <button type="button" class="nav-tab" id="navCrm" onclick="switchView('crm')">
+          🪞 Kartu Tamu <span class="pill-badge" id="badgeCrmTotal">0</span>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="btn-outline" onclick="syncFromCloud(true)">🔄 Sync</button>
+        <button type="button" class="btn-outline" onclick="toggleTheme()" id="btnTheme">☀️ Terang</button>
+        <a href="estate-records.html" class="btn-outline" id="btnBackAdmin" style="display:none;">🏛️ Back-Office</a>
+        <button type="button" class="btn-outline" onclick="logoutKasir()">🔒 Kunci</button>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <!-- SHIFT TOOLBAR -->
+      <div class="shift-strip">
+        <div id="shiftSummaryText">Memuat status shift kasir...</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline" onclick="openWalkinModal()">+ Tamu Walk-In</button>
+          <button type="button" class="btn-outline" onclick="openShiftModal()" id="btnShiftModal">💰 Shift &amp; Laci Kas</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: MEJA KASIR (4 KURSI OPEN BILL PARALEL) -->
+      <section class="view-panel active" id="view-pos">
+        <div class="chairs-header">
+          <div>
+            <strong style="color: var(--gold-bright); font-size: 13.5px;">Pilih Kursi Barber (Open Bill Terpisah per Kursi)</strong>
+            <div style="font-size: 11.5px; color: var(--muted);">Setiap kursi menyimpan tagihan &amp; timer sendiri — aman jalan bersamaan tanpa saling menimpa.</div>
+          </div>
+          <button type="button" class="btn-outline" onclick="switchView('queue')">📋 Konfirmasi Kedatangan Tamu &rarr;</button>
+        </div>
+
+        <div class="chairs-grid" id="chairsGrid"></div>
+
+        <div class="pos-grid">
+          <!-- LEFT: CATALOG -->
+          <div class="panel-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong style="font-family:'Lora',serif; font-size:16px; color:var(--gold-bright);">Katalog Layanan &amp; Produk</strong>
+              <input type="text" id="catalogSearch" class="input-ctrl" style="max-width:220px; padding:6px 10px; font-size:12px;" placeholder="🔍 Cari layanan / produk..." oninput="renderCatalog()">
+            </div>
+            <div class="cat-pills" id="catPills">
+              <button type="button" class="cat-pill active" onclick="setCatalogCat('all', this)">Semua</button>
+              <button type="button" class="cat-pill" onclick="setCatalogCat('service', this)">Layanan Cukur</button>
+              <button type="button" class="cat-pill" onclick="setCatalogCat('addon', this)">Add-on</button>
+              <button type="button" class="cat-pill" onclick="setCatalogCat('product', this)">Produk Apothecary</button>
+            </div>
+            <div class="catalog-grid" id="catalogGrid"></div>
+          </div>
+
+          <!-- RIGHT: ACTIVE CHAIR OPEN BILL -->
+          <div class="panel-box bill-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+              <div>
+                <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;">Open Bill Aktif</div>
+                <strong id="activeBillTitle" style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);">Kursi #1 · Jay</strong>
+              </div>
+              <button type="button" class="btn-outline" style="font-size:11px; color:#fca5a5;" onclick="resetSelectedChairBill()">Kosongkan Kursi</button>
+            </div>
+
+            <!-- LINKED BOOKING STOPWATCH BANNER -->
+            <div class="session-banner" id="activeSessionBanner">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                <strong style="color:#fca5a5;">⏱ Timer Kursi Sedang Berjalan</strong>
+                <span id="billStopwatchClock" class="chair-timer" data-started-at="">00:00</span>
+              </div>
+              <div id="billSessionInfo" style="color:var(--text); opacity:0.9;">
+                Otomatis STOP &amp; terkunci saat pembayaran selesai.
+              </div>
+            </div>
+
+            <!-- CUSTOMER SELECT -->
+            <div class="field-group">
+              <label class="field-label">Pelanggan</label>
+              <div style="display:flex; gap:6px;">
+                <select id="billCustomerSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" onchange="onBillCustomerChange(this.value)"></select>
+                <button type="button" class="btn-outline" onclick="openNewCustomerModal()">+ Baru</button>
+              </div>
+            </div>
+
+            <div class="notes-banner" id="billNotesBanner">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                <strong style="color:var(--gold-bright); font-size:11px;">⚡ Catatan &amp; Preferensi Tamu</strong>
+                <button type="button" style="background:none; border:none; color:#4ade80; font-size:11px; font-weight:700; cursor:pointer; text-decoration:underline;" onclick="openSelectedBillGuestCard()">🪞 Buka Kartu Tamu</button>
+              </div>
+              <div id="billNotesText" style="font-style:italic;"></div>
+            </div>
+
+            <!-- BARBER SELECT (ONLY EDITABLE ON WALK-IN TAB; LOCKED ON CHAIR #1-#4) -->
+            <div class="field-group" id="walkinBarberRow" style="display:none;">
+              <label class="field-label">Barber Pelaksana (Walk-In / Retail)</label>
+              <select id="billBarberSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" onchange="onBillBarberChange(this.value)"></select>
+            </div>
+
+            <!-- CART ITEMS -->
+            <label class="field-label">Item Tagihan Kursi Ini</label>
+            <div class="cart-list" id="billItemsList"></div>
+
+            <!-- TOTALS -->
+            <div class="sum-row"><span>Subtotal</span><strong id="billSubtotal">Rp 0</strong></div>
+            <div class="sum-row">
+              <span>Diskon (Rp)</span>
+              <input type="number" id="billDiscount" class="input-ctrl" style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0" oninput="onBillAdjustChange()">
+            </div>
+            <div class="sum-row" style="flex-direction:column; align-items:stretch;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span>Tip Barber (Rp)</span>
+                <input type="number" id="billTip" class="input-ctrl" style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0" oninput="onBillAdjustChange()">
+              </div>
+              <div class="tip-chips">
+                <span class="tip-chip" onclick="addTip(10000)">+10k</span>
+                <span class="tip-chip" onclick="addTip(20000)">+20k</span>
+                <span class="tip-chip" onclick="addTip(50000)">+50k</span>
+                <span class="tip-chip" onclick="setTip(0)">Reset</span>
+              </div>
+            </div>
+            <div class="sum-row sum-total">
+              <span>TOTAL AKHIR</span>
+              <span id="billTotal" style="color:var(--gold-bright);">Rp 0</span>
+            </div>
+
+            <!-- PAYMENT METHODS -->
+            <label class="field-label" style="margin-top:10px;">Metode Pembayaran</label>
+            <div class="pay-grid" id="payMethodsGrid">
+              <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵 Tunai (Cash)</button>
+              <button type="button" class="pay-btn" data-method="Credit Card (iPay88)" onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="Virtual Account (iPay88)" onclick="setBillPayment('Virtual Account (iPay88)')">🏦 VA (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="QRIS (iPay88)" onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="Transfer / EDC Manual" onclick="setBillPayment('Transfer / EDC Manual')" style="grid-column:1 / -1;">🧾 Transfer / EDC Manual</button>
+            </div>
+
+            <!-- iPay88 OPTIONS -->
+            <div class="pg-box" id="pgOptionsBox">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <strong id="pgApiLabel" style="color:#7dd3fc;">iPay88 Seamless</strong>
+                <span id="pgEnvLabel" style="font-size:10px; color:#fde68a;">SANDBOX</span>
+              </div>
+              <div id="pgCcWrap" style="display:none; margin-bottom:6px;">
+                <select id="pgCcChannel" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
+                  <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif)</option>
+                  <option value="52">Credit Card Alt (PaymentId: 52)</option>
+                </select>
+              </div>
+              <div id="pgVaWrap" style="display:none; margin-bottom:6px;">
+                <select id="pgVaBank" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
+                  <option value="140">BCA Virtual Account (140)</option>
+                  <option value="61">BRI Virtual Account (61)</option>
+                  <option value="112">Permata Virtual Account (112)</option>
+                  <option value="9">Maybank Virtual Account (9)</option>
+                  <option value="119">Mandiri Virtual Account (119)</option>
+                </select>
+              </div>
+              <div id="pgQrisWrap" style="display:none; margin-bottom:6px;">
+                <select id="pgQrisChannel" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
+                  <option value="120">QRIS Dynamic Seamless (120)</option>
+                  <option value="141">Nobu QRIS Static (141)</option>
+                </select>
+              </div>
+              <input type="text" id="pgRefInput" class="input-ctrl" style="padding:6px 8px; font-size:12px;" placeholder="RefNo opsional (kosong = otomatis)">
+            </div>
+
+            <!-- CASH CALCULATOR -->
+            <div id="cashCalcBox" style="margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span>Uang Diterima:</span>
+                <input type="number" id="cashTendered" class="input-ctrl" style="width:130px; padding:4px 8px; text-align:right; font-size:12.5px;" placeholder="0" oninput="updateCashChange()">
+              </div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Kembalian:</span>
+                <span id="cashChange" style="color:var(--green);">Rp 0</span>
+              </div>
+            </div>
+
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-bright); margin:12px 0; cursor:pointer;">
+              <input type="checkbox" id="billRebooked" style="accent-color:var(--gold);">
+              <span>📅 Tamu menjadwalkan kunjungan berikutnya (Rebooking)</span>
+            </label>
+
+            <button type="button" class="btn-gold" id="btnExecutePay" onclick="executeChairCheckout()">
+              ✓ Selesaikan Bayar &amp; Stop Timer Kursi
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ANTREAN KEDATANGAN (KONFIRMASI DATANG RESEPSIONIS) -->
+      <section class="view-panel" id="view-queue">
+        <div class="toolbar-row">
+          <div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Antrean Kedatangan &amp; Check-In Resepsionis</strong>
+            <div style="font-size:12px; color:var(--muted);">Klik <strong>Konfirmasi Datang &amp; Mulai</strong> saat tamu tiba — timer kursi barber langsung berjalan &amp; Open Bill kursinya terbuka otomatis.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="queueDateFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;" onchange="renderQueueView()">
+              <option value="all">Semua Jadwal Aktif</option>
+              <option value="today">Hari Ini Saja</option>
+              <option value="upcoming">Besok &amp; Mendatang</option>
+            </select>
+            <select id="queueBarberFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;" onchange="renderQueueView()"></select>
+            <input type="text" id="queueSearch" class="input-ctrl" style="width:200px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama / kode..." oninput="renderQueueView()">
+            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;" onclick="openWalkinModal()">+ Tamu Walk-In</button>
+          </div>
+        </div>
+        <div class="queue-grid" id="queueCardsGrid"></div>
+      </section>
+
+      <!-- VIEW 3: KARTU TAMU (CRM) -->
+      <section class="view-panel" id="view-crm">
+        <div class="toolbar-row">
+          <div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Buku &amp; Kartu Tamu (Semua Kursi)</strong>
+            <div style="font-size:12px; color:var(--muted);">Kelola preferensi minuman, catatan tamu, dan status transaksi Payment Gateway.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="crmSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama / HP..." oninput="renderCrmView()">
+            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;" onclick="openNewCustomerModal()">+ Tambah Tamu</button>
+          </div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tamu</th>
+                <th>WhatsApp</th>
+                <th>Barber Terakhir</th>
+                <th>Layanan Terakhir</th>
+                <th>Kunjungan</th>
+                <th>Catatan</th>
+                <th style="text-align:right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: WALK-IN -->
+  <div class="modal-bg" id="modalWalkin">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>+ Catat Tamu Walk-In</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalWalkin')">&times;</button>
+      </div>
+      <form onsubmit="handleWalkinSubmit(event)">
+        <div class="field-group">
+          <label class="field-label">Nama Tamu *</label>
+          <input id="wiName" class="input-ctrl" required placeholder="Nama lengkap tamu">
+        </div>
+        <div class="field-group">
+          <label class="field-label">WhatsApp</label>
+          <input id="wiPhone" class="input-ctrl" placeholder="08xxxxxxxxxx">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Pilih Kursi Barber *</label>
+          <select id="wiBarber" class="input-ctrl"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Layanan Utama *</label>
+          <select id="wiService" class="input-ctrl">
+            <option value="The Cut" data-price="240000" data-dur="45">The Cut (Rp 240.000 · 45 mnt)</option>
+            <option value="The Shave / Trim" data-price="180000" data-dur="30">The Shave / Trim (Rp 180.000 · 30 mnt)</option>
+            <option value="The Cut & Shave / Trim" data-price="420000" data-dur="75">The Cut &amp; Shave / Trim (Rp 420.000 · 75 mnt)</option>
+            <option value="The Ritual" data-price="590000" data-dur="95">The Ritual (Rp 590.000 · 95 mnt)</option>
+          </select>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--gold-bright); margin:10px 0 14px; cursor:pointer;">
+          <input type="checkbox" id="wiStartNow" checked style="accent-color:var(--gold);">
+          <span>Langsung Konfirmasi Datang &amp; Mulai Timer Kursi sekarang</span>
+        </label>
+        <button type="submit" class="btn-gold">Simpan &amp; Masuk Antrean</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW CUSTOMER -->
+  <div class="modal-bg" id="modalNewCust">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>+ Pelanggan Baru</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalNewCust')">&times;</button>
+      </div>
+      <form onsubmit="handleNewCustSubmit(event)">
+        <div class="field-group"><label class="field-label">Nama Lengkap *</label><input id="ncName" class="input-ctrl" required></div>
+        <div class="field-group"><label class="field-label">Nomor WhatsApp *</label><input id="ncPhone" class="input-ctrl" required placeholder="08xxxxxxxxxx"></div>
+        <div class="field-group"><label class="field-label">Email (opsional)</label><input id="ncEmail" class="input-ctrl" type="email"></div>
+        <div class="field-group"><label class="field-label">Catatan / Preferensi</label><textarea id="ncNotes" class="input-ctrl" rows="2"></textarea></div>
+        <button type="submit" class="btn-gold">Simpan Pelanggan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GUEST CARD -->
+  <div class="modal-bg" id="modalGuestCard">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="gcTitle">🪞 Kartu Tamu</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalGuestCard')">&times;</button>
+      </div>
+      <div id="gcBody" style="font-size:13px; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHIFT KASIR -->
+  <div class="modal-bg" id="modalShift">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="shiftModalTitle">💰 Shift &amp; Laci Kas</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalShift')">&times;</button>
+      </div>
+      <div id="shiftModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: RECEIPT & IPAY88 PREVIEW -->
+  <div class="modal-bg" id="modalReceipt">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧾 Nota Digital Greenwood</h3>
+        <button type="button" class="btn-close" onclick="closeReceiptModal()">&times;</button>
+      </div>
+      <div id="receiptBody" style="font-size:13px; line-height:1.55;"></div>
+      <div id="receiptPgSection" style="display:none; margin-top:12px; padding:12px; border:1px solid rgba(56,189,248,0.4); border-radius:8px; background:rgba(56,189,248,0.08); text-align:center;"></div>
+      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button type="button" class="btn-gold" style="flex:1;" onclick="window.print()">🖨️ Cetak Nota</button>
+        <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline" style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = 'greenwood_ledger_auth_session';
+    let currentBookings = [];
+    let selectedChairId = 'barber-jay';
+    let catalogCategory = 'all';
+    let syncIntervalId = null;
+    let stopwatchIntervalId = null;
+    let pgPollTimer = null;
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function todayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatDateShort(dk) {
+      if (!dk) return '-';
+      const p = String(dk).split('-');
+      if (p.length !== 3) return dk;
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${days[d.getDay()]}, ${p[2]} ${mons[d.getMonth()]} ${p[0]}`;
+    }
+    function formatElapsed(startedAt) {
+      if (!startedAt) return '00:00';
+      const sec = Math.max(0, Math.floor((Date.now() - Number(startedAt)) / 1000));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function applyTheme() {
+      const isLight = localStorage.getItem('greenwood_portal_theme') === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+      const btn = document.getElementById('btnTheme');
+      if (btn) btn.textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
+    }
+    function toggleTheme() {
+      const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+      localStorage.setItem('greenwood_portal_theme', next);
+      applyTheme();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      GreenwoodAdminDB.init();
+      const unlocked = sessionStorage.getItem(SESSION_KEY) === 'true';
+      const acc = GreenwoodAdminDB.getActiveAccount();
+      if (unlocked && acc) {
+        if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
+        enterKasirPortal(acc);
+      } else {
+        const inp = document.getElementById('loginUser');
+        if (inp) inp.focus();
+      }
+    });
+
+    function handleLogin(e) {
+      e.preventDefault();
+      GreenwoodAdminDB.init();
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPin').value.trim();
+      const res = GreenwoodAdminDB.authenticateAccount(u, p);
+      const errEl = document.getElementById('loginErr');
+      if (!res || !res.ok || !res.account) {
+        errEl.textContent = (res && res.error) || 'Username atau PIN tidak sesuai.';
+        errEl.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, 'true');
+      sessionStorage.setItem('greenwood_authenticated_role', res.account.role);
+      if (res.account.role === 'Barber') {
+        window.location.href = 'barber.html';
+        return;
+      }
+      errEl.style.display = 'none';
+      enterKasirPortal(res.account);
+    }
+
+    function logoutKasir() {
+      if (syncIntervalId) clearInterval(syncIntervalId);
+      if (stopwatchIntervalId) clearInterval(stopwatchIntervalId);
+      stopPgPoll();
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem('greenwood_authenticated_role');
+      GreenwoodAdminDB.clearActiveAccount();
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('gateOverlay').style.display = 'flex';
+      document.getElementById('loginPin').value = '';
+    }
+
+    function enterKasirPortal(acc) {
+      document.getElementById('gateOverlay').style.display = 'none';
+      document.getElementById('appShell').style.display = 'flex';
+      document.getElementById('actorLabel').textContent = `${acc.displayName} (@${acc.username})`;
+      const backBtn = document.getElementById('btnBackAdmin');
+      if (backBtn) backBtn.style.display = (acc.role === 'Owner' || acc.role === 'Manager') ? 'inline-flex' : 'none';
+
+      // RBAC discount input guard
+      const canDisc = acc.role === 'Owner' || GreenwoodAdminDB.hasPermission('pos_discount');
+      const discInp = document.getElementById('billDiscount');
+      if (discInp) discInp.disabled = !canDisc;
+
+      const slots = GreenwoodAdminDB.getChairSlots();
+      if (slots.length > 0) selectedChairId = slots[0].chairId;
+
+      populateBarberSelectors();
+      loadLocalState();
+      renderAll();
+      syncFromCloud(false);
+
+      if (syncIntervalId) clearInterval(syncIntervalId);
+      syncIntervalId = setInterval(() => {
+        if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
+      }, 10000);
+
+      if (stopwatchIntervalId) clearInterval(stopwatchIntervalId);
+      stopwatchIntervalId = setInterval(() => {
+        document.querySelectorAll('[data-started-at]').forEach(el => {
+          const ts = Number(el.getAttribute('data-started-at'));
+          if (ts > 0) el.textContent = formatElapsed(ts);
+        });
+      }, 1000);
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (sessionStorage.getItem(SESSION_KEY) !== 'true') return;
+      if (!ev || !ev.key) return;
+      if (ev.key === GreenwoodBookingStore.STORAGE_KEY || ev.key.startsWith('greenwood_pos_crm_')) {
+        loadLocalState();
+        renderAll();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
+    });
+
+    function populateBarberSelectors() {
+      const slots = GreenwoodAdminDB.getChairSlots();
+      const opts = slots.map(s => `<option value="${esc(s.chairId)}">${esc(s.chairLabel)} · ${esc(s.barberName)}${s.isStandby ? ' (Cadangan)' : ''}</option>`).join('');
+      const wiBarber = document.getElementById('wiBarber');
+      if (wiBarber) wiBarber.innerHTML = opts;
+      const billBarber = document.getElementById('billBarberSelect');
+      if (billBarber) billBarber.innerHTML = opts;
+      const qBarber = document.getElementById('queueBarberFilter');
+      if (qBarber) qBarber.innerHTML = `<option value="all">Semua Barber</option>` + slots.map(s => `<option value="${esc(s.chairId)}">${esc(s.barberName)}</option>`).join('');
+    }
+
+    function loadLocalState() {
+      currentBookings = GreenwoodBookingStore.getBookings() || [];
+      currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+      GreenwoodAdminDB.syncOpenBillsFromBookings(currentBookings);
+    }
+
+    function syncFromCloud(isManual) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (dot) dot.className = 'sync-dot';
+      if (lbl && isManual) lbl.textContent = 'Menarik data cloud...';
+
+      GreenwoodBookingStore.syncFromCloud().then(res => {
+        if (res && res.status === 'success') {
+          currentBookings = res.bookings || [];
+          currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+          GreenwoodAdminDB.syncOpenBillsFromBookings(currentBookings);
+          if (dot) dot.className = 'sync-dot live';
+          const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (lbl) lbl.textContent = `Live Cloud (${res.cloudCount} aktif · ${t})`;
+          renderAll();
+        } else {
+          if (dot) dot.className = 'sync-dot err';
+          if (lbl) lbl.textContent = 'Mode Lokal';
+        }
+      }).catch(() => {
+        if (dot) dot.className = 'sync-dot err';
+        if (lbl) lbl.textContent = 'Mode Lokal';
+      });
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+      const navMap = { pos: 'navPos', queue: 'navQueue', crm: 'navCrm' };
+      const btn = document.getElementById(navMap[viewId]);
+      if (btn) btn.classList.add('active');
+      renderAll();
+    }
+
+    function renderAll() {
+      renderShiftStrip();
+      renderChairsStrip();
+      renderCatalog();
+      renderSelectedBill();
+      renderQueueView();
+      renderCrmView();
+      updateNavBadges();
+    }
+
+    function updateNavBadges() {
+      const bills = GreenwoodAdminDB.getOpenBills();
+      const slots = GreenwoodAdminDB.getChairSlots();
+      const runningCount = slots.filter(s => bills[s.chairId] && bills[s.chairId].status === 'IN_PROGRESS').length;
+      const pendingBookings = currentBookings.filter(b => {
+        if (!b || !b.bookingCode || b.isPosReceipt || String(b.bookingCode).startsWith('RCP-')) return false;
+        const st = String(b.status || 'Confirmed').toLowerCase();
+        return st !== 'completed' && st !== 'cancelled' && st !== 'no-show';
+      }).length;
+      document.getElementById('badgeRunningChairs').textContent = `${runningCount} jalan`;
+      document.getElementById('badgePendingQueue').textContent = String(pendingBookings);
+      document.getElementById('badgeCrmTotal').textContent = String((GreenwoodAdminDB.getCustomers() || []).length);
+    }
+
+    function renderShiftStrip() {
+      const shift = GreenwoodAdminDB.getActiveShift();
+      const el = document.getElementById('shiftSummaryText');
+      if (shift && shift.status === 'OPEN') {
+        el.innerHTML = `<span style="color:var(--green); font-weight:700;">● Shift Aktif:</span> <strong>${esc(shift.cashierName)}</strong> (Buka ${esc(shift.openedAtFormatted)}) &bull; Modal Laci: <strong>${rupiah(shift.openingCashFloat)}</strong>`;
+      } else {
+        el.innerHTML = `<span style="color:var(--gold-bright); font-weight:700;">● Shift Belum Dibuka</span> &mdash; Klik <strong>Shift &amp; Laci Kas</strong> untuk mencatat modal awal uang kembalian.`;
+      }
+    }
+
+    function renderChairsStrip() {
+      const grid = document.getElementById('chairsGrid');
+      const slots = GreenwoodAdminDB.getChairSlots();
+      const bills = GreenwoodAdminDB.getOpenBills();
+
+      const cards = slots.map(s => {
+        const bill = bills[s.chairId];
+        const isRunning = Boolean(bill && bill.status === 'IN_PROGRESS');
+        const hasItems = Boolean(bill && Array.isArray(bill.items) && bill.items.length > 0);
+        const subtotal = hasItems ? bill.items.reduce((sum, it) => sum + (Number(it.price) * Number(it.qty || 1)), 0) : 0;
+        const isSel = selectedChairId === s.chairId;
+        const badgeHtml = isRunning
+          ? `<span class="chair-badge running">⏱ Berjalan</span>`
+          : (hasItems ? `<span class="chair-badge draft">Open Bill</span>` : `<span class="chair-badge ready">Ready</span>`);
+        const guestText = isRunning || hasItems
+          ? esc(bill.customerName || 'Walk-In')
+          : (s.isStandby ? 'Slot Cadangan' : 'Siap Terima Tamu');
+        const rightFoot = isRunning && bill.startedAt
+          ? `<span class="chair-timer" data-started-at="${bill.startedAt}">${formatElapsed(bill.startedAt)}</span>`
+          : `<span>${hasItems ? rupiah(subtotal) : 'Rp 0'}</span>`;
+
+        return `
+          <div class="chair-card ${isSel ? 'selected' : ''} ${isRunning ? 'running' : ''}" data-chair-id="${esc(s.chairId)}" onclick="selectChair('${esc(s.chairId)}')">
+            <div class="chair-top">
+              <span class="chair-name">${esc(s.chairLabel)} · ${esc(s.barberName)}</span>
+              ${badgeHtml}
+            </div>
+            <div class="chair-guest">${guestText}</div>
+            <div class="chair-foot">
+              <span>${isRunning && bill.bookingCode ? esc(bill.bookingCode) : (hasItems ? `${bill.items.length} item` : 'Kosong')}</span>
+              ${rightFoot}
+            </div>
+          </div>
+        `;
+      });
+
+      // Walk-In / Retail standalone tab (tidak mengikat kursi barber)
+      const wiBill = bills['walkin'];
+      const wiItems = (wiBill && Array.isArray(wiBill.items)) ? wiBill.items : [];
+      const wiTotal = wiItems.reduce((sum, it) => sum + (Number(it.price) * Number(it.qty || 1)), 0);
+      cards.push(`
+        <div class="chair-card ${selectedChairId === 'walkin' ? 'selected' : ''}" data-chair-id="walkin" onclick="selectChair('walkin')">
+          <div class="chair-top">
+            <span class="chair-name">🛍️ Walk-In / Retail</span>
+            <span class="chair-badge ${wiItems.length ? 'draft' : 'ready'}">${wiItems.length ? `${wiItems.length} item` : 'Siap'}</span>
+          </div>
+          <div class="chair-guest">${wiBill && wiBill.customerName ? esc(wiBill.customerName) : 'Beli Produk / Tanpa Kursi'}</div>
+          <div class="chair-foot"><span>Tagihan Mandiri</span><span>${rupiah(wiTotal)}</span></div>
+        </div>
+      `);
+
+      grid.innerHTML = cards.join('');
+    }
+
+    function selectChair(chairId) {
+      selectedChairId = chairId;
+      renderChairsStrip();
+      renderSelectedBill();
+    }
+
+    function setCatalogCat(cat, btn) {
+      catalogCategory = cat;
+      document.querySelectorAll('#catPills .cat-pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const kw = (document.getElementById('catalogSearch')?.value || '').toLowerCase().trim();
+      const items = GreenwoodAdminDB.getCatalogItems().filter(it => {
+        if (catalogCategory !== 'all' && it.type !== catalogCategory) return false;
+        if (kw && !it.name.toLowerCase().includes(kw) && !(it.desc || '').toLowerCase().includes(kw)) return false;
+        return true;
+      });
+      const inv = GreenwoodAdminDB.getInventory ? GreenwoodAdminDB.getInventory() : [];
+      document.getElementById('catalogGrid').innerHTML = items.map(it => {
+        let stockBadge = '';
+        if (it.type === 'product') {
+          const stItem = inv.find(x => x.id === it.id);
+          const stock = stItem ? Number(stItem.stock || 0) : 0;
+          stockBadge = `<div style="font-size:10.5px; color:${stock <= 3 ? '#fca5a5' : 'var(--muted)'};">Stok: ${stock}</div>`;
+        }
+        return `
+          <div class="cat-card">
+            <div>
+              <div class="cat-card-title">${esc(it.name)}</div>
+              <div class="cat-card-desc">${esc(it.desc || '')}</div>
+              ${stockBadge}
+            </div>
+            <div class="cat-card-foot">
+              <span class="price-tag">${rupiah(it.price)}</span>
+              <button type="button" class="btn-add" onclick="addItemToSelectedChair('${esc(it.id)}')">+ Tambah</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addItemToSelectedChair(itemId) {
+      const item = GreenwoodAdminDB.getCatalogItems().find(x => x.id === itemId);
+      if (!item) return;
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const items = Array.isArray(bill.items) ? bill.items.slice() : [];
+      const idx = items.findIndex(x => x.id === item.id);
+      if (idx !== -1) items[idx] = Object.assign({}, items[idx], { qty: Number(items[idx].qty || 1) + 1 });
+      else items.push({ id: item.id, type: item.type, name: item.name, price: item.price, qty: 1 });
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { items: items });
+      renderChairsStrip();
+      renderSelectedBill();
+    }
+
+    function changeBillItemQty(itemId, delta) {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const items = (bill.items || []).map(x => Object.assign({}, x));
+      const idx = items.findIndex(x => x.id === itemId);
+      if (idx === -1) return;
+      items[idx].qty = Number(items[idx].qty || 1) + delta;
+      if (items[idx].qty <= 0) items.splice(idx, 1);
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { items: items });
+      renderChairsStrip();
+      renderSelectedBill();
+    }
+
+    function resetSelectedChairBill() {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      if (bill.status === 'IN_PROGRESS' && bill.bookingCode) {
+        if (!confirm(`Kursi ini terhubung ke sesi berjalan ${bill.bookingCode} (${bill.customerName}). Yakin kosongkan draft tagihan kursi ini?`)) return;
+      }
+      GreenwoodAdminDB.clearOpenBill(selectedChairId);
+      renderAll();
+    }
+
+    function renderSelectedBill() {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === selectedChairId);
+      document.getElementById('activeBillTitle').textContent = slot ? `${slot.chairLabel} · ${slot.barberName}` : '🛍️ Walk-In / Retail';
+
+      const walkinRow = document.getElementById('walkinBarberRow');
+      if (walkinRow) walkinRow.style.display = (selectedChairId === 'walkin') ? 'block' : 'none';
+      const barberSel = document.getElementById('billBarberSelect');
+      if (barberSel && bill.barberId) barberSel.value = bill.barberId;
+
+      // Session Banner
+      const banner = document.getElementById('activeSessionBanner');
+      if (bill.status === 'IN_PROGRESS' && bill.bookingCode) {
+        banner.style.display = 'block';
+        const clk = document.getElementById('billStopwatchClock');
+        clk.setAttribute('data-started-at', String(bill.startedAt || Date.now()));
+        clk.textContent = formatElapsed(bill.startedAt || Date.now());
+        document.getElementById('billSessionInfo').innerHTML =
+          `<strong>${esc(bill.bookingCode)}</strong> &bull; ${esc(bill.customerName || 'Tamu')} (Est. ${bill.standardDuration || 45} mnt) &mdash; <em>Otomatis STOP &amp; terkunci saat lunas.</em>`;
+      } else {
+        banner.style.display = 'none';
+      }
+
+      // Customer Dropdown
+      const custSel = document.getElementById('billCustomerSelect');
+      const customers = GreenwoodAdminDB.getCustomers() || [];
+      custSel.innerHTML = `<option value="">-- Tamu Walk-In --</option>` + customers.map(c =>
+        `<option value="${esc(c.id)}" ${bill.customerId === c.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`
+      ).join('');
+
+      // Notes banner
+      const notesBox = document.getElementById('billNotesBanner');
+      const custObj = bill.customerId ? GreenwoodAdminDB.getCustomerById(bill.customerId) : null;
+      const noteText = bill.customerNotes || (custObj && custObj.internalNotes) || '';
+      if (bill.customerId || noteText) {
+        notesBox.style.display = 'block';
+        document.getElementById('billNotesText').textContent = noteText ? `"${noteText}"` : 'Belum ada catatan khusus.';
+      } else {
+        notesBox.style.display = 'none';
+      }
+
+      // Items list
+      const items = bill.items || [];
+      const listEl = document.getElementById('billItemsList');
+      if (items.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; padding:16px 0; font-size:12px; color:var(--muted);">Belum ada item di kursi ini.<br>Konfirmasi kedatangan tamu di tab Antrean atau pilih item di kiri.</div>`;
+      } else {
+        listEl.innerHTML = items.map(it => `
+          <div class="cart-row">
+            <div>
+              <div style="font-weight:600;">${esc(it.name)}</div>
+              <div style="font-size:11px; color:var(--gold-bright);">${rupiah(it.price)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="qty-btn" onclick="changeBillItemQty('${esc(it.id)}', -1)">-</button>
+              <strong style="min-width:18px; text-align:center;">${it.qty || 1}</strong>
+              <button type="button" class="qty-btn" onclick="changeBillItemQty('${esc(it.id)}', 1)">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Totals
+      const subtotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const disc = Math.max(0, Number(bill.discount) || 0);
+      const tip = Math.max(0, Number(bill.tip) || 0);
+      const total = Math.max(0, subtotal - disc + tip);
+      document.getElementById('billDiscount').value = disc;
+      document.getElementById('billTip').value = tip;
+      document.getElementById('billSubtotal').textContent = rupiah(subtotal);
+      document.getElementById('billTotal').textContent = rupiah(total);
+      document.getElementById('billRebooked').checked = Boolean(bill.rebooked);
+
+      // Payment method UI
+      const pm = bill.paymentMethod || 'Cash';
+      document.querySelectorAll('#payMethodsGrid .pay-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-method') === pm);
+      });
+      const isIpay = pm.includes('(iPay88)');
+      document.getElementById('pgOptionsBox').style.display = isIpay ? 'block' : 'none';
+      document.getElementById('pgCcWrap').style.display = pm.includes('Credit') ? 'block' : 'none';
+      document.getElementById('pgVaWrap').style.display = pm.includes('Virtual Account') ? 'block' : 'none';
+      document.getElementById('pgQrisWrap').style.display = pm.includes('QRIS') ? 'block' : 'none';
+      document.getElementById('cashCalcBox').style.display = (pm === 'Cash') ? 'block' : 'none';
+      const pgCfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
+      document.getElementById('pgEnvLabel').textContent = String(pgCfg.environment || 'sandbox').toUpperCase();
+      document.getElementById('pgApiLabel').textContent = pm.includes('Credit')
+        ? 'Payment Request - Credit Card (Seamless)'
+        : (pm.includes('Virtual Account') ? 'Payment Request - Virtual Account (Seamless)' : 'Payment Request - QRIS (Seamless)');
+      document.getElementById('pgRefInput').value = bill.pgOrderId || '';
+
+      document.getElementById('btnExecutePay').textContent = bill.bookingCode
+        ? `✓ Bayar ${rupiah(total)} & Stop Timer ${slot ? slot.barberName : ''}`
+        : `✓ Selesaikan Pembayaran (${rupiah(total)})`;
+      updateCashChange();
+    }
+
+    function onBillCustomerChange(custId) {
+      const cust = custId ? GreenwoodAdminDB.getCustomerById(custId) : null;
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        customerId: cust ? cust.id : '',
+        customerName: cust ? cust.name : '',
+        customerPhone: cust ? cust.phone : '',
+        customerEmail: cust ? (cust.email || '') : '',
+        customerNotes: cust ? (cust.internalNotes || '') : ''
+      });
+      renderChairsStrip();
+      renderSelectedBill();
+    }
+
+    function onBillBarberChange(barberId) {
+      const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === barberId);
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        barberId: barberId,
+        barberName: slot ? slot.barberName : 'Jay'
+      });
+    }
+
+    function onBillAdjustChange() {
+      const disc = Math.max(0, Number(document.getElementById('billDiscount').value) || 0);
+      const tip = Math.max(0, Number(document.getElementById('billTip').value) || 0);
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { discount: disc, tip: tip });
+      renderSelectedBill();
+    }
+    function addTip(amt) {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { tip: (Number(bill.tip) || 0) + amt });
+      renderSelectedBill();
+    }
+    function setTip(amt) {
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { tip: amt });
+      renderSelectedBill();
+    }
+    function setBillPayment(method) {
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { paymentMethod: method });
+      renderSelectedBill();
+    }
+    function updateCashChange() {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const subtotal = (bill.items || []).reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const total = Math.max(0, subtotal - (Number(bill.discount) || 0) + (Number(bill.tip) || 0));
+      const tendered = Number(document.getElementById('cashTendered')?.value) || 0;
+      document.getElementById('cashChange').textContent = rupiah(tendered >= total ? tendered - total : 0);
+    }
+
+    // =========================================================================
+    // KONFIRMASI KEDATANGAN TAMU (START TIMER + BUKA OPEN BILL KURSI BARBER)
+    // =========================================================================
+    function confirmGuestArrival(bookingCode) {
+      const b = currentBookings.find(x => x.bookingCode === bookingCode) || (GreenwoodBookingStore.getBookings() || []).find(x => x.bookingCode === bookingCode);
+      if (!b) { alert('Data reservasi tidak ditemukan.'); return; }
+
+      const chairId = GreenwoodAdminDB.resolveChairIdForBooking(b);
+      const existingBill = GreenwoodAdminDB.getOpenBills()[chairId];
+      if (existingBill && existingBill.status === 'IN_PROGRESS' && existingBill.bookingCode && existingBill.bookingCode !== b.bookingCode) {
+        const proceed = confirm(
+          `Perhatian: ${existingBill.chairLabel} saat ini masih dipakai oleh ${existingBill.customerName} (${existingBill.bookingCode}).\n\n` +
+          `Selesaikan pembayaran tamu sebelumnya dulu, atau klik OK jika ingin mengganti kursi ini ke ${b.guestName}.`
+        );
+        if (!proceed) return;
+      }
+
+      // 1. START stopwatch pada GreenwoodBookingStore & sinkron Cloud (status: In-Progress)
+      const started = GreenwoodBookingStore.startBookingSession(b.bookingCode, b);
+      if (started) {
+        const localIdx = currentBookings.findIndex(x => x.bookingCode === b.bookingCode);
+        if (localIdx !== -1) Object.assign(currentBookings[localIdx], started);
+        else currentBookings.unshift(started);
+        GreenwoodAdminDB.pushBookingSessionToCloud(started, 'checkin');
+      }
+
+      // 2. BUKA Open Bill khusus milik kursi barber tersebut (tidak menyentuh kursi lain!)
+      const activeBooking = started || b;
+      GreenwoodAdminDB.openChairBillFromBooking(activeBooking);
+      GreenwoodAdminDB.logActivity(
+        'Konfirmasi Kedatangan & Mulai',
+        `${activeBooking.guestName} (${activeBooking.bookingCode}) check-in ke ${activeBooking.assignedBarberName || activeBooking.barberName}. Timer dimulai.`
+      );
+
+      // 3. Arahkan ke kursi tersebut agar Kasir bisa langsung memantau/menambah item
+      selectedChairId = chairId;
+      switchView('pos');
+    }
+
+    function jumpToChairBill(bookingCode) {
+      const b = currentBookings.find(x => x.bookingCode === bookingCode);
+      if (!b) return;
+      const chairId = GreenwoodAdminDB.resolveChairIdForBooking(b);
+      GreenwoodAdminDB.openChairBillFromBooking(b);
+      selectedChairId = chairId;
+      switchView('pos');
+    }
+
+    // =========================================================================
+    // CHECKOUT & AUTO-STOP TIMER KURSI TERPILIH
+    // =========================================================================
+    async function executeChairCheckout() {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const items = bill.items || [];
+      if (items.length === 0) {
+        alert('Tagihan kursi ini masih kosong. Tambahkan layanan/produk atau konfirmasi kedatangan tamu terlebih dahulu.');
+        return;
+      }
+
+      const subtotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const discount = Math.max(0, Number(bill.discount) || 0);
+      const tip = Math.max(0, Number(bill.tip) || 0);
+      const total = Math.max(0, subtotal - discount + tip);
+      const pm = bill.paymentMethod || 'Cash';
+      const isIpay = pm.includes('(iPay88)');
+      const rebooked = Boolean(document.getElementById('billRebooked')?.checked);
+      const cashTendered = (pm === 'Cash') ? (Number(document.getElementById('cashTendered')?.value) || total) : total;
+      const changeDue = (pm === 'Cash' && cashTendered >= total) ? (cashTendered - total) : 0;
+
+      const btn = document.getElementById('btnExecutePay');
+      btn.disabled = true;
+
+      try {
+        let pgRes = null;
+        if (isIpay) {
+          btn.textContent = '⏳ Menghubungi iPay88...';
+          const channelType = pm.includes('Credit') ? 'credit_card' : (pm.includes('Virtual Account') ? 'virtual_account' : 'qris');
+          const paymentId = channelType === 'credit_card'
+            ? document.getElementById('pgCcChannel').value
+            : (channelType === 'virtual_account' ? document.getElementById('pgVaBank').value : document.getElementById('pgQrisChannel').value);
+          const customRef = (document.getElementById('pgRefInput')?.value || '').trim();
+          pgRes = await GreenwoodAdminDB.initiateIpay88Checkout({
+            channelType: channelType,
+            paymentId: paymentId,
+            amount: total,
+            refNo: customRef || undefined,
+            customerName: bill.customerName || 'Walk-In Guest',
+            customerPhone: bill.customerPhone || '081991153322',
+            customerEmail: bill.customerEmail || 'guest@greenwood.id',
+            items: items
+          });
+        }
+
+        const txRecord = GreenwoodAdminDB.createTransaction({
+          customerId: bill.customerId || null,
+          customerName: bill.customerName || 'Walk-In Guest',
+          customerPhone: bill.customerPhone || '-',
+          customerEmail: bill.customerEmail || '',
+          barberId: bill.barberId || selectedChairId,
+          barberName: bill.barberName || 'Jay',
+          items: items,
+          subtotal: subtotal,
+          discount: discount,
+          tip: tip,
+          total: total,
+          paymentMethod: pm,
+          cashTendered: cashTendered,
+          changeDue: changeDue,
+          rebooked: rebooked,
+          pendingBookingCode: isIpay ? (bill.bookingCode || '') : '',
+          pgOrderId: pgRes ? (pgRes.refNo || pgRes.orderId || '') : '',
+          pgProvider: isIpay ? 'ipay88' : '',
+          pgStatus: pgRes ? (pgRes.status || 'PENDING') : 'PAID',
+          pgChannel: pgRes ? (pgRes.channel || pm) : '',
+          pgPaymentId: pgRes ? (pgRes.paymentId || '') : '',
+          pgApiTitle: pgRes ? (pgRes.apiTitle || '') : '',
+          pgCheckoutId: pgRes ? (pgRes.checkoutId || '') : '',
+          pgSignature: pgRes ? (pgRes.signature || '') : '',
+          pgExpiredDate: pgRes ? (pgRes.expiredDate || '') : '',
+          pgError: pgRes && !pgRes.ok ? (pgRes.error || pgRes.message || '') : '',
+          pgQrString: pgRes ? (pgRes.qrString || '') : '',
+          pgQrImageUrl: pgRes ? (pgRes.qrImageUrl || '') : '',
+          pgVaNumber: pgRes ? (pgRes.vaNumber || '') : '',
+          pgCheckoutUrl: pgRes ? (pgRes.checkoutUrl || '') : '',
+          pgResponseUrl: pgRes ? (pgRes.responseUrl || '') : '',
+          pgBackendUrl: pgRes ? (pgRes.backendUrl || '') : '',
+          pgMode: pgRes ? (pgRes.mode || '') : '',
+          notes: bill.bookingCode ? `Checkout Reservasi ${bill.bookingCode}` : `POS ${bill.chairLabel}`
+        });
+
+        const isPendingPg = isIpay && String(txRecord.pgStatus || '').toUpperCase() === 'PENDING';
+
+        // AUTO-STOP TIMER KURSI SAAT PEMBAYARAN LUNAS!
+        let completedSession = null;
+        if (!isPendingPg && bill.bookingCode) {
+          completedSession = finalizeChairBookingSession(bill.bookingCode, txRecord);
+        }
+
+        // Push POS transaction to Cloud
+        GreenwoodAdminDB.pushPosTransactionToCloud(txRecord);
+
+        // Tutup HANYA Open Bill kursi ini (kursi barber lainnya tetap aman berjalan!)
+        if (!isPendingPg) {
+          GreenwoodAdminDB.clearOpenBill(selectedChairId);
+          document.getElementById('cashTendered').value = '';
+        } else {
+          GreenwoodAdminDB.saveOpenBill(selectedChairId, { pgOrderId: txRecord.pgOrderId });
+        }
+
+        renderAll();
+        openReceiptModal(txRecord, completedSession, selectedChairId);
+      } catch (err) {
+        alert('Gagal memproses pembayaran: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        renderSelectedBill();
+      }
+    }
+
+    function finalizeChairBookingSession(bookingCode, txRecord) {
+      if (!bookingCode) return null;
+      const fallbackBook = currentBookings.find(b => b.bookingCode === bookingCode) || null;
+      const completed = GreenwoodBookingStore.completeBookingSession(bookingCode, txRecord ? txRecord.receiptNumber : '', null, fallbackBook);
+      if (completed) {
+        if (txRecord) {
+          txRecord.bookingCode = completed.bookingCode;
+          txRecord.linkedBookingCode = completed.bookingCode;
+          txRecord.actualDuration = completed.actualDuration;
+          txRecord.standardDuration = completed.totalDuration || 45;
+        }
+        const idx = currentBookings.findIndex(b => b.bookingCode === completed.bookingCode);
+        if (idx !== -1) Object.assign(currentBookings[idx], completed);
+        GreenwoodAdminDB.pushBookingSessionToCloud(completed, 'checkout');
+        GreenwoodAdminDB.logActivity(
+          'Auto-Stop Timer Setelah Bayar',
+          `Sesi ${completed.bookingCode} (${completed.assignedBarberName || 'Barber'}) otomatis STOP & terkunci via ${txRecord ? txRecord.receiptNumber : 'POS'}: Aktual ${completed.actualDuration} mnt.`
+        );
+      }
+      return completed;
+    }
+
+    // =========================================================================
+    // RECEIPT & IPAY88 AUTO-POLL MODAL
+    // =========================================================================
+    function stopPgPoll() {
+      if (pgPollTimer) { clearInterval(pgPollTimer); pgPollTimer = null; }
+    }
+    function closeReceiptModal() {
+      stopPgPoll();
+      closeModal('modalReceipt');
+    }
+    function openReceiptModal(tx, completedSession, chairIdForPending) {
+      const body = document.getElementById('receiptBody');
+      const itemsHtml = (tx.items || []).map(it =>
+        `<div style="display:flex; justify-content:space-between;"><span>${esc(it.name)} x${it.qty || 1}</span><span>${rupiah((it.price || 0) * (it.qty || 1))}</span></div>`
+      ).join('');
+      const durInfo = completedSession
+        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Timer Kursi STOP &amp; Terkunci: <strong>${completedSession.actualDuration} mnt</strong> (Standar ${completedSession.totalDuration || 45} mnt)</div>`
+        : '';
+
+      body.innerHTML = `
+        <div style="text-align:center; border-bottom:1px dashed var(--border); padding-bottom:10px; margin-bottom:10px;">
+          <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:16px;">GREENWOOD BARBERS</strong><br>
+          <span style="font-size:11px; color:var(--muted);">Ruko PancaTengah, Kota Baru Parahyangan</span><br>
+          <code style="font-size:11.5px;">${esc(tx.receiptNumber)}</code> &bull; ${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}
+        </div>
+        <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
+        <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
+        <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
+        ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
+        ${tx.tip ? `<div style="display:flex; justify-content:space-between;"><span>Tip Barber</span><span>${rupiah(tx.tip)}</span></div>` : ''}
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px; color:var(--gold-bright); margin-top:4px;"><span>TOTAL</span><span>${rupiah(tx.total)}</span></div>
+        ${tx.paymentMethod === 'Cash' ? `<div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);"><span>Tunai: ${rupiah(tx.cashTendered)}</span><span>Kembali: ${rupiah(tx.changeDue)}</span></div>` : ''}
+        ${durInfo}
+      `;
+
+      // WA Receipt Link
+      const cleanPhone = GreenwoodAdminDB.normalizePhoneDigits(tx.customerPhone);
+      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})\n\nSampai jumpa kembali di Greenwood Barbers.`;
+      const waBtn = document.getElementById('receiptWaBtn');
+      waBtn.href = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}` : '#';
+      waBtn.style.display = cleanPhone ? 'inline-flex' : 'none';
+
+      // iPay88 Preview Section (QRIS / VA / Credit Card)
+      const pgSec = document.getElementById('receiptPgSection');
+      if (tx.pgOrderId) {
+        pgSec.style.display = 'block';
+        const isPaid = String(tx.pgStatus || '').toUpperCase() === 'PAID';
+        let inner = `<div style="font-weight:700; color:${isPaid ? '#4ade80' : '#fde68a'}; margin-bottom:6px;" id="receiptPgStatusBadge">${isPaid ? '✓ PEMBAYARAN LUNAS (iPay88)' : '⏳ MENUNGGU PEMBAYARAN iPay88'}</div>`;
+        inner += `<div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">RefNo: <code>${esc(tx.pgOrderId)}</code> &bull; ${esc(tx.pgApiTitle || tx.paymentMethod)}</div>`;
+        if (tx.pgQrString) {
+          inner += `<div id="receiptQrCanvasWrap" style="display:inline-block; background:#fff; padding:10px; border-radius:8px; margin:6px 0;"></div>`;
+        }
+        if (tx.pgVaNumber && !tx.pgQrString) {
+          inner += `<div style="font-size:18px; font-weight:700; letter-spacing:1.5px; color:#fff; background:rgba(0,0,0,0.35); padding:8px; border-radius:6px; margin:6px 0;">VA: ${esc(tx.pgVaNumber)}</div>`;
+        }
+        if (tx.pgCheckoutId && tx.pgSignature && tx.pgCheckoutUrl && !tx.pgQrString && !tx.pgVaNumber) {
+          inner += `<button type="button" class="btn-gold" style="margin:6px 0;" onclick="submitIpay88CcRedirect('${esc(tx.pgCheckoutUrl)}','${esc(tx.pgCheckoutId)}','${esc(tx.pgSignature)}')">💳 Lanjut Halaman Kartu Kredit iPay88</button>`;
+        }
+        if (tx.pgError) {
+          inner += `<div style="color:#fca5a5; font-size:11.5px; margin-top:4px;">Catatan Gateway: ${esc(tx.pgError)}</div>`;
+        }
+        if (!isPaid) {
+          inner += `<div style="margin-top:8px;"><button type="button" class="btn-outline" onclick="checkReceiptPgNow('${esc(tx.pgOrderId)}', '${esc(tx.pendingBookingCode || '')}', '${esc(chairIdForPending || '')}')">🔄 Cek Status Pembayaran Sekarang</button></div>`;
+        }
+        pgSec.innerHTML = inner;
+
+        if (tx.pgQrString && typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(document.getElementById('receiptQrCanvasWrap'), { text: tx.pgQrString, width: 180, height: 180 });
+          } catch (e) {}
+        }
+
+        if (!isPaid) {
+          stopPgPoll();
+          pgPollTimer = setInterval(() => checkReceiptPgNow(tx.pgOrderId, tx.pendingBookingCode || '', chairIdForPending || ''), 5000);
+        }
+      } else {
+        pgSec.style.display = 'none';
+      }
+
+      document.getElementById('modalReceipt').style.display = 'flex';
+    }
+
+    function submitIpay88CcRedirect(url, checkoutId, signature) {
+      const f = document.createElement('form');
+      f.method = 'POST'; f.action = url; f.target = '_blank';
+      [['CheckoutID', checkoutId], ['Signature', signature]].forEach(([k, v]) => {
+        const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i);
+      });
+      document.body.appendChild(f); f.submit(); f.remove();
+    }
+
+    async function checkReceiptPgNow(orderId, pendingBookingCode, chairId) {
+      if (!GreenwoodAdminDB.checkPgStatus) return;
+      try {
+        const res = await GreenwoodAdminDB.checkPgStatus(orderId);
+        if (res && String(res.status || '').toUpperCase() === 'PAID') {
+          stopPgPoll();
+          const badge = document.getElementById('receiptPgStatusBadge');
+          if (badge) { badge.style.color = '#4ade80'; badge.textContent = '✓ PEMBAYARAN LUNAS (iPay88) — Timer Kursi STOP!'; }
+          if (pendingBookingCode) finalizeChairBookingSession(pendingBookingCode, null);
+          if (chairId) GreenwoodAdminDB.clearOpenBill(chairId);
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // VIEW 2: ANTREAN KEDATANGAN (RECEPTIONIST CHECK-IN)
+    // =========================================================================
+    function renderQueueView() {
+      const grid = document.getElementById('queueCardsGrid');
+      if (!grid) return;
+      const dateMode = document.getElementById('queueDateFilter')?.value || 'all';
+      const barberFilter = document.getElementById('queueBarberFilter')?.value || 'all';
+      const kw = (document.getElementById('queueSearch')?.value || '').toLowerCase().trim();
+      const today = todayDateKey();
+
+      const list = currentBookings.filter(b => {
+        if (!b || !b.bookingCode || b.isPosReceipt || String(b.bookingCode).startsWith('RCP-')) return false;
+        const st = String(b.status || 'Confirmed').toLowerCase();
+        if (st === 'completed' || st === 'cancelled' || st === 'no-show') return false;
+        if (dateMode === 'today' && b.dateKey !== today) return false;
+        if (dateMode === 'upcoming' && b.dateKey <= today) return false;
+        if (barberFilter !== 'all' && GreenwoodAdminDB.resolveChairIdForBooking(b) !== barberFilter) return false;
+        if (kw && !(b.guestName || '').toLowerCase().includes(kw) && !(b.bookingCode || '').toLowerCase().includes(kw) && !(b.guestPhone || '').includes(kw)) return false;
+        return true;
+      }).sort((a, b) => {
+        // In-Progress paling atas, lalu urut tanggal & jam terdekat
+        const sa = String(a.status || '').toLowerCase() === 'in-progress' ? 0 : 1;
+        const sb = String(b.status || '').toLowerCase() === 'in-progress' ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return `${a.dateKey || ''} ${a.timeSlot || ''}`.localeCompare(`${b.dateKey || ''} ${b.timeSlot || ''}`);
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center; color:var(--muted); padding:30px;">Tidak ada antrean reservasi pada filter ini.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(b => {
+        const isInProg = String(b.status || '').toLowerCase() === 'in-progress';
+        const chairId = GreenwoodAdminDB.resolveChairIdForBooking(b);
+        const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === chairId);
+        const safeCodeJs = String(b.bookingCode).replace(/'/g, "\\'");
+        const noteStr = (b.guestNotes && b.guestNotes !== '-' && b.guestNotes.toLowerCase() !== 'none') ? b.guestNotes : '';
+
+        return `
+          <div class="queue-card ${isInProg ? 'inprogress' : ''}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <strong style="font-size:15px;">${esc(b.guestName || 'Tamu')}</strong>
+                ${isInProg
+                  ? `<span class="chair-badge running">⏱ Berjalan <span data-started-at="${b.startedAt || Date.now()}">${formatElapsed(b.startedAt || Date.now())}</span></span>`
+                  : `<span class="chair-badge draft">Terkonfirmasi</span>`}
+              </div>
+              <div style="font-size:12.5px; color:var(--gold-bright); font-weight:600;">
+                ${formatDateShort(b.dateKey)} &bull; ${esc(b.timeSlot || '')} WIB
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                💈 <strong>${esc(slot ? `${slot.chairLabel} (${slot.barberName})` : (b.assignedBarberName || b.barberName || 'Barber'))}</strong><br>
+                ✂️ ${esc(b.serviceName || b.packageName || 'The Cut')} &bull; <strong>${rupiah(b.totalPrice || b.total || 0)}</strong><br>
+                <code>${esc(b.bookingCode)}</code> &bull; ${esc(b.guestPhone || '-')}
+              </div>
+              ${noteStr ? `<div style="margin-top:6px; font-size:11.5px; color:var(--gold-bright); font-style:italic;">"${esc(noteStr)}"</div>` : ''}
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${!isInProg
+                ? `<button type="button" class="btn-start" style="flex:1;" onclick="confirmGuestArrival('${safeCodeJs}')">▶ Konfirmasi Datang &amp; Mulai</button>`
+                : `<button type="button" class="btn-pay-jump" style="flex:1;" onclick="jumpToChairBill('${safeCodeJs}')">💳 Buka Tagihan Kursi</button>`}
+              <button type="button" class="btn-outline" onclick="openGuestCardByBooking('${safeCodeJs}')">🪞 Kartu</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // VIEW 3: KARTU TAMU (CRM)
+    // =========================================================================
+    function renderCrmView() {
+      const tbody = document.getElementById('crmTableBody');
+      if (!tbody) return;
+      const kw = (document.getElementById('crmSearch')?.value || '').toLowerCase().trim();
+      const customers = (GreenwoodAdminDB.getCustomers({ keyword: kw, sortBy: 'last_visit_desc' }) || []);
+      if (customers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--muted);">Belum ada data tamu.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td><strong>${esc(c.name)}</strong></td>
+          <td>${esc(c.phone || '-')}</td>
+          <td>${esc(c.lastBarber || '-')}</td>
+          <td>${esc(c.lastService || '-')}</td>
+          <td>${c.visitCount || 0}x</td>
+          <td style="max-width:220px; color:var(--muted);">${esc((c.internalNotes || '-').slice(0, 60))}</td>
+          <td style="text-align:right;">
+            <button type="button" class="btn-outline" onclick="openGuestCardModal('${esc(c.id)}')">🪞 Kartu Tamu</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openSelectedBillGuestCard() {
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      if (bill.customerId) openGuestCardModal(bill.customerId);
+      else if (bill.bookingCode) openGuestCardByBooking(bill.bookingCode);
+      else alert('Pilih pelanggan terlebih dahulu.');
+    }
+
+    function openGuestCardByBooking(bookingCode) {
+      const b = currentBookings.find(x => x.bookingCode === bookingCode);
+      if (!b) return;
+      const up = GreenwoodAdminDB.upsertCustomerFromBooking(b);
+      if (up && up.customer) { renderAll(); openGuestCardModal(up.customer.id); }
+    }
+
+    function openGuestCardModal(custId) {
+      const c = GreenwoodAdminDB.getCustomerById(custId);
+      if (!c) return;
+      document.getElementById('gcTitle').textContent = `🪞 Kartu Tamu: ${c.name}`;
+      const drink = (c.hospitality && c.hospitality.drinkPreference) || '';
+      const historyHtml = (c.visitHistory || []).slice(0, 6).map(v =>
+        `<div style="padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
+          <strong>${esc(v.date || '-')}</strong> &bull; ${esc(v.serviceName || '-')} (${esc(v.barberName || '-')}) &mdash; <code>${esc(v.receiptId || v.bookingCode || '')}</code>
+        </div>`
+      ).join('') || '<div style="color:var(--muted); font-size:12px;">Belum ada riwayat.</div>';
+
+      document.getElementById('gcBody').innerHTML = `
+        <div style="margin-bottom:10px;">
+          <div>WhatsApp: <strong>${esc(c.phone || '-')}</strong> &bull; Email: ${esc(c.email || '-')}</div>
+          <div>Barber Terakhir: <strong>${esc(c.lastBarber || '-')}</strong> &bull; Kunjungan: <strong>${c.visitCount || 0}x</strong></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Preferensi Minuman (Hospitalitas Kasir)</label>
+          <input id="gcDrinkInput" class="input-ctrl" value="${esc(drink)}" placeholder="Contoh: Es Kopi Susu Less Sugar / Air Mineral Dingin">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Catatan Tamu / Preferensi</label>
+          <textarea id="gcNotesInput" class="input-ctrl" rows="3">${esc(c.internalNotes || '')}</textarea>
+        </div>
+        <button type="button" class="btn-gold" style="margin-bottom:14px;" onclick="saveGuestCardQuick('${esc(c.id)}')">Simpan Kartu Tamu</button>
+        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:4px; font-size:12.5px;">Riwayat Kunjungan &amp; Booking</div>
+        ${historyHtml}
+      `;
+      document.getElementById('modalGuestCard').style.display = 'flex';
+    }
+
+    function saveGuestCardQuick(custId) {
+      const drink = document.getElementById('gcDrinkInput').value.trim();
+      const notes = document.getElementById('gcNotesInput').value.trim();
+      if (GreenwoodAdminDB.updateHospitality) {
+        GreenwoodAdminDB.updateHospitality(custId, { drinkPreference: drink });
+      }
+      GreenwoodAdminDB.updateInternalNotes(custId, notes);
+      closeModal('modalGuestCard');
+      renderAll();
+    }
+
+    // =========================================================================
+    // MODALS: WALK-IN, NEW CUSTOMER, SHIFT
+    // =========================================================================
+    function openWalkinModal() { document.getElementById('modalWalkin').style.display = 'flex'; }
+    function openNewCustomerModal() { document.getElementById('modalNewCust').style.display = 'flex'; }
+    function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+
+    function handleWalkinSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('wiName').value.trim();
+      const phone = document.getElementById('wiPhone').value.trim();
+      const chairId = document.getElementById('wiBarber').value;
+      const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === chairId);
+      const svcSel = document.getElementById('wiService');
+      const opt = svcSel.options[svcSel.selectedIndex];
+      const pkgName = opt.value;
+      const price = Number(opt.getAttribute('data-price')) || 240000;
+      const dur = Number(opt.getAttribute('data-dur')) || 45;
+      const startNow = document.getElementById('wiStartNow').checked;
+      const now = new Date();
+      const timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dk = todayDateKey();
+
+      const newBooking = {
+        bookingCode: GreenwoodBookingStore.generateBookingCode(dk),
+        guestName: name,
+        guestPhone: phone || '-',
+        guestEmail: '',
+        dateKey: dk,
+        timeSlot: timeSlot,
+        totalDuration: dur,
+        totalPrice: price,
+        barberId: chairId,
+        assignedBarberId: chairId,
+        assignedBarberName: slot ? slot.barberName : 'Jay',
+        barberName: slot ? slot.barberName : 'Jay',
+        packageName: pkgName,
+        serviceName: pkgName,
+        status: startNow ? 'In-Progress' : 'Confirmed',
+        startedAt: startNow ? Date.now() : null,
+        paymentLocked: false,
+        timestamp: Date.now(),
+        source: 'local'
+      };
+      GreenwoodBookingStore.addBooking(newBooking);
+      currentBookings.unshift(newBooking);
+      GreenwoodAdminDB.upsertCustomerFromBooking(newBooking);
+      GreenwoodAdminDB.pushBookingSessionToCloud(newBooking, 'walkin');
+      if (startNow) {
+        GreenwoodAdminDB.openChairBillFromBooking(newBooking);
+        selectedChairId = chairId;
+      }
+      e.target.reset();
+      closeModal('modalWalkin');
+      renderAll();
+      if (startNow) switchView('pos');
+    }
+
+    function handleNewCustSubmit(e) {
+      e.preventDefault();
+      const saved = GreenwoodAdminDB.saveCustomer({
+        name: document.getElementById('ncName').value.trim(),
+        phone: document.getElementById('ncPhone').value.trim(),
+        email: document.getElementById('ncEmail').value.trim(),
+        internalNotes: document.getElementById('ncNotes').value.trim(),
+        tags: ['Reguler']
+      });
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        customerId: saved.id,
+        customerName: saved.name,
+        customerPhone: saved.phone,
+        customerEmail: saved.email || '',
+        customerNotes: saved.internalNotes || ''
+      });
+      e.target.reset();
+      closeModal('modalNewCust');
+      renderAll();
+    }
+
+    function openShiftModal() {
+      const shift = GreenwoodAdminDB.getActiveShift();
+      const body = document.getElementById('shiftModalBody');
+      if (!shift || shift.status !== 'OPEN') {
+        const acc = GreenwoodAdminDB.getActiveAccount();
+        const defName = acc ? `${acc.displayName} (@${acc.username})` : 'Kasir';
+        body.innerHTML = `
+          <div class="field-group"><label class="field-label">Kasir Bertugas</label><input id="shCashier" class="input-ctrl" value="${esc(defName)}" readonly></div>
+          <div class="field-group"><label class="field-label">Modal Awal Uang Kembalian (Rp)</label><input id="shFloat" class="input-ctrl" type="number" value="200000"></div>
+          <button type="button" class="btn-gold" onclick="submitOpenShift()">🔓 Buka Shift Kasir</button>
+        `;
+      } else {
+        const sum = GreenwoodAdminDB.getShiftCurrentSummary();
+        body.innerHTML = `
+          <div style="font-size:13px; line-height:1.7; margin-bottom:12px;">
+            <div>Kasir: <strong>${esc(shift.cashierName)}</strong></div>
+            <div>Modal Awal: <strong>${rupiah(sum.openingCashFloat)}</strong></div>
+            <div>Penjualan Tunai: <strong>${rupiah(sum.cashSales)}</strong></div>
+            <div>Penjualan Non-Tunai: <strong>${rupiah(sum.nonCashSales)}</strong></div>
+            <div>Kas Keluar: <strong>-${rupiah(sum.totalExpenses || 0)}</strong></div>
+            <div style="color:var(--gold-bright); font-size:14.5px; border-top:1px solid var(--border); padding-top:6px; margin-top:4px;">
+              Kas Seharusnya di Laci: <strong>${rupiah(sum.expectedCashInDrawer)}</strong>
+            </div>
+          </div>
+          <div class="field-group"><label class="field-label">Hasil Hitung Fisik Kas di Laci (Rp)</label><input id="shActual" class="input-ctrl" type="number" placeholder="${sum.expectedCashInDrawer}"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="recordPettyCash()">+ Kas Keluar</button>
+            <button type="button" class="btn-gold" style="flex:1;" onclick="submitCloseShift()">🔒 Tutup Shift</button>
+          </div>
+        `;
+      }
+      document.getElementById('modalShift').style.display = 'flex';
+    }
+
+    function submitOpenShift() {
+      GreenwoodAdminDB.openShift({
+        cashierName: document.getElementById('shCashier').value,
+        openingCashFloat: Number(document.getElementById('shFloat').value) || 0
+      });
+      closeModal('modalShift');
+      renderShiftStrip();
+    }
+    function recordPettyCash() {
+      const amt = parseInt((prompt('Nominal kas keluar (Rp):', '50000') || '').replace(/\D/g, ''), 10);
+      if (!amt) return;
+      const note = prompt('Keperluan:', 'Operasional toko') || 'Operasional toko';
+      GreenwoodAdminDB.recordShiftExpense(amt, note);
+      openShiftModal();
+    }
+    function submitCloseShift() {
+      const actual = Number(document.getElementById('shActual').value);
+      if (isNaN(actual)) { alert('Masukkan nominal uang fisik di laci.'); return; }
+      const chk = GreenwoodAdminDB.canCloseActiveShift ? GreenwoodAdminDB.canCloseActiveShift() : { allowed: true };
+      if (!chk.allowed) { alert(chk.reason); return; }
+      const closed = GreenwoodAdminDB.closeShift({ actualCash: actual });
+      closeModal('modalShift');
+      renderShiftStrip();
+      alert(`Shift ditutup! Status: ${closed.varianceStatus} (Selisih: ${rupiah(closed.variance)})`);
+    }
+  </script>
+</body>
+</html>

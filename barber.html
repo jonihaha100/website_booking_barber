@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Stasiun Kursi Barber &middot; Greenwood Barbers</title>
+  <link rel="icon" type="image/png" href="assets/greenwood_monogram_cropped.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="assets/config.js?v=20261208_v20"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
+  <style>
+    :root {
+      --bg: #030c08;
+      --surface: #091c13;
+      --surface-2: #0e291c;
+      --border: rgba(197, 155, 72, 0.25);
+      --border-strong: rgba(197, 155, 72, 0.55);
+      --gold: #c59b48;
+      --gold-bright: #e5b95f;
+      --text: #f3efe6;
+      --muted: #93a89c;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body.light-mode {
+      --bg: #f5f4ef;
+      --surface: #ffffff;
+      --surface-2: #faf9f5;
+      --border: #e2e0d8;
+      --border-strong: #c59b48;
+      --text: #1c1917;
+      --muted: #6b7280;
+    }
+
+    /* LOGIN GATE */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #0e2b1d 0%, #030c08 85%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(9, 28, 19, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 28px 26px;
+      text-align: center;
+      color: #f3efe6;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .gate-logo { height: 48px; margin-bottom: 10px; }
+    .gate-title { font-family: 'Lora', serif; font-size: 21px; color: var(--gold-bright); margin: 0 0 4px; }
+    .gate-sub { font-size: 12.5px; color: #9bb2a6; margin: 0 0 20px; line-height: 1.5; }
+    .field-group { text-align: left; margin-bottom: 12px; }
+    .field-label { display: block; font-size: 11.5px; color: #b5c7bd; font-weight: 600; margin-bottom: 5px; }
+    .input-ctrl {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(3, 12, 8, 0.9);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    body.light-mode .input-ctrl { background: #ffffff; color: #1c1917; }
+    .input-ctrl:focus { border-color: var(--gold-bright); }
+    .btn-gold {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d6b05e, #b88b35);
+      color: #030c08;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .gate-err { display: none; margin-top: 10px; font-size: 12px; color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); border-radius: 6px; padding: 8px; }
+
+    /* APP SHELL */
+    .app-shell { display: none; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-left img { height: 30px; }
+    .brand-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 700; color: var(--gold-bright); line-height: 1.1; }
+    .brand-meta { font-size: 11px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tab.active { background: rgba(197,155,72,0.18); border-color: var(--gold-bright); color: var(--gold-bright); }
+    body.light-mode .nav-tab.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-outline:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #e5b95f; }
+    .sync-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.65); }
+
+    .main-wrap { max-width: 1080px; width: 100%; margin: 0 auto; padding: 16px 18px 32px; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* HERO LIVE CHAIR CARD */
+    .chair-hero {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .chair-hero.running {
+      border-color: rgba(239, 68, 68, 0.7);
+      background: linear-gradient(135deg, rgba(69, 10, 10, 0.32), var(--surface));
+    }
+    body.light-mode .chair-hero.running { background: #fef2f2; }
+    .hero-clock {
+      font-family: monospace;
+      font-size: 32px;
+      font-weight: 700;
+      color: #fca5a5;
+      letter-spacing: 1px;
+    }
+    body.light-mode .hero-clock { color: #dc2626; }
+    .status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .status-pill.ready { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .status-pill.running { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .status-pill.confirmed { background: rgba(197,155,72,0.18); color: var(--gold-bright); border: 1px solid rgba(197,155,72,0.4); }
+    .status-pill.done { background: rgba(148,163,184,0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+
+    /* DATE PILLS & SCHEDULE CARDS */
+    .date-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .date-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .date-pill.active { background: var(--gold); color: #030c08; border-color: var(--gold); }
+    .appt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .appt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .appt-card.inprogress { border-color: rgba(239,68,68,0.65); }
+    .panel-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+
+    /* 15-MIN CHAIR TIMELINE */
+    .timeline-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .timeline-table th, .timeline-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .timeline-table th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .slot-booked { background: rgba(197,155,72,0.16); border-left: 3px solid var(--gold-bright); padding: 6px 10px; border-radius: 6px; }
+    .slot-running { background: rgba(239,68,68,0.2); border-left: 3px solid var(--red); padding: 6px 10px; border-radius: 6px; }
+    .slot-done { background: rgba(34,197,94,0.14); border-left: 3px solid var(--green); padding: 6px 10px; border-radius: 6px; }
+    .slot-ready { color: #4ade80; opacity: 0.55; font-size: 11.5px; }
+
+    /* METRICS & MODAL */
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .metric-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-family: 'Lora', serif; font-size: 24px; font-weight: 700; color: var(--gold-bright); margin-top: 4px; }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
+    .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN GATE -->
+  <div class="gate-overlay" id="gateOverlay">
+    <div class="gate-card">
+      <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
+      <h1 class="gate-title">Stasiun Kursi Barber</h1>
+      <p class="gate-sub">Masuk dengan akun pribadi Anda (`barber1`–`barber4`) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
+      <form id="barberLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
+        <div class="field-group">
+          <label class="field-label" for="loginUser">Username Barber</label>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3" autocapitalize="none" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="loginPin">PIN Pribadi</label>
+          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16" required>
+        </div>
+        <button type="submit" class="btn-gold">Masuk ke Stasiun Kursi</button>
+        <div class="gate-err" id="loginErr"></div>
+      </form>
+      <div style="margin-top: 14px; font-size: 11.5px; color: #8ea69a;">
+        Kasir? <a href="kasir.html" style="color: var(--gold-bright);">Buka Terminal Kasir</a> &bull;
+        Owner/Manager? <a href="estate-records.html" style="color: var(--gold-bright);">Portal Manajemen</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN BARBER STATION -->
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand-left">
+        <img src="assets/greenwood_monogram_cropped.png" alt="GW">
+        <div>
+          <div class="brand-title" id="stationTitle">Stasiun Barber</div>
+          <div class="brand-meta">
+            <span id="stationChairBadge">Kursi Privat</span> &bull;
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncLabel">Menyinkronkan...</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button type="button" class="nav-tab active" id="navSchedule" onclick="switchView('schedule')">📅 Jadwal Kursi Saya</button>
+        <button type="button" class="nav-tab" id="navCards" onclick="switchView('cards')">🪞 Kartu Tamu Saya</button>
+        <button type="button" class="nav-tab" id="navShift" onclick="switchView('shift')">💰 Absensi &amp; Komisi</button>
+      </nav>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <select id="adminChairPreview" class="input-ctrl" style="display:none; width:auto; padding:5px 9px; font-size:12px;" onchange="onAdminChairChange(this.value)"></select>
+        <button type="button" class="btn-outline" onclick="syncFromCloud(true)">🔄 Sync</button>
+        <button type="button" class="btn-outline" onclick="toggleTheme()" id="btnTheme">☀️ Terang</button>
+        <a href="estate-records.html" class="btn-outline" id="btnBackAdmin" style="display:none;">🏛️ Back-Office</a>
+        <button type="button" class="btn-outline" onclick="logoutBarber()">🔒 Kunci</button>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <!-- LIVE CHAIR HERO (OTOMATIS AKTIF SAAT RESEPSIONIS KONFIRMASI TAMU DATANG & STOP OTOMATIS SAAT BAYAR DI KASIR) -->
+      <div class="chair-hero" id="liveChairHero">
+        <div>
+          <span class="status-pill ready" id="heroStatusPill">🟢 Kursi Siap</span>
+          <h2 id="heroGuestTitle" style="margin:0 0 4px; font-family:'Lora',serif; font-size:21px;">Menunggu Konfirmasi Kedatangan di Resepsionis</h2>
+          <div id="heroGuestMeta" style="font-size:13px; color:var(--muted);">Timer otomatis menyala saat Kasir/Resepsionis konfirmasi tamu datang, dan otomatis berhenti setelah pembayaran di Kasir.</div>
+        </div>
+        <div id="heroRightBox" style="text-align:right;"></div>
+      </div>
+
+      <!-- VIEW 1: JADWAL KURSI SAYA -->
+      <section class="view-panel active" id="view-schedule">
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-lbl">Total Jadwal Kursi Anda</div><div class="metric-val" id="mTotal">0</div></div>
+          <div class="metric-card"><div class="metric-lbl">Jadwal Hari Ini</div><div class="metric-val" id="mToday">0</div></div>
+          <div class="metric-card"><div class="metric-lbl">Selesai Hari Ini / Total</div><div class="metric-val" id="mDone" style="color:var(--green);">0</div></div>
+        </div>
+
+        <div class="date-pills" id="datePillsRow"></div>
+        <div class="appt-list" id="apptCardsList"></div>
+
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:15.5px;" id="timelineTitle">Timeline Kursi (Interval 15 Menit)</strong>
+            <input type="date" id="datePicker" class="input-ctrl" style="width:auto; padding:5px 10px; font-size:12px;" onchange="onDatePickerChange(this.value)">
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="timeline-table">
+              <thead><tr><th style="width:85px;">Jam</th><th id="timelineColHeader">Status Kursi</th></tr></thead>
+              <tbody id="timelineBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: KARTU TAMU SAYA (PRIVASI: NO HP DISAMARKAN) -->
+      <section class="view-panel" id="view-cards">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">🪞 Kartu Tamu &amp; Catatan Potongan</strong>
+            <div style="font-size:12px; color:var(--muted);">Khusus tamu di kursi Anda. Nomor HP tamu disamarkan otomatis demi privasi.</div>
+          </div>
+          <input type="text" id="cardSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama tamu..." oninput="renderCardsView()">
+        </div>
+        <div class="appt-list" id="guestCardsGrid"></div>
+      </section>
+
+      <!-- VIEW 3: ABSENSI & KOMISI PRIBADI -->
+      <section class="view-panel" id="view-shift">
+        <div class="panel-box" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <strong style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);" id="attStaffName">Absensi Harian</strong>
+            <div id="attStaffMeta" style="font-size:12.5px; color:var(--muted); margin-top:4px;">Status kehadiran Anda hari ini.</div>
+          </div>
+          <button type="button" class="btn-gold" style="width:auto; padding:10px 20px;" id="btnClockToggle" onclick="handleToggleClock()">Clock-In Shift</button>
+        </div>
+
+        <div class="metrics-row" id="commMetricsRow"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: KARTU TAMU BARBER (APPEND-ONLY CUT NOTES) -->
+  <div class="modal-bg" id="modalGuestCard">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="gcTitle">🪞 Kartu Tamu</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalGuestCard')">&times;</button>
+      </div>
+      <div id="gcBody" style="font-size:13px; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = 'greenwood_ledger_auth_session';
+    let currentBookings = [];
+    let activeBarberId = 'barber-jay';
+    let activeBarberName = 'Jay';
+    let activeChairLabel = 'Kursi #1';
+    let selectedDateKey = null;
+    let userPickedDate = false;
+    let syncTimer = null;
+    let clockTimer = null;
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function maskPhone(p) {
+      const s = String(p || '').trim();
+      if (!s || s === '-') return '-';
+      return s.length > 6 ? `${s.slice(0, 4)}••••${s.slice(-3)}` : '••••••';
+    }
+    function todayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatDateShort(dk) {
+      if (!dk) return '-';
+      const p = String(dk).split('-');
+      if (p.length !== 3) return dk;
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${days[d.getDay()]}, ${p[2]} ${mons[d.getMonth()]} ${p[0]}`;
+    }
+    function formatElapsed(startedAt) {
+      if (!startedAt) return '00:00';
+      const sec = Math.max(0, Math.floor((Date.now() - Number(startedAt)) / 1000));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+    function applyTheme() {
+      const isLight = localStorage.getItem('greenwood_portal_theme') === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+      const btn = document.getElementById('btnTheme');
+      if (btn) btn.textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
+    }
+    function toggleTheme() {
+      localStorage.setItem('greenwood_portal_theme', document.body.classList.contains('light-mode') ? 'dark' : 'light');
+      applyTheme();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      GreenwoodAdminDB.init();
+      const unlocked = sessionStorage.getItem(SESSION_KEY) === 'true';
+      const acc = GreenwoodAdminDB.getActiveAccount();
+      if (unlocked && acc) {
+        if (acc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+        enterBarberStation(acc);
+      } else {
+        const inp = document.getElementById('loginUser');
+        if (inp) inp.focus();
+      }
+    });
+
+    function handleLogin(e) {
+      e.preventDefault();
+      GreenwoodAdminDB.init();
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPin').value.trim();
+      const res = GreenwoodAdminDB.authenticateAccount(u, p);
+      const errEl = document.getElementById('loginErr');
+      if (!res || !res.ok || !res.account) {
+        errEl.textContent = (res && res.error) || 'Username atau PIN tidak sesuai.';
+        errEl.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, 'true');
+      sessionStorage.setItem('greenwood_authenticated_role', res.account.role);
+      if (res.account.role === 'Cashier') {
+        window.location.href = 'kasir.html';
+        return;
+      }
+      errEl.style.display = 'none';
+      enterBarberStation(res.account);
+    }
+
+    function logoutBarber() {
+      if (syncTimer) clearInterval(syncTimer);
+      if (clockTimer) clearInterval(clockTimer);
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem('greenwood_authenticated_role');
+      GreenwoodAdminDB.clearActiveAccount();
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('gateOverlay').style.display = 'flex';
+      document.getElementById('loginPin').value = '';
+    }
+
+    function enterBarberStation(acc) {
+      document.getElementById('gateOverlay').style.display = 'none';
+      document.getElementById('appShell').style.display = 'flex';
+      userPickedDate = false;
+      selectedDateKey = null;
+
+      const isAdminPreview = acc.role === 'Owner' || acc.role === 'Manager';
+      const previewSel = document.getElementById('adminChairPreview');
+      const backBtn = document.getElementById('btnBackAdmin');
+      if (backBtn) backBtn.style.display = isAdminPreview ? 'inline-flex' : 'none';
+
+      const slots = GreenwoodAdminDB.getChairSlots();
+      if (isAdminPreview) {
+        previewSel.style.display = 'inline-block';
+        previewSel.innerHTML = slots.map(s => `<option value="${esc(s.chairId)}">${esc(s.chairLabel)} · ${esc(s.barberName)}</option>`).join('');
+        activeBarberId = slots[0].chairId;
+        activeBarberName = slots[0].barberName;
+        activeChairLabel = slots[0].chairLabel;
+      } else {
+        previewSel.style.display = 'none';
+        activeBarberId = acc.barberId || GreenwoodAdminDB.getActiveBarberId() || 'barber-jay';
+        activeBarberName = acc.displayName || GreenwoodAdminDB.getActiveBarberName() || 'Jay';
+        activeChairLabel = acc.chair || 'Kursi Privat';
+      }
+
+      updateStationHeader(acc);
+      loadLocalState();
+      renderAll();
+      syncFromCloud(false);
+
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
+      }, 10000);
+
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        document.querySelectorAll('[data-started-at]').forEach(el => {
+          const ts = Number(el.getAttribute('data-started-at'));
+          if (ts > 0) el.textContent = formatElapsed(ts);
+        });
+      }, 1000);
+    }
+
+    function updateStationHeader(acc) {
+      document.getElementById('stationTitle').textContent = `💈 ${activeBarberName}`;
+      document.getElementById('stationChairBadge').textContent = `${activeChairLabel}${acc && acc.username ? ' (@' + acc.username + ')' : ''}`;
+      document.getElementById('timelineColHeader').textContent = `${activeChairLabel} — ${activeBarberName}`;
+    }
+
+    function onAdminChairChange(chairId) {
+      const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === chairId);
+      if (!slot) return;
+      activeBarberId = slot.chairId;
+      activeBarberName = slot.barberName;
+      activeChairLabel = slot.chairLabel;
+      userPickedDate = false;
+      selectedDateKey = null;
+      updateStationHeader(GreenwoodAdminDB.getActiveAccount());
+      renderAll();
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (sessionStorage.getItem(SESSION_KEY) !== 'true') return;
+      if (!ev || !ev.key) return;
+      if (ev.key === GreenwoodBookingStore.STORAGE_KEY || ev.key.startsWith('greenwood_pos_crm_')) {
+        loadLocalState();
+        renderAll();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
+    });
+
+    function loadLocalState() {
+      currentBookings = GreenwoodBookingStore.getBookings() || [];
+      currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+    }
+
+    function syncFromCloud(isManual) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (dot) dot.className = 'sync-dot';
+      if (lbl && isManual) lbl.textContent = 'Memuat jadwal...';
+
+      GreenwoodBookingStore.syncFromCloud().then(res => {
+        if (res && res.status === 'success') {
+          currentBookings = res.bookings || [];
+          currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+          if (dot) dot.className = 'sync-dot live';
+          const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (lbl) lbl.textContent = `Terhubung (${t})`;
+          renderAll();
+        } else if (lbl) {
+          lbl.textContent = 'Mode Lokal';
+        }
+      }).catch(() => { if (lbl) lbl.textContent = 'Mode Lokal'; });
+    }
+
+    function getMyBookings() {
+      return currentBookings.filter(b => {
+        if (!b || !b.bookingCode || b.isPosReceipt || String(b.bookingCode).startsWith('RCP-')) return false;
+        const st = String(b.status || '').toLowerCase();
+        if (st === 'cancelled' || st === 'no-show') return false;
+        return GreenwoodAdminDB.matchesBarberBooking(b, activeBarberId, activeBarberName);
+      });
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + viewId)?.classList.add('active');
+      const map = { schedule: 'navSchedule', cards: 'navCards', shift: 'navShift' };
+      document.getElementById(map[viewId])?.classList.add('active');
+      renderAll();
+    }
+
+    function renderAll() {
+      const mine = getMyBookings();
+      renderLiveHero(mine);
+      renderScheduleView(mine);
+      renderCardsView(mine);
+      renderShiftView();
+    }
+
+    function renderLiveHero(mine) {
+      const running = mine.find(b => String(b.status || '').toLowerCase() === 'in-progress');
+      const hero = document.getElementById('liveChairHero');
+      const pill = document.getElementById('heroStatusPill');
+      const title = document.getElementById('heroGuestTitle');
+      const meta = document.getElementById('heroGuestMeta');
+      const right = document.getElementById('heroRightBox');
+
+      if (running) {
+        hero.classList.add('running');
+        pill.className = 'status-pill running';
+        pill.textContent = '⏱ SEDANG DIKERJAKAN (DIKONFIRMASI RESEPSIONIS)';
+        title.textContent = `${running.guestName || 'Tamu'} · ${running.serviceName || running.packageName || 'The Cut'}`;
+        const noteStr = (running.guestNotes && running.guestNotes !== '-') ? ` • Catatan: "${running.guestNotes}"` : '';
+        meta.textContent = `Kode: ${running.bookingCode} • Est. ${running.totalDuration || 45} mnt${noteStr} — Otomatis berhenti sesudah bayar di Kasir.`;
+        const safeCode = String(running.bookingCode).replace(/'/g, "\\'");
+        right.innerHTML = `
+          <div class="hero-clock" data-started-at="${running.startedAt || Date.now()}">${formatElapsed(running.startedAt || Date.now())}</div>
+          <button type="button" class="btn-outline" style="margin-top:6px; border-color:var(--gold-bright); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">🪞 Buka Kartu Tamu</button>
+        `;
+      } else {
+        hero.classList.remove('running');
+        pill.className = 'status-pill ready';
+        pill.textContent = `🟢 ${activeChairLabel} Siap`;
+        title.textContent = 'Menunggu Konfirmasi Kedatangan di Resepsionis';
+        meta.textContent = 'Timer kursi otomatis menyala saat Kasir/Resepsionis konfirmasi tamu tiba, dan berhenti otomatis setelah tamu membayar di Kasir.';
+        right.innerHTML = '';
+      }
+    }
+
+    function renderScheduleView(mine) {
+      const today = todayDateKey();
+      document.getElementById('mTotal').textContent = String(mine.length);
+      document.getElementById('mToday').textContent = String(mine.filter(b => b.dateKey === today).length);
+      document.getElementById('mDone').textContent = String(mine.filter(b => String(b.status || '').toLowerCase() === 'completed').length);
+
+      const dateCounts = {};
+      mine.forEach(b => { if (b.dateKey) dateCounts[b.dateKey] = (dateCounts[b.dateKey] || 0) + 1; });
+      const sortedDates = Object.keys(dateCounts).sort();
+
+      if (!selectedDateKey) selectedDateKey = today;
+      if (!userPickedDate && !dateCounts[selectedDateKey] && sortedDates.length > 0) {
+        selectedDateKey = sortedDates.find(dk => dk >= today) || sortedDates[sortedDates.length - 1];
+      }
+      document.getElementById('datePicker').value = selectedDateKey;
+
+      const pillsEl = document.getElementById('datePillsRow');
+      const showDates = sortedDates.filter(dk => dk >= today);
+      const pillDates = showDates.length > 0 ? showDates : sortedDates.slice(-5);
+      pillsEl.innerHTML = pillDates.length
+        ? `<span style="font-size:12px; color:var(--muted); font-weight:600;">Tanggal Terjadwal:</span>` +
+          pillDates.map(dk => `<button type="button" class="date-pill ${dk === selectedDateKey ? 'active' : ''}" onclick="pickDate('${dk}')">${formatDateShort(dk)} (${dateCounts[dk]})</button>`).join('')
+        : `<span style="font-size:12px; color:var(--muted);">Belum ada jadwal mendatang di kursi Anda.</span>`;
+
+      const dayList = mine.filter(b => b.dateKey === selectedDateKey).sort((a, b) => (a.timeSlot || '').localeCompare(b.timeSlot || ''));
+      const cardsEl = document.getElementById('apptCardsList');
+      if (dayList.length === 0) {
+        cardsEl.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center; color:var(--muted);">Tidak ada jadwal di kursi Anda pada ${formatDateShort(selectedDateKey)}.</div>`;
+      } else {
+        cardsEl.innerHTML = dayList.map(b => {
+          const st = String(b.status || 'Confirmed').toLowerCase();
+          const pillCls = st === 'in-progress' ? 'running' : (st === 'completed' ? 'done' : 'confirmed');
+          const pillTxt = st === 'in-progress' ? `⏱ Berjalan` : (st === 'completed' ? `✓ Selesai (${b.actualDuration || b.totalDuration || 45} mnt)` : 'Terkonfirmasi');
+          const safeCode = String(b.bookingCode).replace(/'/g, "\\'");
+          const noteStr = (b.guestNotes && b.guestNotes !== '-') ? b.guestNotes : '';
+          return `
+            <div class="appt-card ${st === 'in-progress' ? 'inprogress' : ''}">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong style="font-size:15.5px;">${esc(b.guestName || 'Tamu')}</strong>
+                  <span class="status-pill ${pillCls}" style="margin:0;">${pillTxt}</span>
+                </div>
+                <div style="font-size:13px; color:var(--gold-bright); font-weight:600; margin-top:4px;">
+                  ${esc(b.timeSlot || '')} WIB &bull; Est. ${b.totalDuration || 45} mnt
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                  ✂️ ${esc(b.serviceName || b.packageName || 'The Cut')}<br>
+                  <code>${esc(b.bookingCode)}</code> &bull; HP: ${esc(maskPhone(b.guestPhone))}
+                </div>
+                ${noteStr ? `<div style="margin-top:6px; font-size:12px; color:var(--gold-bright); font-style:italic;">"${esc(noteStr)}"</div>` : ''}
+              </div>
+              <div>
+                <button type="button" class="btn-outline" style="width:100%; justify-content:center; border-color:var(--gold); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">🪞 Buka Kartu Tamu &amp; Catatan</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render 15-minute vertical chair timeline
+      document.getElementById('timelineTitle').textContent = `Timeline ${activeChairLabel} (${activeBarberName}) — ${formatDateShort(selectedDateKey)}`;
+      const slots = [];
+      for (let h = 10; h < 20; h++) {
+        for (let m = 0; m < 60; m += 15) {
+          slots.push({ label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, mins: h * 60 + m });
+        }
+      }
+      const occ = {};
+      dayList.forEach(b => {
+        const parts = String(b.timeSlot || '10:00').split(':').map(Number);
+        const startMins = (parts[0] || 10) * 60 + (parts[1] || 0);
+        const idx = Math.max(0, Math.min(slots.length - 1, Math.floor((startMins - 600) / 15)));
+        const dur = GreenwoodBookingStore.getEffectiveBookingDuration ? GreenwoodBookingStore.getEffectiveBookingDuration(b) : (b.totalDuration || 45);
+        const span = Math.max(1, Math.min(slots.length - idx, Math.ceil(dur / 15)));
+        if (!occ[idx]) {
+          occ[idx] = { type: 'start', b, span };
+          for (let k = 1; k < span; k++) occ[idx + k] = { type: 'covered' };
+        }
+      });
+
+      document.getElementById('timelineBody').innerHTML = slots.map((s, idx) => {
+        const cell = occ[idx];
+        if (cell && cell.type === 'covered') return `<tr><td style="color:var(--muted);">${s.label}</td></tr>`;
+        if (cell && cell.type === 'start') {
+          const b = cell.b;
+          const st = String(b.status || '').toLowerCase();
+          const cls = st === 'in-progress' ? 'slot-running' : (st === 'completed' ? 'slot-done' : 'slot-booked');
+          const safeCode = String(b.bookingCode).replace(/'/g, "\\'");
+          return `<tr>
+            <td style="font-weight:700; color:var(--gold-bright);">${s.label}</td>
+            <td rowspan="${cell.span}">
+              <div class="${cls}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong>${esc(b.guestName || 'Tamu')}</strong> &bull; ${esc(b.serviceName || b.packageName || 'The Cut')}
+                  <div style="font-size:11px; color:var(--muted);">${esc(b.bookingCode)} &bull; Est. ${b.totalDuration || 45} mnt</div>
+                </div>
+                <button type="button" class="btn-outline" style="font-size:11px;" onclick="openCardFromBooking('${safeCode}')">🪞 Kartu</button>
+              </div>
+            </td>
+          </tr>`;
+        }
+        return `<tr><td style="color:var(--muted);">${s.label}</td><td><span class="slot-ready">Ready</span></td></tr>`;
+      }).join('');
+    }
+
+    function pickDate(dk) { userPickedDate = true; selectedDateKey = dk; renderAll(); }
+    function onDatePickerChange(dk) { userPickedDate = true; selectedDateKey = dk || todayDateKey(); renderAll(); }
+
+    function renderCardsView(mine) {
+      const grid = document.getElementById('guestCardsGrid');
+      if (!grid) return;
+      const kw = (document.getElementById('cardSearch')?.value || '').toLowerCase().trim();
+      const myBookings = mine || getMyBookings();
+      const normId = activeBarberId.toLowerCase().replace(/^barber-/, '');
+      const normName = activeBarberName.toLowerCase().split(' ')[0];
+      const matchBarberStr = (v) => {
+        const s = String(v || '').toLowerCase();
+        return s && ((normId && s.includes(normId)) || (normName && s.includes(normName)));
+      };
+
+      const custs = (GreenwoodAdminDB.getCustomers({ keyword: kw, sortBy: 'last_visit_desc' }) || []).filter(c => {
+        if (matchBarberStr(c.lastBarber)) return true;
+        if (Array.isArray(c.visitHistory) && c.visitHistory.some(v => matchBarberStr(v.barberName))) return true;
+        const cName = String(c.name || '').trim().toLowerCase();
+        return myBookings.some(b => String(b.guestName || '').trim().toLowerCase() === cName);
+      });
+
+      if (custs.length === 0) {
+        grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center; color:var(--muted);">Belum ada Kartu Tamu di kursi Anda.</div>`;
+        return;
+      }
+      grid.innerHTML = custs.map(c => `
+        <div class="appt-card">
+          <div>
+            <strong style="font-size:15px;">${esc(c.name)}</strong>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">HP: ${esc(maskPhone(c.phone))} &bull; Kunjungan: ${c.visitCount || 0}x</div>
+            <div style="font-size:12px; color:var(--gold-bright); margin-top:6px;">${esc(c.internalNotes || 'Belum ada catatan potongan.')}</div>
+          </div>
+          <button type="button" class="btn-outline" style="border-color:var(--gold); color:var(--gold-bright);" onclick="openGuestCardModal('${esc(c.id)}')">🪞 Lihat &amp; Tambah Catatan Potongan</button>
+        </div>
+      `).join('');
+    }
+
+    function openCardFromBooking(bookingCode) {
+      const b = currentBookings.find(x => x.bookingCode === bookingCode);
+      if (!b) { alert('Data booking tidak ditemukan.'); return; }
+      const up = GreenwoodAdminDB.upsertCustomerFromBooking(b);
+      if (up && up.customer) openGuestCardModal(up.customer.id);
+    }
+
+    function openGuestCardModal(custId) {
+      const c = GreenwoodAdminDB.getCustomerById(custId);
+      if (!c) return;
+      document.getElementById('gcTitle').textContent = `🪞 Kartu Tamu: ${c.name}`;
+      const drink = (c.hospitality && c.hospitality.drinkPreference) || '-';
+      const historyHtml = (c.visitHistory || []).slice(0, 6).map(v =>
+        `<div style="padding:5px 0; border-bottom:1px solid var(--border); font-size:12px;">
+          <strong>${esc(v.date || '-')}</strong> &bull; ${esc(v.serviceName || '-')} (${esc(v.barberName || '-')})
+        </div>`
+      ).join('') || '<div style="color:var(--muted); font-size:12px;">Belum ada riwayat.</div>';
+
+      document.getElementById('gcBody').innerHTML = `
+        <div style="margin-bottom:10px; font-size:12.5px;">
+          <div>Kontak (Privasi): <strong>${esc(maskPhone(c.phone))}</strong></div>
+          <div>Minuman Favorit: <strong>${esc(drink)}</strong></div>
+          <div style="margin-top:6px; padding:8px; border-radius:6px; background:rgba(197,155,72,0.1); border:1px dashed var(--gold);">
+            <strong style="font-size:11px; color:var(--gold-bright);">Catatan Formula Sebelumnya:</strong><br>
+            <span>${esc(c.internalNotes || 'Belum ada catatan.')}</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Tambah Catatan Formula Potongan Baru (Append-Only)</label>
+          <textarea id="barberAppendNote" class="input-ctrl" rows="2" placeholder="Contoh: Mid fade #1.5, atas gunting tekstur ringan, sisir samping kanan."></textarea>
+        </div>
+        <button type="button" class="btn-gold" style="margin-bottom:14px;" onclick="appendBarberNote('${esc(c.id)}')">Simpan Tambahan Catatan</button>
+        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:4px; font-size:12.5px;">Riwayat Kunjungan</div>
+        ${historyHtml}
+      `;
+      document.getElementById('modalGuestCard').style.display = 'flex';
+    }
+
+    function appendBarberNote(custId) {
+      const addText = document.getElementById('barberAppendNote').value.trim();
+      if (!addText) { alert('Tuliskan catatan potongan terlebih dahulu.'); return; }
+      const c = GreenwoodAdminDB.getCustomerById(custId);
+      if (!c) return;
+      const stamp = todayDateKey();
+      const combined = c.internalNotes
+        ? `${c.internalNotes}\n[${stamp} · ${activeBarberName}] ${addText}`
+        : `[${stamp} · ${activeBarberName}] ${addText}`;
+      GreenwoodAdminDB.updateInternalNotes(custId, combined);
+      closeModal('modalGuestCard');
+      renderAll();
+    }
+
+    function renderShiftView() {
+      const staffList = GreenwoodAdminDB.getStaff() || [];
+      const me = staffList.find(s => s.id === activeBarberId || String(s.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      document.getElementById('attStaffName').textContent = `Absensi Harian — ${activeBarberName} (${activeChairLabel})`;
+      const btn = document.getElementById('btnClockToggle');
+      if (me) {
+        document.getElementById('attStaffMeta').textContent = me.isClockedIn
+          ? `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'})`
+          : `⚪ Belum Clock-In (Terakhir Clock-Out: ${me.lastClockOutTime || '-'})`;
+        btn.textContent = me.isClockedIn ? 'Clock-Out (Selesai Shift)' : 'Clock-In (Mulai Shift)';
+        btn.disabled = false;
+      } else {
+        document.getElementById('attStaffMeta').textContent = 'Slot barber cadangan — hubungi Owner untuk aktivasi penuh.';
+        btn.disabled = true;
+      }
+
+      const report = GreenwoodAdminDB.getCommissionReport ? GreenwoodAdminDB.getCommissionReport('month') : [];
+      const myComm = (Array.isArray(report) ? report : Object.values(report || {})).find(r => r.staffId === activeBarberId || String(r.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      document.getElementById('commMetricsRow').innerHTML = `
+        <div class="metric-card"><div class="metric-lbl">Layanan Bulan Ini</div><div class="metric-val">${myComm ? (myComm.servicesCount || 0) : 0}</div></div>
+        <div class="metric-card"><div class="metric-lbl">Komisi Jasa (${myComm ? myComm.serviceCommissionRate : 40}%)</div><div class="metric-val">${rupiah(myComm ? myComm.earnedServiceCommission : 0)}</div></div>
+        <div class="metric-card"><div class="metric-lbl">Tip Diterima</div><div class="metric-val">${rupiah(myComm ? myComm.totalTips : 0)}</div></div>
+        <div class="metric-card"><div class="metric-lbl">Total Payout Bulan Ini</div><div class="metric-val" style="color:var(--green);">${rupiah(myComm ? myComm.totalPayoutCommission : 0)}</div></div>
+      `;
+    }
+
+    function handleToggleClock() {
+      const staffList = GreenwoodAdminDB.getStaff() || [];
+      const me = staffList.find(s => s.id === activeBarberId || String(s.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      if (!me) return;
+      GreenwoodAdminDB.toggleClockIn(me.id);
+      renderShiftView();
+    }
+
+    function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+  </script>
+</body>
+</html>
