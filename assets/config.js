@@ -18,7 +18,7 @@ const GREENWOOD_CONFIG = {
     phoneDisplay: "+62 819-9115-3322",
     email: "salretailventures@gmail.com",
     adminEmail: "salretailventures@gmail.com",
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639",
+    mapsUrl: "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA",
     mapsEmbedUrl: "https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s-6.871083,107.466639!6i17!3m1!1sen!5m1!1sen",
     coordinates: {
       lat: -6.871083,

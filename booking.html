@@ -1593,7 +1593,7 @@
               </svg>
               <span data-i18n="passBtnWa">Hubungi Kami di WhatsApp</span>
             </a>
-            <a href="https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: rgba(197, 155, 72, 0.15); border: 1.5px solid var(--accent-gold); color: var(--accent-gold-bright); text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.2s ease, border-color 0.2s ease;">
+            <a href="https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: rgba(197, 155, 72, 0.15); border: 1.5px solid var(--accent-gold); color: var(--accent-gold-bright); text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.2s ease, border-color 0.2s ease;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                 <circle cx="12" cy="10" r="3"></circle>
@@ -1664,7 +1664,7 @@
     <div class="footer-copy">
       <div style="margin-bottom: 4px;" data-i18n="footerHours">Buka Rabu&ndash;Senin, 10:00&ndash;20:00 WIB &middot; Tutup Setiap Hari Selasa</div>
       <div style="margin-bottom: 4px;">
-        <a href="https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang</a> &middot; WhatsApp <a href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">+62 819-9115-3322</a> &middot; <a href="mailto:salretailventures@gmail.com" style="color: inherit; text-decoration: underline;">salretailventures@gmail.com</a>
+        <a href="https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang</a> &middot; WhatsApp <a href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline;">+62 819-9115-3322</a> &middot; <a href="mailto:salretailventures@gmail.com" style="color: inherit; text-decoration: underline;">salretailventures@gmail.com</a>
       </div>
       <div data-i18n="footerCopyright">&copy; 2026 Greenwood Barbers. Hak cipta dilindungi undang-undang.</div>
     </div>
@@ -2366,7 +2366,7 @@
       const barberDisplayName = assignedBarber ? assignedBarber.name : defaultBarberTitle;
       const mapsLink = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.mapsUrl) 
         ? GREENWOOD_CONFIG.brand.mapsUrl 
-        : 'https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639';
+        : 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA';
       const totalAmountNumber = Number(totalPrc || 0).toLocaleString(isEn ? 'en-US' : 'id-ID');
       const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
         ? GREENWOOD_CONFIG.brand.whatsappNumber
@@ -2474,7 +2474,7 @@
       }
 
       try {
-        const gcalLocation = `Greenwood Barbers, Ruko PancaTengah, Jl. Parahyangan No.87, Kota Baru Parahyangan, Padalarang, West Java 40553`;
+        const gcalLocation = `-6.871083, 107.466639`;
 
         const gcalWebhookUrl = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl.length > 10) 
           ? GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl 

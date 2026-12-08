@@ -51,7 +51,9 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-07_v13";
+var GAS_ENGINE_VERSION     = "2026-12-08_v14";
+var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
+var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
 // Gateway WhatsApp Fonnte Toko Klien
 // PENTING: Pastikan token berasal dari perangkat Fonnte yang tertaut ke +62 819-9115-3322 dan berstatus CONNECTED.
@@ -70,13 +72,15 @@ function normalizeIndonesianPhone_(rawPhone) {
 }
 
 // Helper pengiriman email resmi: memakai alias Gmail `ADMIN_EMAIL` jika tersedia, fallback ke MailApp
+// Mendukung extraOpts: { htmlBody, attachments } untuk email HTML + lampiran .ics kalender.
 // Catatan platform Google: untuk mengirim langsung "From: salretailventures@gmail.com" dan menjadi
 // Calendar Organizer resmi, Web App Apps Script WAJIB di-deploy dari akun Google salretailventures@gmail.com.
-function sendBrandedEmail_(to, subject, body, senderDisplayName) {
+function sendBrandedEmail_(to, subject, body, senderDisplayName, extraOpts) {
   var effectiveEmail = "";
   try { effectiveEmail = String(Session.getEffectiveUser().getEmail() || "").trim(); } catch (e) {}
   var displayName = senderDisplayName || "Greenwood Barbers";
   var replyTarget = ADMIN_EMAIL || "salretailventures@gmail.com";
+  var opts = extraOpts || {};
 
   try {
     if (typeof GmailApp !== "undefined" && replyTarget) {
@@ -90,11 +94,14 @@ function sendBrandedEmail_(to, subject, body, senderDisplayName) {
         }
       }
       if (hasAlias) {
-        GmailApp.sendEmail(to, subject, body, {
+        var gmailParams = {
           from: replyTarget,
           name: displayName,
           replyTo: replyTarget
-        });
+        };
+        if (opts.htmlBody) gmailParams.htmlBody = opts.htmlBody;
+        if (opts.attachments && opts.attachments.length) gmailParams.attachments = opts.attachments;
+        GmailApp.sendEmail(to, subject, body, gmailParams);
         return { ok: true, sender: replyTarget, via: "GmailApp(alias)" };
       }
     }
@@ -102,14 +109,127 @@ function sendBrandedEmail_(to, subject, body, senderDisplayName) {
     Logger.log("GmailApp alias fallback notice: " + gmailErr);
   }
 
-  MailApp.sendEmail({
+  var mailParams = {
     to: to,
     subject: subject,
     body: body,
     name: displayName,
     replyTo: replyTarget
-  });
+  };
+  if (opts.htmlBody) mailParams.htmlBody = opts.htmlBody;
+  if (opts.attachments && opts.attachments.length) mailParams.attachments = opts.attachments;
+  MailApp.sendEmail(mailParams);
   return { ok: true, sender: effectiveEmail || replyTarget, via: "MailApp" };
+}
+
+function escapeHtml_(val) {
+  return String(val === null || val === undefined ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatUtcCalendarStamp_(dateObj) {
+  var d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
+  if (typeof Utilities !== "undefined" && Utilities.formatDate) {
+    return Utilities.formatDate(d, "UTC", "yyyyMMdd'T'HHmmss'Z'");
+  }
+  var pad = function(n) { return n < 10 ? ("0" + n) : String(n); };
+  return d.getUTCFullYear()
+    + pad(d.getUTCMonth() + 1)
+    + pad(d.getUTCDate()) + "T"
+    + pad(d.getUTCHours())
+    + pad(d.getUTCMinutes())
+    + pad(d.getUTCSeconds()) + "Z";
+}
+
+function escapeIcsText_(val) {
+  return String(val === null || val === undefined ? "" : val)
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+function foldIcsLine_(line) {
+  var str = String(line || "");
+  if (str.length <= 70) return str;
+  var out = [];
+  out.push(str.substring(0, 70));
+  var pos = 70;
+  while (pos < str.length) {
+    out.push(" " + str.substring(pos, pos + 69));
+    pos += 69;
+  }
+  return out.join("\r\n");
+}
+
+function buildGoogleCalendarAddUrl_(title, startTime, endTime, description, location) {
+  var startStamp = formatUtcCalendarStamp_(startTime);
+  var endStamp = formatUtcCalendarStamp_(endTime);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE"
+    + "&text=" + encodeURIComponent(String(title || "Greenwood Barbers"))
+    + "&dates=" + startStamp + "/" + endStamp
+    + "&details=" + encodeURIComponent(String(description || ""))
+    + "&location=" + encodeURIComponent(String(location || OFFICIAL_MAPS_COORDS))
+    + "&ctz=Asia%2FJakarta";
+}
+
+function buildIcsContent_(passCode, title, startTime, endTime, description, location, organizerEmail, mapsUrl, isEn) {
+  var safeCode = String(passCode || "BOOKING").replace(/[^A-Za-z0-9_-]/g, "") || "BOOKING";
+  var startStamp = formatUtcCalendarStamp_(startTime);
+  var endStamp = formatUtcCalendarStamp_(endTime);
+  var nowStamp = formatUtcCalendarStamp_(new Date());
+  var orgEmail = String(organizerEmail || ADMIN_EMAIL || "salretailventures@gmail.com").trim();
+  var alarm2h = isEn
+    ? "Reminder: Your Greenwood Barbers appointment starts in 2 hours."
+    : "Pengingat: Jadwal potong rambut Anda di Greenwood Barbers dimulai 2 jam lagi.";
+  var alarm30m = isEn
+    ? "Reminder: Your Greenwood Barbers appointment starts in 30 minutes."
+    : "Pengingat: Jadwal potong rambut Anda di Greenwood Barbers dimulai 30 menit lagi.";
+
+  var rawLines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Greenwood Barbers//Booking Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:greenwood-" + safeCode + "-" + startStamp + "@greenwood.id",
+    "DTSTAMP:" + nowStamp,
+    "DTSTART:" + startStamp,
+    "DTEND:" + endStamp,
+    "SUMMARY:" + escapeIcsText_(title),
+    "DESCRIPTION:" + escapeIcsText_(description),
+    "LOCATION:" + escapeIcsText_(location || OFFICIAL_MAPS_COORDS),
+    "GEO:-6.871083;107.466639",
+    "URL:" + String(mapsUrl || OFFICIAL_MAPS_URL),
+    "ORGANIZER;CN=Greenwood Barbers:mailto:" + orgEmail,
+    "STATUS:CONFIRMED",
+    "BEGIN:VALARM",
+    "TRIGGER:-PT2H",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:" + escapeIcsText_(alarm2h),
+    "END:VALARM",
+    "BEGIN:VALARM",
+    "TRIGGER:-PT30M",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:" + escapeIcsText_(alarm30m),
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ];
+  return rawLines.map(foldIcsLine_).join("\r\n") + "\r\n";
+}
+
+function buildIcsAttachment_(passCode, title, startTime, endTime, description, location, organizerEmail, mapsUrl, isEn) {
+  var safeCode = String(passCode || "BOOKING").replace(/[^A-Za-z0-9_-]/g, "") || "BOOKING";
+  var icsContent = buildIcsContent_(passCode, title, startTime, endTime, description, location, organizerEmail, mapsUrl, isEn);
+  return Utilities.newBlob(icsContent, "text/calendar; charset=utf-8; method=PUBLISH", "Greenwood-Barbers-" + safeCode + ".ics");
 }
 
 // Helper universal Telegram (HTML & Markdown dengan fallback plain text)
@@ -273,7 +393,8 @@ function doPost(e) {
 
     var notes = data.notes || data.guestNotes || "None";
     var passCode = data.pass_code || data.bookingCode || "-";
-    var mapsLink = data.maps_link || data.mapsLink || "https://www.google.com/maps/search/?api=1&query=-6.871083,107.466639";
+    var rawMapsInput = String(data.maps_link || data.mapsLink || "").trim();
+    var mapsLink = (rawMapsInput.indexOf("https://maps.app.goo.gl/") === 0) ? rawMapsInput : OFFICIAL_MAPS_URL;
 
     // Smart Package Auto-Upgrade (Backend Safeguard):
     // If services selected constitute The Ritual (Cut & Shave + Black Mask + Hair Spa):
@@ -329,27 +450,28 @@ function doPost(e) {
     }
     var description = descLines.join("\n");
       
-    var location = data.location || "Greenwood Barbers, Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang, West Java 40553";
+    // Gunakan koordinat eksak dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA agar tautan (peta) Google Calendar
+    // tidak pernah meleset akibat geocoding teks alamat; alamat lengkap + shortlink resmi ditampilkan di deskripsi.
+    var location = OFFICIAL_MAPS_COORDS;
+    var googleCalendarAddUrl = buildGoogleCalendarAddUrl_(eventTitle, startTime, endTime, description, location);
 
-    // Opsi Pembuatan Event (Invite Email Pelanggan & Kirim Notifikasi Kalender)
+    // Deskripsi lengkap untuk kalender internal salon (memuat data kontak tamu + link peta resmi)
+    var salonDescription =
+      "Tamu: " + guestName + "\n" +
+      "WhatsApp: " + (data.guestPhone || "-") + "\n" +
+      "Email: " + (data.guestEmail || "-") + "\n\n" +
+      description;
+
+    // Opsi Pembuatan Event Internal Salon:
+    // sendInvites = false agar Google tidak mengirim undangan RSVP "Pengirim tidak dikenal" yang terblokir
+    // anti-spam di kalender tamu; jadwal tamu dikirim lewat Email Konfirmasi Resmi (tombol 1-klik Google Calendar + lampiran .ics).
     var options = {
-      description: description,
+      description: salonDescription,
       location: location,
-      sendInvites: true // Otomatis mengirimkan email undangan resmi Google Calendar (RSVP Card) ke pelanggan!
+      sendInvites: false
     };
-    
-    var guestsList = [];
-    if (data.guestEmail && data.guestEmail.indexOf("@") !== -1) {
-      guestsList.push(data.guestEmail);
-    }
-    if (typeof ADMIN_EMAIL !== "undefined" && ADMIN_EMAIL && ADMIN_EMAIL.indexOf("@") !== -1 && guestsList.indexOf(ADMIN_EMAIL) === -1) {
-      guestsList.push(ADMIN_EMAIL);
-    }
-    if (guestsList.length > 0) {
-      options.guests = guestsList.join(",");
-    }
 
-    // 1. Buat Event di Google Calendar
+    // 1. Buat Event di Google Calendar Salon
     try {
       event = calendar.createEvent(eventTitle, startTime, endTime, options);
       event.addPopupReminder(30);
@@ -366,9 +488,9 @@ function doPost(e) {
         var cleanId = rawId.indexOf('@') !== -1 ? rawId.split('@')[0] : rawId;
         
         if (typeof Calendar !== 'undefined' && Calendar.Events) {
-          Calendar.Events.patch({ conferenceData: null }, 'primary', cleanId, { conferenceDataVersion: 1 });
+          Calendar.Events.patch({ conferenceData: null }, 'primary', cleanId, { conferenceDataVersion: 1, sendUpdates: 'none' });
         } else {
-          var patchUrl = "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(cleanId) + "?conferenceDataVersion=1";
+          var patchUrl = "https://www.googleapis.com/calendar/v3/calendars/primary/events/" + encodeURIComponent(cleanId) + "?conferenceDataVersion=1&sendUpdates=none";
           UrlFetchApp.fetch(patchUrl, {
             method: "patch",
             contentType: "application/json",
@@ -533,7 +655,7 @@ function doPost(e) {
       }
     }
 
-    // 4b. Email Konfirmasi Branded Langsung ke Pelanggan (Bilingual ID / EN)
+    // 4b. Email Konfirmasi Branded Langsung ke Pelanggan (Bilingual ID / EN + Tombol 1-Klik Google Calendar + Lampiran .ics + Link Maps Resmi)
     if (data.guestEmail && String(data.guestEmail).indexOf("@") !== -1) {
       try {
         var guestSubject = isEn
@@ -549,10 +671,13 @@ function doPost(e) {
             "• When      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
             "• Total     : Rp " + cleanTotal + "\n" +
             "• Pass Code : " + passCode + "\n\n" +
+            "Add to Your Calendar (1-Click Google Calendar):\n" +
+            googleCalendarAddUrl + "\n" +
+            "(Or open the attached .ics calendar file to save straight to Apple Calendar / Outlook / Google Calendar.)\n\n" +
             "Location & Parking:\n" +
             "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
             "Complimentary reserved parking right in front of our parlour door.\n" +
-            "Map: " + mapsLink + "\n\n" +
+            "Google Maps: " + mapsLink + "\n\n" +
             "Need to adjust your appointment? Reply to this email (" + ADMIN_EMAIL + ") or WhatsApp our concierge desk at +62 819-9115-3322 (ideally 3 hours in advance).\n\n" +
             "We look forward to welcoming you.\n\n" +
             "— Greenwood Barbers Concierge Desk\n" +
@@ -570,10 +695,13 @@ function doPost(e) {
             "• Jadwal       : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
             "• Total        : Rp " + cleanTotal + "\n" +
             "• Kode Booking : " + passCode + "\n\n" +
+            "Simpan Jadwal ke Google Kalender (1 Klik):\n" +
+            googleCalendarAddUrl + "\n" +
+            "(Atau buka lampiran file .ics pada email ini untuk langsung menambahkan jadwal potong rambut ke Google Kalender / Apple Calendar / Outlook.)\n\n" +
             "Lokasi & Parkir:\n" +
             "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
             "Bebas biaya parkir tepat di depan pintu parlour kami.\n" +
-            "Peta: " + mapsLink + "\n\n" +
+            "Google Maps: " + mapsLink + "\n\n" +
             "Perlu menyesuaikan jadwal? Balas email ini (" + ADMIN_EMAIL + ") atau hubungi WhatsApp concierge kami di +62 819-9115-3322 (idealnya 3 jam sebelumnya).\n\n" +
             "Kami menantikan kehadiran Anda.\n\n" +
             "— Greenwood Barbers Concierge Desk\n" +
@@ -583,7 +711,58 @@ function doPost(e) {
             "https://greenwood.id"
           );
 
-        var guestMailMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers");
+        var addonsRowHtml = addons
+          ? '<tr><td style="padding:6px 0;color:#8ea69a;font-size:13px;">' + (isEn ? 'Add-ons' : 'Tambahan') + '</td><td style="padding:6px 0;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(addons) + '</td></tr>'
+          : '';
+        var guestHtmlBody =
+          '<div style="font-family:Arial,Helvetica,sans-serif;background:#071710;color:#f3efe6;padding:24px 16px;">' +
+            '<div style="max-width:560px;margin:0 auto;background:#0c2218;border:1px solid #355444;border-radius:10px;overflow:hidden;">' +
+              '<div style="padding:20px 24px;border-bottom:1px solid #244032;background:#091a12;">' +
+                '<div style="font-size:18px;letter-spacing:2px;font-weight:700;color:#d6b05e;">GREENWOOD BARBERS</div>' +
+                '<div style="font-size:12px;color:#9bb2a6;margin-top:4px;">' + (isEn ? 'Appointment Confirmation' : 'Konfirmasi Reservasi Kursi') + '</div>' +
+              '</div>' +
+              '<div style="padding:24px;">' +
+                '<p style="margin:0 0 14px;font-size:15px;color:#f3efe6;">' + (isEn ? ('Dear ' + escapeHtml_(guestName) + ',') : ('Yth. Bpk/Sdr ' + escapeHtml_(guestName) + ',')) + '</p>' +
+                '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#cbd8d1;">' + (isEn ? 'Your haircut appointment at Greenwood Barbers is confirmed.' : 'Jadwal potong rambut Anda di Greenwood Barbers telah terkonfirmasi.') + '</p>' +
+                '<table role="presentation" style="width:100%;border-collapse:collapse;background:#071710;border:1px solid #244032;border-radius:8px;margin-bottom:20px;">' +
+                  '<tbody>' +
+                    '<tr><td style="padding:10px 14px 6px;color:#8ea69a;font-size:13px;">' + (isEn ? 'Service' : 'Layanan') + '</td><td style="padding:10px 14px 6px;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(serviceName) + '</td></tr>' +
+                    (addonsRowHtml ? addonsRowHtml.replace(/padding:6px 0;/g, 'padding:6px 14px;') : '') +
+                    '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">Barber</td><td style="padding:6px 14px;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(barberName) + '</td></tr>' +
+                    '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">' + (isEn ? 'Schedule' : 'Jadwal') + '</td><td style="padding:6px 14px;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(dayName + ', ' + dateFormatted + ' · ' + timeRange + ' WIB') + '</td></tr>' +
+                    '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">Total</td><td style="padding:6px 14px;color:#e5b95f;font-size:15px;font-weight:700;text-align:right;">Rp ' + escapeHtml_(cleanTotal) + '</td></tr>' +
+                    '<tr><td style="padding:6px 14px 12px;color:#8ea69a;font-size:13px;">' + (isEn ? 'Pass Code' : 'Kode Booking') + '</td><td style="padding:6px 14px 12px;color:#ffffff;font-size:14px;font-weight:700;text-align:right;">' + escapeHtml_(passCode) + '</td></tr>' +
+                  '</tbody>' +
+                '</table>' +
+                '<div style="margin-bottom:18px;text-align:center;">' +
+                  '<a href="' + escapeHtml_(googleCalendarAddUrl) + '" target="_blank" rel="noopener" style="display:inline-block;background:#d6b05e;color:#071710;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:6px;margin:4px 6px;">' + (isEn ? 'Save to Google Calendar' : 'Simpan Jadwal ke Google Kalender') + '</a>' +
+                  '<a href="' + escapeHtml_(mapsLink) + '" target="_blank" rel="noopener" style="display:inline-block;background:#143827;color:#f3efe6;border:1px solid #d6b05e;text-decoration:none;font-weight:700;font-size:14px;padding:11px 20px;border-radius:6px;margin:4px 6px;">' + (isEn ? 'Open Location in Google Maps' : 'Buka Lokasi di Google Maps') + '</a>' +
+                '</div>' +
+                '<p style="margin:0 0 16px;font-size:12px;line-height:1.5;color:#9bb2a6;text-align:center;">' +
+                  (isEn
+                    ? 'Tap "Save to Google Calendar" above or open the attached .ics calendar file so your haircut schedule & reminders appear directly on your calendar.'
+                    : 'Klik "Simpan Jadwal ke Google Kalender" di atas atau buka lampiran file .ics di email ini agar jadwal potong rambut & pengingat langsung masuk ke kalender Anda.') +
+                '</p>' +
+                '<div style="padding:14px;background:#091a12;border-radius:8px;border:1px solid #244032;font-size:13px;line-height:1.6;color:#cbd8d1;margin-bottom:16px;">' +
+                  '<strong style="color:#f3efe6;">' + (isEn ? 'Location & Parking' : 'Lokasi & Parkir') + '</strong><br>' +
+                  'Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.<br>' +
+                  (isEn ? 'Complimentary parking right in front of our parlour door.' : 'Bebas biaya parkir tepat di depan pintu parlour kami.') + '<br>' +
+                  '<a href="' + escapeHtml_(mapsLink) + '" target="_blank" rel="noopener" style="color:#e5b95f;text-decoration:underline;">' + escapeHtml_(mapsLink) + '</a>' +
+                '</div>' +
+                '<p style="margin:0;font-size:12.5px;line-height:1.6;color:#9bb2a6;">' +
+                  (isEn
+                    ? ('Need to adjust your time? Reply to this email or WhatsApp <a href="https://wa.me/6281991153322" style="color:#e5b95f;">+62 819-9115-3322</a> (ideally 3 hours ahead).')
+                    : ('Perlu ubah jadwal? Balas email ini atau hubungi WhatsApp <a href="https://wa.me/6281991153322" style="color:#e5b95f;">+62 819-9115-3322</a> (idealnya 3 jam sebelumnya).')) +
+                '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        var icsAttachment = buildIcsAttachment_(passCode, eventTitle, startTime, endTime, description, location, ADMIN_EMAIL, mapsLink, isEn);
+        var guestMailMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers", {
+          htmlBody: guestHtmlBody,
+          attachments: [icsAttachment]
+        });
         if (!emailSenderUsed) emailSenderUsed = guestMailMeta.sender;
       } catch (guestMailErr) {
         Logger.log("Guest email confirmation notice: " + guestMailErr);
@@ -628,6 +807,9 @@ function doPost(e) {
       emailSenderUsed: emailSenderUsed || ADMIN_EMAIL,
       adminEmail: ADMIN_EMAIL,
       adminPhone: cleanAdminPhone,
+      mapsLink: mapsLink,
+      calendarLocation: location,
+      googleCalendarAddUrl: googleCalendarAddUrl,
       message: "Event successfully processed & synced."
     })).setMimeType(ContentService.MimeType.JSON);
 
@@ -918,6 +1100,8 @@ function handleHealthCheck(clientKey) {
       hasAdminGmailAlias: hasAdminAlias,
       effectiveSenderOk: emailMatchesDeployer || hasAdminAlias,
       adminPhone: cleanAdminPhone,
+      officialMapsUrl: OFFICIAL_MAPS_URL,
+      officialMapsCoords: OFFICIAL_MAPS_COORDS,
       scriptPropertyOverrides: overrides,
       fonnteTokenTail: tokenTail,
       fonnteDevice: fonnteDevice,
