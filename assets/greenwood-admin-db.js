@@ -2007,6 +2007,8 @@
           lastVisit: cust.lastVisit || (history[0] ? history[0].date : '-'),
           lastBarber: cust.lastBarber || (history[0] ? history[0].barberName : 'Barber'),
           totalSpend: cust.totalSpend || 0,
+          internalNotes: cust.internalNotes || '',
+          handoverNote: cust.handoverNote || null,
           managerNotes: managerNotes
         },
         hospitality: cust.hospitality || {
@@ -2056,6 +2058,29 @@
     },
 
     /**
+     * Ambil ringkasan Detail Potongan (Cut Record) terakhir pelanggan secara konsisten
+     */
+    getLatestCutSummary: function(customerOrId) {
+      const cust = (typeof customerOrId === 'string') ? this.getCustomerById(customerOrId) : customerOrId;
+      if (!cust || !Array.isArray(cust.visitHistory)) return null;
+      for (let i = 0; i < cust.visitHistory.length; i++) {
+        const v = cust.visitHistory[i];
+        if (v && v.cutRecord && (v.cutRecord.styleName || v.cutRecord.sidesBackGuard || v.cutRecord.topLengthTechnique || v.cutRecord.neckline)) {
+          const cr = v.cutRecord;
+          const parts = [cr.styleName, cr.sidesBackGuard, cr.topLengthTechnique, cr.neckline].filter(Boolean);
+          return Object.assign({}, cr, {
+            visitId: v.visitId || ('VST-' + v.date),
+            date: v.date || '-',
+            barberName: v.barberName || cust.lastBarber || 'Barber',
+            serviceName: v.serviceName || 'The Cut',
+            summaryLine: parts.join(' • ')
+          });
+        }
+      }
+      return null;
+    },
+
+    /**
      * Simpan Resep Pangkas (Cut Record) ke Kunjungan Tertentu
      */
     saveCutRecord: function(customerId, visitId, cutRecordData) {
@@ -2065,11 +2090,13 @@
 
       const cust = list[idx];
       cust.visitHistory = cust.visitHistory || [];
-      let visit = cust.visitHistory.find(v => (v.visitId === visitId || v.date === visitId));
+      const nowStr = new Date().toISOString().split('T')[0];
+      let visit = visitId
+        ? cust.visitHistory.find(v => (v.visitId === visitId || v.date === visitId))
+        : cust.visitHistory.find(v => v.date === nowStr);
 
       if (!visit) {
-        // Buat kunjungan baru jika belum ada
-        const nowStr = new Date().toISOString().split('T')[0];
+        // Buat kunjungan baru jika belum ada kunjungan hari ini
         visit = {
           visitId: visitId || ('VST-' + nowStr + '-' + Date.now().toString().slice(-4)),
           date: nowStr,
@@ -2078,7 +2105,7 @@
           barberId: this.getActiveBarberId() || 'barber-jay',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
-          total: 150000,
+          total: 240000,
           tip: 0,
           rebookedAtCheckout: false
         };
@@ -2102,7 +2129,18 @@
       );
 
       visit.cutRecord = Object.assign({}, cutRecordData, { isComplete: isComplete });
+      const summaryParts = [
+        cutRecordData.styleName,
+        cutRecordData.sidesBackGuard,
+        cutRecordData.topLengthTechnique,
+        cutRecordData.neckline
+      ].filter(Boolean);
+      if (summaryParts.length > 0 && (!cust.internalNotes || String(cust.internalNotes).startsWith('✂️'))) {
+        cust.internalNotes = '✂️ ' + summaryParts.join(' • ');
+      }
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
+      this.pushGuestCardToCloud(cust);
 
       this.logActivity(
         "Simpan Resep Pangkas",
@@ -2182,7 +2220,9 @@
         p.back
       );
 
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
+      this.pushGuestCardToCloud(cust);
       this.logActivity(
         "Upload Foto Pangkas",
         `Foto sudut '${angle}' berhasil disimpan untuk tamu ${cust.name} (${customerId}). Status resep: ${visit.cutRecord.isComplete ? 'LENGKAP' : 'BELUM LENGKAP'}`
@@ -3517,7 +3557,9 @@
       if (!cust) return false;
 
       cust.hospitality = Object.assign({}, cust.hospitality || {}, hospitalityData);
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
+      this.pushGuestCardToCloud(cust);
       this.logActivity("Preferensi Hospitalitas Disimpan", `Preferensi minuman & kenyamanan tamu ID: ${customerId} diperbarui.`);
       return true;
     },

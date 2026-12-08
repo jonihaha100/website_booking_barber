@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261208_v20"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
+  <script src="assets/config.js?v=20261208_v21"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v21"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261208_v21"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -379,17 +380,6 @@
     </main>
   </div>
 
-  <!-- MODAL: KARTU TAMU BARBER (APPEND-ONLY CUT NOTES) -->
-  <div class="modal-bg" id="modalGuestCard">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3 id="gcTitle">🪞 Kartu Tamu</h3>
-        <button type="button" class="btn-close" onclick="closeModal('modalGuestCard')">&times;</button>
-      </div>
-      <div id="gcBody" style="font-size:13px; line-height:1.6;"></div>
-    </div>
-  </div>
-
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
     let currentBookings = [];
@@ -629,12 +619,27 @@
         pill.className = 'status-pill running';
         pill.textContent = '⏱ SEDANG DIKERJAKAN (DIKONFIRMASI RESEPSIONIS)';
         title.textContent = `${running.guestName || 'Tamu'} · ${running.serviceName || running.packageName || 'The Cut'}`;
-        const noteStr = (running.guestNotes && running.guestNotes !== '-') ? ` • Catatan: "${running.guestNotes}"` : '';
-        meta.textContent = `Kode: ${running.bookingCode} • Est. ${running.totalDuration || 45} mnt${noteStr} — Otomatis berhenti sesudah bayar di Kasir.`;
+        const noteStr = (running.guestNotes && running.guestNotes !== '-') ? ` • Catatan Booking: "${running.guestNotes}"` : '';
+        const foundCust = GreenwoodAdminDB.findCustomerForBooking
+          ? GreenwoodAdminDB.findCustomerForBooking(running.guestPhone, running.guestName)
+          : null;
+        const lastCut = foundCust && GreenwoodAdminDB.getLatestCutSummary
+          ? GreenwoodAdminDB.getLatestCutSummary(foundCust)
+          : null;
+        const hosp = (foundCust && foundCust.hospitality) || {};
+        const cutBriefHtml = lastCut
+          ? `<div style="margin-top:8px; padding:9px 11px; border-radius:8px; background:rgba(197,155,72,0.12); border:1px dashed var(--gold); font-size:12px; line-height:1.5; color:var(--text);">
+               <div style="font-weight:700; color:var(--gold-bright); margin-bottom:2px;">✂️ Detail Potongan Terakhir (Konsultasi Cermin 10 Detik):</div>
+               <div><strong>${esc(lastCut.styleName || '-')}</strong>${lastCut.sidesBackGuard ? ` &bull; Samping: <strong>${esc(lastCut.sidesBackGuard)}</strong>` : ''}${lastCut.topLengthTechnique ? ` &bull; Atas: <strong>${esc(lastCut.topLengthTechnique)}</strong>` : ''}${lastCut.neckline ? ` &bull; Leher: <strong>${esc(lastCut.neckline)}</strong>` : ''}</div>
+               ${lastCut.nextTimeNotes ? `<div style="color:#fde68a; margin-top:2px;">↪ Next Time: ${esc(lastCut.nextTimeNotes)}</div>` : ''}
+               ${hosp.drinkPreference ? `<div style="color:var(--muted); margin-top:2px;">☕ ${esc(hosp.drinkPreference)} &bull; ${hosp.chatPreference === 'chatty' ? '💬 Ramah' : '🤫 Tenang'}</div>` : ''}
+             </div>`
+          : `<div style="margin-top:8px; padding:7px 10px; border-radius:8px; background:rgba(197,155,72,0.08); border:1px dashed var(--border); font-size:11.5px; color:var(--muted);">✂️ Belum ada Formula Detail Potongan tersimpan — klik <strong>Buka Kartu Tamu &amp; Detail Potongan</strong> untuk mengisi 12 field resep &amp; foto 4 sudut.</div>`;
+        meta.innerHTML = `<div>Kode: <strong>${esc(running.bookingCode)}</strong> &bull; Est. ${running.totalDuration || 45} mnt${esc(noteStr)} — Otomatis berhenti sesudah bayar di Kasir.</div>${cutBriefHtml}`;
         const safeCode = String(running.bookingCode).replace(/'/g, "\\'");
         right.innerHTML = `
           <div class="hero-clock" data-started-at="${running.startedAt || Date.now()}">${formatElapsed(running.startedAt || Date.now())}</div>
-          <button type="button" class="btn-outline" style="margin-top:6px; border-color:var(--gold-bright); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">🪞 Buka Kartu Tamu</button>
+          <button type="button" class="btn-outline" style="margin-top:6px; border-color:var(--gold-bright); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">✂️ Kartu Tamu &amp; Detail Potongan</button>
         `;
       } else {
         hero.classList.remove('running');
@@ -698,7 +703,7 @@
                 ${noteStr ? `<div style="margin-top:6px; font-size:12px; color:var(--gold-bright); font-style:italic;">"${esc(noteStr)}"</div>` : ''}
               </div>
               <div>
-                <button type="button" class="btn-outline" style="width:100%; justify-content:center; border-color:var(--gold); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">🪞 Buka Kartu Tamu &amp; Catatan</button>
+                <button type="button" class="btn-outline" style="width:100%; justify-content:center; border-color:var(--gold); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">✂️ Buka Kartu Tamu &amp; Detail Potongan</button>
               </div>
             </div>
           `;
@@ -777,16 +782,28 @@
         grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center; color:var(--muted);">Belum ada Kartu Tamu di kursi Anda.</div>`;
         return;
       }
-      grid.innerHTML = custs.map(c => `
+      grid.innerHTML = custs.map(c => {
+        const lastCut = GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(c) : null;
+        const cutLine = lastCut
+          ? `✂️ ${lastCut.summaryLine || lastCut.styleName || '-'}`
+          : (c.internalNotes || 'Belum ada formula potongan — klik untuk isi 12 field resep & foto 4 sudut.');
+        const statusTag = lastCut && lastCut.isComplete
+          ? `<span style="font-size:10.5px; color:#4ade80; font-weight:700;">✓ Resep + Foto Lengkap</span>`
+          : `<span style="font-size:10.5px; color:var(--muted);">Resep Belum Lengkap</span>`;
+        return `
         <div class="appt-card">
           <div>
-            <strong style="font-size:15px;">${esc(c.name)}</strong>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong style="font-size:15px;">${esc(c.name)}</strong>
+              ${statusTag}
+            </div>
             <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">HP: ${esc(maskPhone(c.phone))} &bull; Kunjungan: ${c.visitCount || 0}x</div>
-            <div style="font-size:12px; color:var(--gold-bright); margin-top:6px;">${esc(c.internalNotes || 'Belum ada catatan potongan.')}</div>
+            <div style="font-size:12px; color:var(--gold-bright); margin-top:6px; line-height:1.45;">${esc(cutLine)}</div>
           </div>
-          <button type="button" class="btn-outline" style="border-color:var(--gold); color:var(--gold-bright);" onclick="openGuestCardModal('${esc(c.id)}')">🪞 Lihat &amp; Tambah Catatan Potongan</button>
+          <button type="button" class="btn-outline" style="border-color:var(--gold); color:var(--gold-bright);" onclick="openGuestCardModal('${esc(c.id)}')">✂️ Buka Kartu Tamu &amp; Detail Potongan (4-Zona)</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openCardFromBooking(bookingCode) {
@@ -797,48 +814,9 @@
     }
 
     function openGuestCardModal(custId) {
-      const c = GreenwoodAdminDB.getCustomerById(custId);
-      if (!c) return;
-      document.getElementById('gcTitle').textContent = `🪞 Kartu Tamu: ${c.name}`;
-      const drink = (c.hospitality && c.hospitality.drinkPreference) || '-';
-      const historyHtml = (c.visitHistory || []).slice(0, 6).map(v =>
-        `<div style="padding:5px 0; border-bottom:1px solid var(--border); font-size:12px;">
-          <strong>${esc(v.date || '-')}</strong> &bull; ${esc(v.serviceName || '-')} (${esc(v.barberName || '-')})
-        </div>`
-      ).join('') || '<div style="color:var(--muted); font-size:12px;">Belum ada riwayat.</div>';
-
-      document.getElementById('gcBody').innerHTML = `
-        <div style="margin-bottom:10px; font-size:12.5px;">
-          <div>Kontak (Privasi): <strong>${esc(maskPhone(c.phone))}</strong></div>
-          <div>Minuman Favorit: <strong>${esc(drink)}</strong></div>
-          <div style="margin-top:6px; padding:8px; border-radius:6px; background:rgba(197,155,72,0.1); border:1px dashed var(--gold);">
-            <strong style="font-size:11px; color:var(--gold-bright);">Catatan Formula Sebelumnya:</strong><br>
-            <span>${esc(c.internalNotes || 'Belum ada catatan.')}</span>
-          </div>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Tambah Catatan Formula Potongan Baru (Append-Only)</label>
-          <textarea id="barberAppendNote" class="input-ctrl" rows="2" placeholder="Contoh: Mid fade #1.5, atas gunting tekstur ringan, sisir samping kanan."></textarea>
-        </div>
-        <button type="button" class="btn-gold" style="margin-bottom:14px;" onclick="appendBarberNote('${esc(c.id)}')">Simpan Tambahan Catatan</button>
-        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:4px; font-size:12.5px;">Riwayat Kunjungan</div>
-        ${historyHtml}
-      `;
-      document.getElementById('modalGuestCard').style.display = 'flex';
-    }
-
-    function appendBarberNote(custId) {
-      const addText = document.getElementById('barberAppendNote').value.trim();
-      if (!addText) { alert('Tuliskan catatan potongan terlebih dahulu.'); return; }
-      const c = GreenwoodAdminDB.getCustomerById(custId);
-      if (!c) return;
-      const stamp = todayDateKey();
-      const combined = c.internalNotes
-        ? `${c.internalNotes}\n[${stamp} · ${activeBarberName}] ${addText}`
-        : `[${stamp} · ${activeBarberName}] ${addText}`;
-      GreenwoodAdminDB.updateInternalNotes(custId, combined);
-      closeModal('modalGuestCard');
-      renderAll();
+      if (window.GreenwoodGuestCard) {
+        GreenwoodGuestCard.open(custId, { onUpdate: renderAll });
+      }
     }
 
     function renderShiftView() {

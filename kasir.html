@@ -10,9 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261208_v20"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v20"></script>
+  <script src="assets/config.js?v=20261208_v21"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261208_v21"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261208_v21"></script>
+  <script src="assets/qrcode.min.js?v=20261208_v21"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -614,6 +615,22 @@
         padding: 6px !important;
         margin-top: 6px !important;
       }
+      #printReceiptRoot .pr-cut-box {
+        border: 1px dashed #000000 !important;
+        padding: 5px 6px !important;
+        margin: 6px 0 !important;
+        font-size: 9.8px !important;
+        line-height: 1.4 !important;
+      }
+      #printReceiptRoot .pr-cut-title {
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        font-size: 9.5px !important;
+        margin-bottom: 3px !important;
+        border-bottom: 1px solid #000000 !important;
+        padding-bottom: 2px !important;
+      }
       #printReceiptRoot .pr-va-num {
         font-size: 13px !important;
         font-weight: 700 !important;
@@ -918,7 +935,7 @@
                 <th>Barber Terakhir</th>
                 <th>Layanan Terakhir</th>
                 <th>Kunjungan</th>
-                <th>Catatan</th>
+                <th>Detail Potongan Terakhir</th>
                 <th style="text-align:right;">Aksi</th>
               </tr>
             </thead>
@@ -981,17 +998,6 @@
         <div class="field-group"><label class="field-label">Catatan / Preferensi</label><textarea id="ncNotes" class="input-ctrl" rows="2"></textarea></div>
         <button type="submit" class="btn-gold">Simpan Pelanggan</button>
       </form>
-    </div>
-  </div>
-
-  <!-- MODAL: GUEST CARD -->
-  <div class="modal-bg" id="modalGuestCard">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3 id="gcTitle">🪞 Kartu Tamu</h3>
-        <button type="button" class="btn-close" onclick="closeModal('modalGuestCard')">&times;</button>
-      </div>
-      <div id="gcBody" style="font-size:13px; line-height:1.6;"></div>
     </div>
   </div>
 
@@ -1418,13 +1424,21 @@
         `<option value="${esc(c.id)}" ${bill.customerId === c.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`
       ).join('');
 
-      // Notes banner
+      // Notes & Detail Potongan banner
       const notesBox = document.getElementById('billNotesBanner');
       const custObj = bill.customerId ? GreenwoodAdminDB.getCustomerById(bill.customerId) : null;
+      const lastCut = (custObj && GreenwoodAdminDB.getLatestCutSummary) ? GreenwoodAdminDB.getLatestCutSummary(custObj) : null;
+      const drinkPref = custObj && custObj.hospitality && custObj.hospitality.drinkPreference ? custObj.hospitality.drinkPreference : '';
       const noteText = bill.customerNotes || (custObj && custObj.internalNotes) || '';
-      if (bill.customerId || noteText) {
+      if (bill.customerId || noteText || lastCut) {
         notesBox.style.display = 'block';
-        document.getElementById('billNotesText').textContent = noteText ? `"${noteText}"` : 'Belum ada catatan khusus.';
+        const lines = [];
+        if (lastCut && lastCut.summaryLine) lines.push(`✂️ Potongan Terakhir: ${lastCut.summaryLine}`);
+        if (drinkPref) lines.push(`☕ Minuman: ${drinkPref}`);
+        if (noteText && (!lastCut || !noteText.startsWith('✂️'))) lines.push(`Catatan: "${noteText}"`);
+        document.getElementById('billNotesText').innerHTML = lines.length
+          ? lines.map(l => `<div>${esc(l)}</div>`).join('')
+          : 'Belum ada detail potongan — klik Buka Kartu Tamu untuk melengkapi.';
       } else {
         notesBox.style.display = 'none';
       }
@@ -1772,6 +1786,26 @@
       const pgStatusUpper = String(tx.pgStatus || 'PAID').toUpperCase();
       const isPending = Boolean(tx.pgOrderId) && pgStatusUpper !== 'PAID';
 
+      // Ambil Detail Potongan (Formula Resep) terakhir tamu dari Kartu Tamu (konsep asli Greenwood Ledger)
+      const custForCut = tx.customerId
+        ? GreenwoodAdminDB.getCustomerById(tx.customerId)
+        : (GreenwoodAdminDB.findCustomerForBooking ? GreenwoodAdminDB.findCustomerForBooking(tx.customerPhone, tx.customerName) : null);
+      const cutInfo = tx.cutSummary || (custForCut && GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(custForCut) : null);
+      let cutPrintHtml = '';
+      if (cutInfo && (cutInfo.styleName || cutInfo.sidesBackGuard || cutInfo.topLengthTechnique || cutInfo.neckline || cutInfo.productsUsed)) {
+        cutPrintHtml = `
+          <div class="pr-cut-box">
+            <div class="pr-cut-title">Detail Potongan</div>
+            ${cutInfo.styleName ? `<div class="pr-meta-row"><span class="pr-meta-label">Model</span><strong class="pr-meta-val">${esc(cutInfo.styleName)}</strong></div>` : ''}
+            ${cutInfo.sidesBackGuard ? `<div class="pr-meta-row"><span class="pr-meta-label">Samping/Blk</span><span class="pr-meta-val">${esc(cutInfo.sidesBackGuard)}</span></div>` : ''}
+            ${cutInfo.fadeHeightType ? `<div class="pr-meta-row"><span class="pr-meta-label">Fade</span><span class="pr-meta-val">${esc(cutInfo.fadeHeightType)}</span></div>` : ''}
+            ${cutInfo.topLengthTechnique ? `<div class="pr-meta-row"><span class="pr-meta-label">Atas</span><span class="pr-meta-val">${esc(cutInfo.topLengthTechnique)}</span></div>` : ''}
+            ${cutInfo.neckline ? `<div class="pr-meta-row"><span class="pr-meta-label">Garis Leher</span><span class="pr-meta-val">${esc(cutInfo.neckline)}</span></div>` : ''}
+            ${cutInfo.productsUsed ? `<div class="pr-meta-row"><span class="pr-meta-label">Produk</span><span class="pr-meta-val">${esc(cutInfo.productsUsed)}</span></div>` : ''}
+          </div>
+        `;
+      }
+
       const itemsHtml = items.map(it => {
         const qty = Number(it.qty || 1);
         const unit = Number(it.price || 0);
@@ -1816,15 +1850,17 @@
         <div class="pr-meta-row"><span class="pr-meta-label">Tanggal</span><span class="pr-meta-val">${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}</span></div>
         <div class="pr-meta-row"><span class="pr-meta-label">Kasir</span><span class="pr-meta-val">${esc(cashier)}</span></div>
         ${bookingCode ? `<div class="pr-meta-row"><span class="pr-meta-label">Booking</span><span class="pr-meta-val">${esc(bookingCode)}</span></div>` : ''}
+        ${tx.actualDuration ? `<div class="pr-meta-row"><span class="pr-meta-label">Durasi Kursi</span><strong class="pr-meta-val">${esc(tx.actualDuration)} mnt (Est. ${esc(tx.standardDuration || 45)} mnt)</strong></div>` : ''}
         <div class="pr-meta-row"><span class="pr-meta-label">Tamu</span><strong class="pr-meta-val">${esc(tx.customerName)}</strong></div>
         ${phoneStr ? `<div class="pr-meta-row"><span class="pr-meta-label">No. HP</span><span class="pr-meta-val">${esc(phoneStr)}</span></div>` : ''}
         <div class="pr-meta-row"><span class="pr-meta-label">Barber</span><span class="pr-meta-val">${esc(tx.barberName || '-')}</span></div>
         <hr class="pr-rule">
         <div class="pr-items-head"><span>Layanan / Produk</span><span>Jumlah</span></div>
         ${itemsHtml}
+        ${cutPrintHtml}
         <hr class="pr-rule">
         <div class="pr-sum-row"><span>Subtotal</span><span>${rupiah(subtotal)}</span></div>
-        ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon</span><span>-${rupiah(discount)}</span></div>` : ''}
+        ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon / Potongan</span><span>-${rupiah(discount)}</span></div>` : ''}
         ${tip > 0 ? `<div class="pr-sum-row"><span>Tip Barber</span><span>${rupiah(tip)}</span></div>` : ''}
         <div class="pr-total-row"><span>TOTAL</span><span>${rupiah(total)}</span></div>
         <div class="pr-sum-row"><span>Pembayaran</span><strong>${esc(tx.paymentMethod)}</strong></div>
@@ -1837,7 +1873,7 @@
         <hr class="pr-rule">
         <div class="pr-footer">
           Terima kasih atas kunjungan Anda.<br>
-          Simpan struk ini sebagai bukti pembayaran.
+          <em>A Gentleman's Sanctuary of Grooming</em>
           <div class="pr-footer-url">greenwood.id</div>
         </div>
       `;
@@ -1870,13 +1906,26 @@
         const acc = GreenwoodAdminDB.getActiveAccount();
         tx.cashierName = acc ? acc.displayName : 'Kasir Greenwood';
       }
+      if (completedSession && !tx.actualDuration) {
+        tx.actualDuration = completedSession.actualDuration;
+        tx.standardDuration = completedSession.totalDuration || 45;
+      }
       currentReceiptTx = tx;
       const body = document.getElementById('receiptBody');
       const itemsHtml = (tx.items || []).map(it =>
         `<div style="display:flex; justify-content:space-between;"><span>${esc(it.name)} x${it.qty || 1}</span><span>${rupiah((it.price || 0) * (it.qty || 1))}</span></div>`
       ).join('');
-      const durInfo = completedSession
-        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Timer Kursi STOP &amp; Terkunci: <strong>${completedSession.actualDuration} mnt</strong> (Standar ${completedSession.totalDuration || 45} mnt)</div>`
+      const custForCut = tx.customerId
+        ? GreenwoodAdminDB.getCustomerById(tx.customerId)
+        : (GreenwoodAdminDB.findCustomerForBooking ? GreenwoodAdminDB.findCustomerForBooking(tx.customerPhone, tx.customerName) : null);
+      const cutInfo = tx.cutSummary || (custForCut && GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(custForCut) : null);
+      const cutPreviewHtml = (cutInfo && cutInfo.summaryLine)
+        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(197,155,72,0.1); border:1px dashed var(--gold); font-size:11.5px;">
+             <strong style="color:var(--gold-bright);">✂️ Detail Potongan:</strong> ${esc(cutInfo.summaryLine)}
+           </div>`
+        : '';
+      const durInfo = (completedSession || tx.actualDuration)
+        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Durasi Kursi STOP &amp; Terkunci: <strong>${tx.actualDuration || completedSession.actualDuration} mnt</strong> (Est. ${tx.standardDuration || (completedSession && completedSession.totalDuration) || 45} mnt)</div>`
         : '';
 
       body.innerHTML = `
@@ -1888,10 +1937,11 @@
         <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
         <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
         <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
-        ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
+        ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon / Potongan</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
         ${tx.tip ? `<div style="display:flex; justify-content:space-between;"><span>Tip Barber</span><span>${rupiah(tx.tip)}</span></div>` : ''}
         <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px; color:var(--gold-bright); margin-top:4px;"><span>TOTAL</span><span>${rupiah(tx.total)}</span></div>
         ${tx.paymentMethod === 'Cash' ? `<div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);"><span>Tunai: ${rupiah(tx.cashTendered)}</span><span>Kembali: ${rupiah(tx.changeDue)}</span></div>` : ''}
+        ${cutPreviewHtml}
         ${durInfo}
       `;
 
@@ -2061,19 +2111,25 @@
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--muted);">Belum ada data tamu.</td></tr>`;
         return;
       }
-      tbody.innerHTML = customers.map(c => `
+      tbody.innerHTML = customers.map(c => {
+        const lastCut = GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(c) : null;
+        const cutCell = lastCut && lastCut.summaryLine
+          ? `<span style="color:var(--gold-bright); font-weight:600;">✂️ ${esc(lastCut.summaryLine)}</span>${lastCut.isComplete ? '<div style="font-size:10.5px; color:#4ade80;">✓ Resep+Foto Lengkap</div>' : ''}`
+          : `<span style="color:var(--muted);">${esc((c.internalNotes || 'Belum ada formula potongan').slice(0, 60))}</span>`;
+        return `
         <tr>
           <td><strong>${esc(c.name)}</strong></td>
           <td>${esc(c.phone || '-')}</td>
           <td>${esc(c.lastBarber || '-')}</td>
           <td>${esc(c.lastService || '-')}</td>
           <td>${c.visitCount || 0}x</td>
-          <td style="max-width:220px; color:var(--muted);">${esc((c.internalNotes || '-').slice(0, 60))}</td>
+          <td style="max-width:260px;">${cutCell}</td>
           <td style="text-align:right;">
-            <button type="button" class="btn-outline" onclick="openGuestCardModal('${esc(c.id)}')">🪞 Kartu Tamu</button>
+            <button type="button" class="btn-outline" onclick="openGuestCardModal('${esc(c.id)}')">✂️ Kartu Tamu 4-Zona</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openSelectedBillGuestCard() {
@@ -2091,45 +2147,9 @@
     }
 
     function openGuestCardModal(custId) {
-      const c = GreenwoodAdminDB.getCustomerById(custId);
-      if (!c) return;
-      document.getElementById('gcTitle').textContent = `🪞 Kartu Tamu: ${c.name}`;
-      const drink = (c.hospitality && c.hospitality.drinkPreference) || '';
-      const historyHtml = (c.visitHistory || []).slice(0, 6).map(v =>
-        `<div style="padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
-          <strong>${esc(v.date || '-')}</strong> &bull; ${esc(v.serviceName || '-')} (${esc(v.barberName || '-')}) &mdash; <code>${esc(v.receiptId || v.bookingCode || '')}</code>
-        </div>`
-      ).join('') || '<div style="color:var(--muted); font-size:12px;">Belum ada riwayat.</div>';
-
-      document.getElementById('gcBody').innerHTML = `
-        <div style="margin-bottom:10px;">
-          <div>WhatsApp: <strong>${esc(c.phone || '-')}</strong> &bull; Email: ${esc(c.email || '-')}</div>
-          <div>Barber Terakhir: <strong>${esc(c.lastBarber || '-')}</strong> &bull; Kunjungan: <strong>${c.visitCount || 0}x</strong></div>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Preferensi Minuman (Hospitalitas Kasir)</label>
-          <input id="gcDrinkInput" class="input-ctrl" value="${esc(drink)}" placeholder="Contoh: Es Kopi Susu Less Sugar / Air Mineral Dingin">
-        </div>
-        <div class="field-group">
-          <label class="field-label">Catatan Tamu / Preferensi</label>
-          <textarea id="gcNotesInput" class="input-ctrl" rows="3">${esc(c.internalNotes || '')}</textarea>
-        </div>
-        <button type="button" class="btn-gold" style="margin-bottom:14px;" onclick="saveGuestCardQuick('${esc(c.id)}')">Simpan Kartu Tamu</button>
-        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:4px; font-size:12.5px;">Riwayat Kunjungan &amp; Booking</div>
-        ${historyHtml}
-      `;
-      document.getElementById('modalGuestCard').style.display = 'flex';
-    }
-
-    function saveGuestCardQuick(custId) {
-      const drink = document.getElementById('gcDrinkInput').value.trim();
-      const notes = document.getElementById('gcNotesInput').value.trim();
-      if (GreenwoodAdminDB.updateHospitality) {
-        GreenwoodAdminDB.updateHospitality(custId, { drinkPreference: drink });
+      if (window.GreenwoodGuestCard) {
+        GreenwoodGuestCard.open(custId, { onUpdate: renderAll });
       }
-      GreenwoodAdminDB.updateInternalNotes(custId, notes);
-      closeModal('modalGuestCard');
-      renderAll();
     }
 
     // =========================================================================
