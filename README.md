@@ -78,7 +78,7 @@ Sistem booking ini dilengkapi jalur pemantauan tersembunyi yang bekerja otomatis
      * **Vault ID:** `1KjUMsyFtrJc2uUK8q84aqLskSHhi60VRTW-SbumGl70` (*The Greenwood Ledger*)
 3. **Google Apps Script Web App Engine:**
    * Mengotomatiskan sinkronisasi ke Google Calendar & pengiriman email notifikasi.
-   * **Webhook URL:** `https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec`
+   * **Webhook URL:** `https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec`
 
 ---
 

@@ -11025,7 +11025,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     function getCloudWebhookUrl() {
       return (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
         ? GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-        : 'https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec';
+        : 'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
     }
 
     function pushBookingSessionToCloud(booking, eventType) {
@@ -15087,7 +15087,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     function syncLedgerFromCloud(isManual) {
       const webhookUrl = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
         ? GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-        : 'https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec';
+        : 'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
 
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');

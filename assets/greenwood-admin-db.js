@@ -136,7 +136,7 @@
   function getDbCloudWebhookUrl() {
     return (window.GREENWOOD_CONFIG && window.GREENWOOD_CONFIG.brand && window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
       ? window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-      : 'https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec';
+      : 'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
   }
 
   const DEFAULT_ROLE_PINS = {

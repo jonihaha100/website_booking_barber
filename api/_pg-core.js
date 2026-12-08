@@ -29,7 +29,7 @@
 const crypto = require('crypto');
 
 const DEFAULT_GAS_WEBHOOK =
-  'https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec';
+  'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
 
 const IPAY88_SANDBOX_BASE_URL = 'https://sandbox.ipay88.co.id';
 const IPAY88_PROD_BASE_URL = 'https://www.ipay88.co.id';

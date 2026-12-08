@@ -58,9 +58,9 @@ Parameter ini bersifat **rahasia & independen**, hanya diketahui oleh Developer,
 
 * **File Skrip Master:** `google-calendar-sync.gs`
 * **Project Script ID:** `19pfL51tMTTSnibeze3vbcKcX-VN5YM1fbKtFxoK8LooapQk5jTcmBwJB`
-* **Deployment ID:** `AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8`
+* **Deployment ID:** `AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s`
 * **Active Web App URL:**
-  `https://script.google.com/macros/s/AKfycbyyM6RVvkmqO9vEqamP8UiMwao7P-HnidbamY0tCmljPxfoExL8AnEZqotZaOph71d8/exec`
+  `https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec`
 * **Izin Deployment (WAJIB DIPERTAHANKAN):**
   * **Execute as (Jalankan sebagai):** `Me (Saya / Pemilik Akun Google)`
   * **Who has access (Yang memiliki akses):** `Anyone (Siapa saja)`
