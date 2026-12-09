@@ -3036,8 +3036,9 @@
     getPgConfig: function() {
       const cfg = this.getConfig() || {};
       const env = cfg.pgEnvironment || 'sandbox';
-      const apiBase = String(cfg.pgApiBaseUrl || '').trim().replace(/\/+$/, '');
-      const domainBase = apiBase || 'https://greenwood.id';
+      const defaultApiBase = 'https://website-booking-barber.vercel.app';
+      const apiBase = String(cfg.pgApiBaseUrl || defaultApiBase).trim().replace(/\/+$/, '');
+      const domainBase = apiBase || defaultApiBase;
       const isNetlify = domainBase.includes('netlify.app');
       return {
         provider: cfg.pgProvider || 'ipay88',         // 'ipay88' | 'sandbox' | 'midtrans' | 'xendit'
