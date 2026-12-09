@@ -17,7 +17,7 @@
 
   const SERVICE_CATALOG = [
     { id: 'pkg-cut', name: 'The Cut', price: 240000, aliases: ['pkg-cut', 'the-cut', 'srv-cut', 'svc-cut', 'the cut'] },
-    { id: 'pkg-shave-trim', name: 'The Shave / Trim', price: 180000, aliases: ['pkg-shave-trim', 'the-shave', 'srv-shave', 'svc-shave', 'the shave / trim', 'the shave'] },
+    { id: 'pkg-shave-trim', name: 'The Shave / Trim', price: 180000, aliases: ['pkg-shave-trim', 'the-shave', 'srv-shave', 'srv-shave-trim', 'svc-shave', 'the shave / trim', 'the shave'] },
     { id: 'pkg-cut-shave-trim', name: 'The Cut & Shave / Trim', price: 420000, aliases: ['pkg-cut-shave-trim', 'cut-shave', 'srv-cut-shave', 'svc-cut-shave', 'the cut & shave / trim', 'cut & shave'] },
     { id: 'pkg-ritual', name: 'The Ritual', price: 590000, aliases: ['pkg-ritual', 'the-ritual', 'srv-ritual', 'svc-ritual', 'the ritual'] },
     { id: 'any', name: 'Semua Layanan Utama (Any Main Service)', price: 0, aliases: ['any'] }

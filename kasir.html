@@ -2257,8 +2257,17 @@
 
     async function simulateReceiptPgPaid(orderId, pendingBookingCode, chairId, amount) {
       if (!GreenwoodAdminDB.simulatePgCallback) return;
-      await GreenwoodAdminDB.simulatePgCallback({ orderId: orderId, status: 'PAID', amount: Number(amount) || 0 });
-      handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
+      const note = document.getElementById('receiptPgStatusNote');
+      const btns = document.querySelectorAll('#receiptPgPendingActions button');
+      btns.forEach(b => { b.disabled = true; });
+      if (note) { note.style.color = '#7dd3fc'; note.textContent = '⏳ Mengirim webhook simulasi lunas ke backend iPay88...'; }
+      try {
+        await GreenwoodAdminDB.simulatePgCallback({ orderId: orderId, status: 'PAID', amount: Number(amount) || 0 });
+        handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
+      } catch (e) {
+        btns.forEach(b => { b.disabled = false; });
+        if (note) { note.style.color = '#fca5a5'; note.textContent = 'Gagal memproses simulasi lunas.'; }
+      }
     }
 
     function confirmReceiptPgPaidManual(orderId, pendingBookingCode, chairId, amount) {

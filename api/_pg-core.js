@@ -985,69 +985,74 @@ async function handlePgCheckStatus(params, rawHeaders) {
     return { statusCode: 400, body: { ok: false, error: 'Parameter orderId / RefNo wajib diisi.' } };
   }
 
-  // 0. Check Google Sheets PG_Transactions Cloud Vault FIRST so an already-PAID BackendPost webhook is NEVER downgraded back to PENDING!
-  let gasVaultHit = null;
-  try {
-    const existingGas = await fetchPgRecordFromGas(orderId);
-    const gasList = Array.isArray(existingGas.transactions) ? existingGas.transactions : [];
-    const hit = gasList.find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase());
-    if (hit) {
-      gasVaultHit = hit;
-      if (normalizePgStatus(hit.status) === 'PAID') {
-        return {
-          statusCode: 200,
-          body: Object.assign({ ok: true, source: 'google_sheets_pg_vault' }, hit, { status: 'PAID' })
-        };
-      }
-    }
-  } catch (e) {}
+  // 0 & 1. Run Google Sheets PG_Transactions Vault check AND Live iPay88 Requery API IN PARALLEL (2x faster!)
+  //        If PG_Transactions already recorded PAID via verified BackendPost webhook, PAID ALWAYS wins!
+  const merchantCode = String((params && params.merchantCode) || getEnv('IPAY88_MERCHANT_CODE', 'ID02395')).trim();
+  const shouldRequeryIpay88 = (provider === 'ipay88' || provider === 'auto') && Boolean(merchantCode && amountVal > 0);
 
-  // 1. Live iPay88 Requery API: POST {{base_url}}/epayment/enquiry.asp (Postman Section 7.1 & 7.2)
-  if (provider === 'ipay88' || provider === 'auto') {
-    const merchantCode = String((params && params.merchantCode) || getEnv('IPAY88_MERCHANT_CODE', 'ID02395')).trim();
-    if (merchantCode && amountVal > 0) {
-      const baseUrl = getIpay88BaseUrl(params && params.environment);
-      const requeryUrl = `${baseUrl}/epayment/enquiry.asp`;
-      const formBody = new URLSearchParams({
-        MerchantCode: merchantCode,
-        RefNo: orderId,
-        Amount: formatIpay88RequeryAmount(amountVal)
-      });
-      try {
-        const res = await fetch(requeryUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formBody.toString()
-        });
-        const rawTxt = String(await res.text()).trim();
-        if (res.ok && rawTxt && rawTxt.toLowerCase() !== 'record not found' && !rawTxt.toLowerCase().includes('<html')) {
-          const normStatus = normalizePgStatus(rawTxt);
-          const record = {
-            orderId: orderId,
-            pgReference: referenceId || (gasVaultHit && gasVaultHit.pgReference) || '',
-            provider: 'ipay88',
-            channel: String((params && params.channel) || (gasVaultHit && gasVaultHit.channel) || 'IPAY88').toUpperCase(),
-            amount: Math.round(amountVal),
-            status: normStatus,
-            customerName: String((params && params.customerName) || (gasVaultHit && gasVaultHit.customerName) || ''),
-            customerPhone: String((params && params.customerPhone) || (gasVaultHit && gasVaultHit.customerPhone) || ''),
-            receiptId: String((params && params.receiptId) || (gasVaultHit && gasVaultHit.receiptId) || orderId),
-            paidAt: normStatus === 'PAID' ? new Date().toISOString() : '',
-            verifiedBy: 'ipay88-requery-api',
-            raw: { requeryUrl, requeryRaw: rawTxt }
-          };
-          if (normStatus === 'PAID' || normStatus === 'FAILED') {
-            await syncPgRecordToGas(record);
-          }
-          return {
-            statusCode: 200,
-            body: Object.assign({ ok: true, source: 'ipay88_requery_api', requeryRaw: rawTxt }, record)
-          };
-        }
-      } catch (e) {
-        // Fall through cleanly to Google Sheets PG_Transactions vault
-      }
+  const gasPromise = (async () => {
+    try {
+      const existingGas = await fetchPgRecordFromGas(orderId);
+      const gasList = Array.isArray(existingGas.transactions) ? existingGas.transactions : [];
+      return gasList.find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase()) || null;
+    } catch (e) {
+      return null;
     }
+  })();
+
+  const requeryPromise = shouldRequeryIpay88 ? (async () => {
+    const baseUrl = getIpay88BaseUrl(params && params.environment);
+    const requeryUrl = `${baseUrl}/epayment/enquiry.asp`;
+    const formBody = new URLSearchParams({
+      MerchantCode: merchantCode,
+      RefNo: orderId,
+      Amount: formatIpay88RequeryAmount(amountVal)
+    });
+    try {
+      const res = await fetch(requeryUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formBody.toString()
+      });
+      const rawTxt = String(await res.text()).trim();
+      return { ok: res.ok, rawTxt, requeryUrl };
+    } catch (e) {
+      return null;
+    }
+  })() : Promise.resolve(null);
+
+  const [gasVaultHit, requeryRes] = await Promise.all([gasPromise, requeryPromise]);
+
+  if (gasVaultHit && normalizePgStatus(gasVaultHit.status) === 'PAID') {
+    return {
+      statusCode: 200,
+      body: Object.assign({ ok: true, source: 'google_sheets_pg_vault' }, gasVaultHit, { status: 'PAID' })
+    };
+  }
+
+  if (requeryRes && requeryRes.ok && requeryRes.rawTxt && requeryRes.rawTxt.toLowerCase() !== 'record not found' && !requeryRes.rawTxt.toLowerCase().includes('<html')) {
+    const normStatus = normalizePgStatus(requeryRes.rawTxt);
+    const record = {
+      orderId: orderId,
+      pgReference: referenceId || (gasVaultHit && gasVaultHit.pgReference) || '',
+      provider: 'ipay88',
+      channel: String((params && params.channel) || (gasVaultHit && gasVaultHit.channel) || 'IPAY88').toUpperCase(),
+      amount: Math.round(amountVal),
+      status: normStatus,
+      customerName: String((params && params.customerName) || (gasVaultHit && gasVaultHit.customerName) || ''),
+      customerPhone: String((params && params.customerPhone) || (gasVaultHit && gasVaultHit.customerPhone) || ''),
+      receiptId: String((params && params.receiptId) || (gasVaultHit && gasVaultHit.receiptId) || orderId),
+      paidAt: normStatus === 'PAID' ? new Date().toISOString() : '',
+      verifiedBy: 'ipay88-requery-api',
+      raw: { requeryUrl: requeryRes.requeryUrl, requeryRaw: requeryRes.rawTxt }
+    };
+    if (normStatus === 'PAID' || normStatus === 'FAILED') {
+      await syncPgRecordToGas(record);
+    }
+    return {
+      statusCode: 200,
+      body: Object.assign({ ok: true, source: 'ipay88_requery_api', requeryRaw: requeryRes.rawTxt }, record)
+    };
   }
 
   // 2. Live Midtrans Status API
