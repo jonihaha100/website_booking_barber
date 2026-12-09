@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v26"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v27"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
@@ -11097,6 +11097,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <span>Tanggal:</span>
           <span>${tx.dateFormatted} ${tx.timeFormatted}</span>
         </div>
+        <div class="thermal-receipt-row">
+          <span>Kasir:</span>
+          <strong>${escapeHtml((() => {
+            const acc = (typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.getActiveAccount) ? GreenwoodAdminDB.getActiveAccount() : null;
+            const cName = tx.cashierName || (acc && acc.displayName) || "Kasir Greenwood";
+            const cUser = tx.cashierUsername || (acc && acc.username) || "";
+            return cUser ? (cName + " (@" + cUser + ")") : cName;
+          })())}</strong>
+        </div>
         ${tx.actualDuration ? `<div class="thermal-receipt-row"><span>Durasi Kursi:</span><strong>${tx.actualDuration} mnt (Est. ${tx.standardDuration || 45} mnt)</strong></div>` : ''}
         <div class="thermal-receipt-row">
           <span>Pelanggan:</span>
@@ -11280,6 +11289,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         `Kota Baru Parahyangan\n\n` +
         `No. Nota : *${tx.receiptNumber}*\n` +
         `Tanggal : ${tx.dateFormatted} ${tx.timeFormatted}\n` +
+        `Kasir : ${tx.cashierName || "Kasir Greenwood"}\n` +
         `Tamu : *${tx.customerName}*\n` +
         `Barber : ${tx.barberName}\n\n` +
         `*Rincian Transaksi:*\n`;

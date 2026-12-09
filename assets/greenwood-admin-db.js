@@ -914,12 +914,18 @@
         ? String(txData.pgStatus || 'PENDING').toUpperCase()
         : 'PAID';
 
+      const activeCashierAcc = this.getActiveAccount ? this.getActiveAccount() : null;
+      const resolvedCashierName = String(txData.cashierName || (activeCashierAcc && activeCashierAcc.displayName) || 'Kasir Greenwood').trim();
+      const resolvedCashierUsername = String(txData.cashierUsername || (activeCashierAcc && activeCashierAcc.username) || '').trim();
+
       const record = {
         id: txId,
         receiptNumber: receiptNum,
         timestamp: Date.now(),
         dateFormatted: UtilitiesFormatDate(now),
         timeFormatted: UtilitiesFormatTime(now),
+        cashierName: resolvedCashierName,
+        cashierUsername: resolvedCashierUsername,
         customerId: txData.customerId || null,
         customerName: txData.customerName || "Walk-In Guest",
         customerPhone: txData.customerPhone || "-",

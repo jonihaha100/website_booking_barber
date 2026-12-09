@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -9,9 +10,11 @@
   <link rel="icon" type="image/png" href="assets/greenwood_monogram_cropped.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v26"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v27"></script>
   <script src="assets/greenwood-guest-card.js?v=20261209_v24"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261209_v24"></script>
@@ -30,7 +33,11 @@
       --red: #ef4444;
       --blue: #38bdf8;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -38,6 +45,7 @@
       color: var(--text);
       min-height: 100vh;
     }
+
     body.light-mode {
       --bg: #f5f4ef;
       --surface: #ffffff;
@@ -59,6 +67,7 @@
       justify-content: center;
       padding: 20px;
     }
+
     .gate-card {
       width: 100%;
       max-width: 400px;
@@ -70,11 +79,39 @@
       color: #f3efe6;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
-    .gate-logo { height: 48px; margin-bottom: 10px; }
-    .gate-title { font-family: 'Lora', serif; font-size: 21px; color: var(--gold-bright); margin: 0 0 4px; }
-    .gate-sub { font-size: 12.5px; color: #9bb2a6; margin: 0 0 20px; line-height: 1.5; }
-    .field-group { text-align: left; margin-bottom: 12px; }
-    .field-label { display: block; font-size: 11.5px; color: #b5c7bd; font-weight: 600; margin-bottom: 5px; }
+
+    .gate-logo {
+      height: 48px;
+      margin-bottom: 10px;
+    }
+
+    .gate-title {
+      font-family: 'Lora', serif;
+      font-size: 21px;
+      color: var(--gold-bright);
+      margin: 0 0 4px;
+    }
+
+    .gate-sub {
+      font-size: 12.5px;
+      color: #9bb2a6;
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .field-group {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      color: #b5c7bd;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
     .input-ctrl {
       width: 100%;
       padding: 10px 12px;
@@ -85,8 +122,16 @@
       font-size: 13.5px;
       outline: none;
     }
-    body.light-mode .input-ctrl { background: #ffffff; color: #1c1917; }
-    .input-ctrl:focus { border-color: var(--gold-bright); }
+
+    body.light-mode .input-ctrl {
+      background: #ffffff;
+      color: #1c1917;
+    }
+
+    .input-ctrl:focus {
+      border-color: var(--gold-bright);
+    }
+
     .btn-gold {
       width: 100%;
       padding: 11px 16px;
@@ -98,12 +143,34 @@
       font-size: 13.5px;
       cursor: pointer;
     }
-    .btn-gold:hover { filter: brightness(1.06); }
-    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
-    .gate-err { display: none; margin-top: 10px; font-size: 12px; color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); border-radius: 6px; padding: 8px; }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .gate-err {
+      display: none;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 6px;
+      padding: 8px;
+    }
 
     /* APP SHELL */
-    .app-shell { display: none; flex-direction: column; min-height: 100vh; }
+    .app-shell {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
     .topbar {
       position: sticky;
       top: 0;
@@ -117,11 +184,36 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    .brand-left { display: flex; align-items: center; gap: 12px; }
-    .brand-left img { height: 32px; }
-    .brand-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 700; color: var(--gold-bright); line-height: 1.1; }
-    .brand-meta { font-size: 11px; color: var(--muted); }
-    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-left img {
+      height: 32px;
+    }
+
+    .brand-title {
+      font-family: 'Lora', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+
+    .brand-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .nav-tab {
       background: transparent;
       border: 1px solid var(--border);
@@ -135,12 +227,19 @@
       align-items: center;
       gap: 7px;
     }
+
     .nav-tab.active {
       background: rgba(197, 155, 72, 0.18);
       border-color: var(--gold-bright);
       color: var(--gold-bright);
     }
-    body.light-mode .nav-tab.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+
+    body.light-mode .nav-tab.active {
+      background: #0d2b1d;
+      color: #fff;
+      border-color: #0d2b1d;
+    }
+
     .pill-badge {
       font-size: 10.5px;
       font-weight: 700;
@@ -149,7 +248,14 @@
       background: rgba(197, 155, 72, 0.22);
       color: var(--gold-bright);
     }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
@@ -164,15 +270,44 @@
       align-items: center;
       gap: 5px;
     }
-    .btn-outline:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
-    .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #e5b95f; }
-    .sync-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.65); }
-    .sync-dot.err { background: var(--red); }
+
+    .btn-outline:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #e5b95f;
+    }
+
+    .sync-dot.live {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+
+    .sync-dot.err {
+      background: var(--red);
+    }
 
     /* MAIN CONTENT */
-    .main-wrap { max-width: 1440px; width: 100%; margin: 0 auto; padding: 16px 20px 32px; }
-    .view-panel { display: none; }
-    .view-panel.active { display: block; }
+    .main-wrap {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
 
     /* SHIFT STATUS STRIP */
     .shift-strip {
@@ -198,13 +333,20 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .chairs-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(180px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
-    @media (max-width: 1120px) { .chairs-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+    @media (max-width: 1120px) {
+      .chairs-grid {
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      }
+    }
+
     .chair-card {
       background: var(--surface);
       border: 1.5px solid var(--border);
@@ -218,24 +360,91 @@
       justify-content: space-between;
       gap: 6px;
     }
-    .chair-card:hover { border-color: var(--gold); }
+
+    .chair-card:hover {
+      border-color: var(--gold);
+    }
+
     .chair-card.selected {
       border-color: var(--gold-bright);
       background: var(--surface-2);
       box-shadow: 0 0 0 1px var(--gold-bright), 0 8px 20px rgba(0, 0, 0, 0.35);
     }
-    .chair-card.running { border-color: rgba(239, 68, 68, 0.65); }
-    .chair-card.running.selected { border-color: var(--gold-bright); }
-    .chair-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .chair-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
-    .chair-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-    .chair-badge.ready { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
-    .chair-badge.running { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
-    .chair-badge.draft { background: rgba(197,155,72,0.18); color: var(--gold-bright); border: 1px solid rgba(197,155,72,0.4); }
-    .chair-guest { font-size: 12px; color: var(--gold-bright); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chair-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
-    .chair-timer { font-family: monospace; font-size: 12px; font-weight: 700; color: #fca5a5; }
-    body.light-mode .chair-timer { color: #dc2626; }
+
+    .chair-card.running {
+      border-color: rgba(239, 68, 68, 0.65);
+    }
+
+    .chair-card.running.selected {
+      border-color: var(--gold-bright);
+    }
+
+    .chair-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chair-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .chair-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .chair-badge.ready {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .chair-badge.running {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .chair-badge.draft {
+      background: rgba(197, 155, 72, 0.18);
+      color: var(--gold-bright);
+      border: 1px solid rgba(197, 155, 72, 0.4);
+    }
+
+    .chair-guest {
+      font-size: 12px;
+      color: var(--gold-bright);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chair-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chair-timer {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    body.light-mode .chair-timer {
+      color: #dc2626;
+    }
 
     /* POS 2-COLUMN WORKSPACE */
     .pos-grid {
@@ -244,15 +453,31 @@
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 960px) { .pos-grid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 960px) {
+      .pos-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .panel-box {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
     }
-    .panel-box.bill-box { border: 1.5px solid var(--gold); }
-    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+
+    .panel-box.bill-box {
+      border: 1.5px solid var(--gold);
+    }
+
+    .cat-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+
     .cat-pill {
       padding: 5px 12px;
       border-radius: 999px;
@@ -263,12 +488,19 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .cat-pill.active { background: var(--gold); color: #030c08; border-color: var(--gold); }
+
+    .cat-pill.active {
+      background: var(--gold);
+      color: #030c08;
+      border-color: var(--gold);
+    }
+
     .catalog-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
       gap: 10px;
     }
+
     .cat-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -279,11 +511,38 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .cat-card:hover { border-color: var(--gold); }
-    .cat-card-title { font-family: 'Lora', serif; font-size: 14px; font-weight: 700; color: var(--text); }
-    .cat-card-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
-    .cat-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
-    .price-tag { font-weight: 700; color: var(--gold-bright); font-size: 13px; }
+
+    .cat-card:hover {
+      border-color: var(--gold);
+    }
+
+    .cat-card-title {
+      font-family: 'Lora', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .cat-card-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .cat-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .price-tag {
+      font-weight: 700;
+      color: var(--gold-bright);
+      font-size: 13px;
+    }
+
     .btn-add {
       background: rgba(197, 155, 72, 0.16);
       border: 1px solid var(--gold);
@@ -294,7 +553,11 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-add:hover { background: var(--gold); color: #030c08; }
+
+    .btn-add:hover {
+      background: var(--gold);
+      color: #030c08;
+    }
 
     /* BILL ITEMS & PAYMENT */
     .session-banner {
@@ -306,6 +569,7 @@
       margin-bottom: 12px;
       font-size: 12px;
     }
+
     .notes-banner {
       display: none;
       background: rgba(197, 155, 72, 0.1);
@@ -315,6 +579,7 @@
       margin: 8px 0 12px;
       font-size: 12px;
     }
+
     .cart-list {
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -324,17 +589,25 @@
       overflow-y: auto;
       background: rgba(3, 12, 8, 0.35);
     }
-    body.light-mode .cart-list { background: #faf9f5; }
+
+    body.light-mode .cart-list {
+      background: #faf9f5;
+    }
+
     .cart-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       padding: 6px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       font-size: 12.5px;
     }
-    .cart-row:last-child { border-bottom: none; }
+
+    .cart-row:last-child {
+      border-bottom: none;
+    }
+
     .qty-btn {
       width: 24px;
       height: 24px;
@@ -345,9 +618,30 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .sum-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 12.5px; }
-    .sum-total { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 700; }
-    .pay-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 12.5px;
+    }
+
+    .sum-total {
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      padding-top: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .pay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
     .pay-btn {
       padding: 8px 10px;
       border-radius: 7px;
@@ -359,8 +653,19 @@
       cursor: pointer;
       text-align: left;
     }
-    .pay-btn.active { background: rgba(197, 155, 72, 0.2); border-color: var(--gold-bright); color: var(--gold-bright); }
-    body.light-mode .pay-btn.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
+
+    .pay-btn.active {
+      background: rgba(197, 155, 72, 0.2);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    body.light-mode .pay-btn.active {
+      background: #0d2b1d;
+      color: #fff;
+      border-color: #0d2b1d;
+    }
+
     .pg-box {
       display: none;
       margin-top: 10px;
@@ -370,7 +675,14 @@
       padding: 10px;
       font-size: 12px;
     }
-    .tip-chips { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+
+    .tip-chips {
+      display: flex;
+      gap: 5px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
     .tip-chip {
       font-size: 11px;
       padding: 2px 8px;
@@ -389,11 +701,13 @@
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
+
     .queue-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 12px;
     }
+
     .queue-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -404,7 +718,12 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .queue-card.inprogress { border-color: rgba(239, 68, 68, 0.6); background: rgba(69, 10, 10, 0.16); }
+
+    .queue-card.inprogress {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: rgba(69, 10, 10, 0.16);
+    }
+
     .btn-start {
       background: #16a34a;
       color: #fff;
@@ -415,7 +734,11 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-start:hover { background: #15803d; }
+
+    .btn-start:hover {
+      background: #15803d;
+    }
+
     .btn-pay-jump {
       background: var(--gold);
       color: #030c08;
@@ -426,10 +749,33 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .data-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    table.data-table th, table.data-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    table.data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+
+    .data-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.data-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
 
     /* MODALS */
     .modal-bg {
@@ -442,6 +788,7 @@
       justify-content: center;
       padding: 16px;
     }
+
     .modal-box {
       width: 100%;
       max-width: 480px;
@@ -452,9 +799,28 @@
       border-radius: 12px;
       padding: 20px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
-    .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: 'Lora', serif;
+      color: var(--gold-bright);
+      font-size: 17px;
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
 
     /* DEDICATED THERMAL / PDF RECEIPT PRINT ENGINE */
     #printReceiptRoot {
@@ -487,7 +853,7 @@
         overflow: visible !important;
       }
 
-      body.receipt-print-active > *:not(#printReceiptRoot) {
+      body.receipt-print-active>*:not(#printReceiptRoot) {
         display: none !important;
       }
 
@@ -512,6 +878,7 @@
         text-align: center !important;
         margin-bottom: 6px !important;
       }
+
       #printReceiptRoot .pr-logo {
         display: block !important;
         height: 26px !important;
@@ -520,6 +887,7 @@
         margin: 0 auto 5px !important;
         filter: brightness(0) !important;
       }
+
       #printReceiptRoot .pr-brand-fallback {
         font-family: 'Lora', Georgia, serif !important;
         font-size: 15px !important;
@@ -528,16 +896,19 @@
         color: #000000 !important;
         margin-bottom: 2px !important;
       }
+
       #printReceiptRoot .pr-addr {
         font-size: 9.5px !important;
         line-height: 1.38 !important;
         color: #000000 !important;
       }
+
       #printReceiptRoot .pr-rule {
         border: 0 !important;
         border-top: 1px dashed #000000 !important;
         margin: 7px 0 !important;
       }
+
       #printReceiptRoot .pr-meta-row,
       #printReceiptRoot .pr-sum-row,
       #printReceiptRoot .pr-item-sub,
@@ -547,19 +918,23 @@
         align-items: baseline !important;
         gap: 8px !important;
       }
+
       #printReceiptRoot .pr-meta-row {
         font-size: 10.5px !important;
         margin-bottom: 2px !important;
       }
+
       #printReceiptRoot .pr-meta-label {
         color: #000000 !important;
         flex-shrink: 0 !important;
       }
+
       #printReceiptRoot .pr-meta-val {
         color: #000000 !important;
         text-align: right !important;
         word-break: break-word !important;
       }
+
       #printReceiptRoot .pr-items-head {
         font-size: 9.5px !important;
         font-weight: 700 !important;
@@ -569,26 +944,32 @@
         border-bottom: 1px solid #000000 !important;
         margin-bottom: 5px !important;
       }
+
       #printReceiptRoot .pr-item {
         margin-bottom: 5px !important;
       }
+
       #printReceiptRoot .pr-item:last-child {
         margin-bottom: 0 !important;
       }
+
       #printReceiptRoot .pr-item-name {
         font-weight: 700 !important;
         font-size: 11px !important;
         color: #000000 !important;
       }
+
       #printReceiptRoot .pr-item-sub {
         font-size: 10.5px !important;
         color: #000000 !important;
         padding-left: 6px !important;
       }
+
       #printReceiptRoot .pr-sum-row {
         font-size: 10.5px !important;
         margin-bottom: 2px !important;
       }
+
       #printReceiptRoot .pr-total-row {
         display: flex !important;
         justify-content: space-between !important;
@@ -601,6 +982,7 @@
         padding: 4px 0 !important;
         margin: 5px 0 !important;
       }
+
       #printReceiptRoot .pr-status-bar {
         text-align: center !important;
         font-size: 10.5px !important;
@@ -610,12 +992,14 @@
         padding: 3px 6px !important;
         margin: 6px 0 2px !important;
       }
+
       #printReceiptRoot .pr-pg-box {
         text-align: center !important;
         border: 1px dashed #000000 !important;
         padding: 6px !important;
         margin-top: 6px !important;
       }
+
       #printReceiptRoot .pr-cut-box {
         border: 1px dashed #000000 !important;
         padding: 5px 6px !important;
@@ -623,6 +1007,7 @@
         font-size: 9.8px !important;
         line-height: 1.4 !important;
       }
+
       #printReceiptRoot .pr-cut-title {
         font-weight: 700 !important;
         text-transform: uppercase !important;
@@ -632,18 +1017,21 @@
         border-bottom: 1px solid #000000 !important;
         padding-bottom: 2px !important;
       }
+
       #printReceiptRoot .pr-va-num {
         font-size: 13px !important;
         font-weight: 700 !important;
         letter-spacing: 1px !important;
         margin: 4px 0 !important;
       }
+
       #printReceiptRoot .pr-qr-img {
         display: block !important;
         width: 136px !important;
         height: 136px !important;
         margin: 6px auto 4px !important;
       }
+
       #printReceiptRoot .pr-footer {
         text-align: center !important;
         font-size: 9.5px !important;
@@ -651,6 +1039,7 @@
         color: #000000 !important;
         margin-top: 6px !important;
       }
+
       #printReceiptRoot .pr-footer-url {
         font-weight: 700 !important;
         letter-spacing: 0.5px !important;
@@ -659,6 +1048,7 @@
     }
   </style>
 </head>
+
 <body>
 
   <!-- LOGIN GATE -->
@@ -670,7 +1060,8 @@
       <form id="kasirLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
         <div class="field-group">
           <label class="field-label" for="loginUser">Username Akun</label>
-          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: kasir1, kasir2" autocapitalize="none" required>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: kasir1, kasir2"
+            autocapitalize="none" required>
         </div>
         <div class="field-group">
           <label class="field-label" for="loginPin">PIN / Password</label>
@@ -727,7 +1118,8 @@
         <div id="shiftSummaryText">Memuat status shift kasir...</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-outline" onclick="openWalkinModal()">+ Tamu Walk-In</button>
-          <button type="button" class="btn-outline" onclick="openShiftModal()" id="btnShiftModal">💰 Shift &amp; Laci Kas</button>
+          <button type="button" class="btn-outline" onclick="openShiftModal()" id="btnShiftModal">💰 Shift &amp; Laci
+            Kas</button>
         </div>
       </div>
 
@@ -735,10 +1127,13 @@
       <section class="view-panel active" id="view-pos">
         <div class="chairs-header">
           <div>
-            <strong style="color: var(--gold-bright); font-size: 13.5px;">Pilih Kursi Barber (Open Bill Terpisah per Kursi)</strong>
-            <div style="font-size: 11.5px; color: var(--muted);">Setiap kursi menyimpan tagihan &amp; timer sendiri — aman jalan bersamaan tanpa saling menimpa.</div>
+            <strong style="color: var(--gold-bright); font-size: 13.5px;">Pilih Kursi Barber (Open Bill Terpisah per
+              Kursi)</strong>
+            <div style="font-size: 11.5px; color: var(--muted);">Setiap kursi menyimpan tagihan &amp; timer sendiri —
+              aman jalan bersamaan tanpa saling menimpa.</div>
           </div>
-          <button type="button" class="btn-outline" onclick="switchView('queue')">📋 Konfirmasi Kedatangan Tamu &rarr;</button>
+          <button type="button" class="btn-outline" onclick="switchView('queue')">📋 Konfirmasi Kedatangan Tamu
+            &rarr;</button>
         </div>
 
         <div class="chairs-grid" id="chairsGrid"></div>
@@ -747,8 +1142,11 @@
           <!-- LEFT: CATALOG -->
           <div class="panel-box">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-              <strong style="font-family:'Lora',serif; font-size:16px; color:var(--gold-bright);">Katalog Layanan &amp; Produk</strong>
-              <input type="text" id="catalogSearch" class="input-ctrl" style="max-width:220px; padding:6px 10px; font-size:12px;" placeholder="🔍 Cari layanan / produk..." oninput="renderCatalog()">
+              <strong style="font-family:'Lora',serif; font-size:16px; color:var(--gold-bright);">Katalog Layanan &amp;
+                Produk</strong>
+              <input type="text" id="catalogSearch" class="input-ctrl"
+                style="max-width:220px; padding:6px 10px; font-size:12px;" placeholder="🔍 Cari layanan / produk..."
+                oninput="renderCatalog()">
             </div>
             <div class="cat-pills" id="catPills">
               <button type="button" class="cat-pill active" onclick="setCatalogCat('all', this)">Semua</button>
@@ -761,12 +1159,16 @@
 
           <!-- RIGHT: ACTIVE CHAIR OPEN BILL -->
           <div class="panel-box bill-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
               <div>
-                <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;">Open Bill Aktif</div>
-                <strong id="activeBillTitle" style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);">Kursi #1 · Jay</strong>
+                <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;">Open Bill
+                  Aktif</div>
+                <strong id="activeBillTitle"
+                  style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);">Kursi #1 · Jay</strong>
               </div>
-              <button type="button" class="btn-outline" style="font-size:11px; color:#fca5a5;" onclick="resetSelectedChairBill()">Kosongkan Kursi</button>
+              <button type="button" class="btn-outline" style="font-size:11px; color:#fca5a5;"
+                onclick="resetSelectedChairBill()">Kosongkan Kursi</button>
             </div>
 
             <!-- LINKED BOOKING STOPWATCH BANNER -->
@@ -784,7 +1186,8 @@
             <div class="field-group">
               <label class="field-label">Pelanggan</label>
               <div style="display:flex; gap:6px;">
-                <select id="billCustomerSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" onchange="onBillCustomerChange(this.value)"></select>
+                <select id="billCustomerSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;"
+                  onchange="onBillCustomerChange(this.value)"></select>
                 <button type="button" class="btn-outline" onclick="openNewCustomerModal()">+ Baru</button>
               </div>
             </div>
@@ -792,7 +1195,9 @@
             <div class="notes-banner" id="billNotesBanner">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
                 <strong style="color:var(--gold-bright); font-size:11px;">⚡ Catatan &amp; Preferensi Tamu</strong>
-                <button type="button" style="background:none; border:none; color:#4ade80; font-size:11px; font-weight:700; cursor:pointer; text-decoration:underline;" onclick="openSelectedBillGuestCard()">🪞 Buka Kartu Tamu</button>
+                <button type="button"
+                  style="background:none; border:none; color:#4ade80; font-size:11px; font-weight:700; cursor:pointer; text-decoration:underline;"
+                  onclick="openSelectedBillGuestCard()">🪞 Buka Kartu Tamu</button>
               </div>
               <div id="billNotesText" style="font-style:italic;"></div>
             </div>
@@ -800,7 +1205,8 @@
             <!-- BARBER SELECT (ONLY EDITABLE ON WALK-IN TAB; LOCKED ON CHAIR #1-#4) -->
             <div class="field-group" id="walkinBarberRow" style="display:none;">
               <label class="field-label">Barber Pelaksana (Walk-In / Retail)</label>
-              <select id="billBarberSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" onchange="onBillBarberChange(this.value)"></select>
+              <select id="billBarberSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;"
+                onchange="onBillBarberChange(this.value)"></select>
             </div>
 
             <!-- CART ITEMS -->
@@ -809,28 +1215,42 @@
 
             <!-- TOTALS -->
             <div class="sum-row"><span>Subtotal</span><strong id="billSubtotal">Rp 0</strong></div>
-            <div class="sum-row" style="flex-direction:column; align-items:stretch; gap:5px; padding:6px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); margin:4px 0;">
+            <div class="sum-row"
+              style="flex-direction:column; align-items:stretch; gap:5px; padding:6px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); margin:4px 0;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                <span style="font-size:11.5px; color:var(--gold-bright); font-weight:700;">🎟️ Voucher / Gift Card</span>
+                <span style="font-size:11.5px; color:var(--gold-bright); font-weight:700;">🎟️ Voucher / Gift
+                  Card</span>
                 <span id="billVoucherDiscLabel" style="font-size:12px; font-weight:700; color:#4ade80;"></span>
               </div>
               <div id="billVoucherInputRow" style="display:flex; gap:6px;">
-                <input type="text" id="billVoucherInput" class="input-ctrl" style="flex:1; padding:5px 8px; font-size:11.5px; text-transform:uppercase;" placeholder="Kode voucher / gift card..." onkeydown="if(event.key==='Enter'){event.preventDefault();applyChairVoucher();}">
-                <button type="button" class="btn-outline" style="padding:5px 10px; font-size:11px; border-color:var(--gold); color:var(--gold-bright);" onclick="applyChairVoucher()">Pakai</button>
+                <input type="text" id="billVoucherInput" class="input-ctrl"
+                  style="flex:1; padding:5px 8px; font-size:11.5px; text-transform:uppercase;"
+                  placeholder="Kode voucher / gift card..."
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();applyChairVoucher();}">
+                <button type="button" class="btn-outline"
+                  style="padding:5px 10px; font-size:11px; border-color:var(--gold); color:var(--gold-bright);"
+                  onclick="applyChairVoucher()">Pakai</button>
               </div>
-              <div id="billVoucherAppliedPill" style="display:none; justify-content:space-between; align-items:center; gap:6px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.4); border-radius:6px; padding:5px 8px; font-size:11.5px; color:#86efac;">
+              <div id="billVoucherAppliedPill"
+                style="display:none; justify-content:space-between; align-items:center; gap:6px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.4); border-radius:6px; padding:5px 8px; font-size:11.5px; color:#86efac;">
                 <span id="billVoucherAppliedText"></span>
-                <button type="button" style="background:none; border:none; color:#fca5a5; font-weight:700; cursor:pointer; font-size:12px;" onclick="removeChairVoucher()">&times;</button>
+                <button type="button"
+                  style="background:none; border:none; color:#fca5a5; font-weight:700; cursor:pointer; font-size:12px;"
+                  onclick="removeChairVoucher()">&times;</button>
               </div>
             </div>
             <div class="sum-row">
               <span>Diskon (Rp)</span>
-              <input type="number" id="billDiscount" class="input-ctrl" style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0" oninput="onBillAdjustChange()">
+              <input type="number" id="billDiscount" class="input-ctrl"
+                style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0"
+                oninput="onBillAdjustChange()">
             </div>
             <div class="sum-row" style="flex-direction:column; align-items:stretch;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span>Tip Barber (Rp)</span>
-                <input type="number" id="billTip" class="input-ctrl" style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0" oninput="onBillAdjustChange()">
+                <input type="number" id="billTip" class="input-ctrl"
+                  style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0"
+                  oninput="onBillAdjustChange()">
               </div>
               <div class="tip-chips">
                 <span class="tip-chip" onclick="addTip(10000)">+10k</span>
@@ -847,11 +1267,17 @@
             <!-- PAYMENT METHODS -->
             <label class="field-label" style="margin-top:10px;">Metode Pembayaran</label>
             <div class="pay-grid" id="payMethodsGrid">
-              <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵 Tunai (Cash)</button>
-              <button type="button" class="pay-btn" data-method="Credit Card (iPay88)" onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit (iPay88)</button>
-              <button type="button" class="pay-btn" data-method="Virtual Account (iPay88)" onclick="setBillPayment('Virtual Account (iPay88)')">🏦 VA (iPay88)</button>
-              <button type="button" class="pay-btn" data-method="QRIS (iPay88)" onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS (iPay88)</button>
-              <button type="button" class="pay-btn" data-method="Transfer / EDC Manual" onclick="setBillPayment('Transfer / EDC Manual')" style="grid-column:1 / -1;">🧾 Transfer / EDC Manual</button>
+              <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵 Tunai
+                (Cash)</button>
+              <button type="button" class="pay-btn" data-method="Credit Card (iPay88)"
+                onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="Virtual Account (iPay88)"
+                onclick="setBillPayment('Virtual Account (iPay88)')">🏦 VA (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="QRIS (iPay88)"
+                onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS (iPay88)</button>
+              <button type="button" class="pay-btn" data-method="Transfer / EDC Manual"
+                onclick="setBillPayment('Transfer / EDC Manual')" style="grid-column:1 / -1;">🧾 Transfer / EDC
+                Manual</button>
             </div>
 
             <!-- iPay88 OPTIONS -->
@@ -881,14 +1307,18 @@
                   <option value="141">Nobu QRIS Static (141)</option>
                 </select>
               </div>
-              <input type="text" id="pgRefInput" class="input-ctrl" style="padding:6px 8px; font-size:12px;" placeholder="RefNo opsional (kosong = otomatis)">
+              <input type="text" id="pgRefInput" class="input-ctrl" style="padding:6px 8px; font-size:12px;"
+                placeholder="RefNo opsional (kosong = otomatis)">
             </div>
 
             <!-- CASH CALCULATOR -->
-            <div id="cashCalcBox" style="margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
+            <div id="cashCalcBox"
+              style="margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <span>Uang Diterima:</span>
-                <input type="number" id="cashTendered" class="input-ctrl" style="width:130px; padding:4px 8px; text-align:right; font-size:12.5px;" placeholder="0" oninput="updateCashChange()">
+                <input type="number" id="cashTendered" class="input-ctrl"
+                  style="width:130px; padding:4px 8px; text-align:right; font-size:12.5px;" placeholder="0"
+                  oninput="updateCashChange()">
               </div>
               <div style="display:flex; justify-content:space-between; font-weight:700;">
                 <span>Kembalian:</span>
@@ -955,18 +1385,25 @@
       <section class="view-panel" id="view-queue">
         <div class="toolbar-row">
           <div>
-            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Antrean Kedatangan &amp; Check-In Resepsionis</strong>
-            <div style="font-size:12px; color:var(--muted);">Klik <strong>Konfirmasi Datang &amp; Mulai</strong> saat tamu tiba — timer kursi barber langsung berjalan &amp; Open Bill kursinya terbuka otomatis.</div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Antrean Kedatangan &amp;
+              Check-In Resepsionis</strong>
+            <div style="font-size:12px; color:var(--muted);">Klik <strong>Konfirmasi Datang &amp; Mulai</strong> saat
+              tamu tiba — timer kursi barber langsung berjalan &amp; Open Bill kursinya terbuka otomatis.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <select id="queueDateFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;" onchange="renderQueueView()">
+            <select id="queueDateFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;"
+              onchange="renderQueueView()">
               <option value="all">Semua Jadwal Aktif</option>
               <option value="today">Hari Ini Saja</option>
               <option value="upcoming">Besok &amp; Mendatang</option>
             </select>
-            <select id="queueBarberFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;" onchange="renderQueueView()"></select>
-            <input type="text" id="queueSearch" class="input-ctrl" style="width:200px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama / kode..." oninput="renderQueueView()">
-            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;" onclick="openWalkinModal()">+ Tamu Walk-In</button>
+            <select id="queueBarberFilter" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;"
+              onchange="renderQueueView()"></select>
+            <input type="text" id="queueSearch" class="input-ctrl"
+              style="width:200px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama / kode..."
+              oninput="renderQueueView()">
+            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;" onclick="openWalkinModal()">+
+              Tamu Walk-In</button>
           </div>
         </div>
         <div class="queue-grid" id="queueCardsGrid"></div>
@@ -976,12 +1413,16 @@
       <section class="view-panel" id="view-crm">
         <div class="toolbar-row">
           <div>
-            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Buku &amp; Kartu Tamu (Semua Kursi)</strong>
-            <div style="font-size:12px; color:var(--muted);">Kelola preferensi minuman, catatan tamu, dan status transaksi Payment Gateway.</div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">Buku &amp; Kartu Tamu
+              (Semua Kursi)</strong>
+            <div style="font-size:12px; color:var(--muted);">Kelola preferensi minuman, catatan tamu, dan status
+              transaksi Payment Gateway.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="crmSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama / HP..." oninput="renderCrmView()">
-            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;" onclick="openNewCustomerModal()">+ Tambah Tamu</button>
+            <input type="text" id="crmSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;"
+              placeholder="🔍 Cari nama / HP..." oninput="renderCrmView()">
+            <button type="button" class="btn-gold" style="width:auto; padding:8px 14px;"
+              onclick="openNewCustomerModal()">+ Tambah Tamu</button>
           </div>
         </div>
         <div class="data-table-wrap">
@@ -1028,12 +1469,15 @@
           <label class="field-label">Layanan Utama *</label>
           <select id="wiService" class="input-ctrl">
             <option value="The Cut" data-price="240000" data-dur="45">The Cut (Rp 240.000 · 45 mnt)</option>
-            <option value="The Shave / Trim" data-price="180000" data-dur="30">The Shave / Trim (Rp 180.000 · 30 mnt)</option>
-            <option value="The Cut & Shave / Trim" data-price="420000" data-dur="75">The Cut &amp; Shave / Trim (Rp 420.000 · 75 mnt)</option>
+            <option value="The Shave / Trim" data-price="180000" data-dur="30">The Shave / Trim (Rp 180.000 · 30 mnt)
+            </option>
+            <option value="The Cut & Shave / Trim" data-price="420000" data-dur="75">The Cut &amp; Shave / Trim (Rp
+              420.000 · 75 mnt)</option>
             <option value="The Ritual" data-price="590000" data-dur="95">The Ritual (Rp 590.000 · 95 mnt)</option>
           </select>
         </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--gold-bright); margin:10px 0 14px; cursor:pointer;">
+        <label
+          style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--gold-bright); margin:10px 0 14px; cursor:pointer;">
           <input type="checkbox" id="wiStartNow" checked style="accent-color:var(--gold);">
           <span>Langsung Konfirmasi Datang &amp; Mulai Timer Kursi sekarang</span>
         </label>
@@ -1050,10 +1494,14 @@
         <button type="button" class="btn-close" onclick="closeModal('modalNewCust')">&times;</button>
       </div>
       <form onsubmit="handleNewCustSubmit(event)">
-        <div class="field-group"><label class="field-label">Nama Lengkap *</label><input id="ncName" class="input-ctrl" required></div>
-        <div class="field-group"><label class="field-label">Nomor WhatsApp *</label><input id="ncPhone" class="input-ctrl" required placeholder="08xxxxxxxxxx"></div>
-        <div class="field-group"><label class="field-label">Email (opsional)</label><input id="ncEmail" class="input-ctrl" type="email"></div>
-        <div class="field-group"><label class="field-label">Catatan / Preferensi</label><textarea id="ncNotes" class="input-ctrl" rows="2"></textarea></div>
+        <div class="field-group"><label class="field-label">Nama Lengkap *</label><input id="ncName" class="input-ctrl"
+            required></div>
+        <div class="field-group"><label class="field-label">Nomor WhatsApp *</label><input id="ncPhone"
+            class="input-ctrl" required placeholder="08xxxxxxxxxx"></div>
+        <div class="field-group"><label class="field-label">Email (opsional)</label><input id="ncEmail"
+            class="input-ctrl" type="email"></div>
+        <div class="field-group"><label class="field-label">Catatan / Preferensi</label><textarea id="ncNotes"
+            class="input-ctrl" rows="2"></textarea></div>
         <button type="submit" class="btn-gold">Simpan Pelanggan</button>
       </form>
     </div>
@@ -1078,10 +1526,13 @@
         <button type="button" class="btn-close" onclick="closeReceiptModal()">&times;</button>
       </div>
       <div id="receiptBody" style="font-size:13px; line-height:1.55;"></div>
-      <div id="receiptPgSection" style="display:none; margin-top:12px; padding:12px; border:1px solid rgba(56,189,248,0.4); border-radius:8px; background:rgba(56,189,248,0.08); text-align:center;"></div>
+      <div id="receiptPgSection"
+        style="display:none; margin-top:12px; padding:12px; border:1px solid rgba(56,189,248,0.4); border-radius:8px; background:rgba(56,189,248,0.08); text-align:center;">
+      </div>
       <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
         <button type="button" class="btn-gold" style="flex:1;" onclick="printDigitalReceipt()">🖨️ Cetak Nota</button>
-        <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline" style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
+        <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline"
+          style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
       </div>
     </div>
   </div>
@@ -1293,10 +1744,10 @@
         GreenwoodAdminDB.syncPgTransactionsFromCloud().then(() => {
           loadLocalState();
           renderAll();
-        }).catch(() => {});
+        }).catch(() => { });
       }
       if (window.GreenwoodVouchers && GreenwoodVouchers.syncFromCloud) {
-        GreenwoodVouchers.syncFromCloud().catch(() => {});
+        GreenwoodVouchers.syncFromCloud().catch(() => { });
       }
     }
 
@@ -2015,7 +2466,7 @@
           qr.make();
           return qr.createDataURL(5, 6);
         }
-      } catch (e) {}
+      } catch (e) { }
       return '';
     }
 
@@ -2028,7 +2479,7 @@
       if (!wrap) return '';
       const canvas = wrap.querySelector('canvas');
       if (canvas && typeof canvas.toDataURL === 'function') {
-        try { return canvas.toDataURL('image/png'); } catch (e) {}
+        try { return canvas.toDataURL('image/png'); } catch (e) { }
       }
       const img = wrap.querySelector('img');
       if (img && img.src) return img.src;
@@ -2202,6 +2653,7 @@
           <span style="font-size:11px; color:var(--muted);">Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan</span><br>
           <code style="font-size:11.5px;">${esc(tx.receiptNumber)}</code> &bull; ${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}
         </div>
+        <div>Kasir: <strong>${esc(tx.cashierName || 'Kasir Greenwood')}</strong>${tx.cashierUsername ? ` <span style="color:var(--muted); font-size:11px;">(@${esc(tx.cashierUsername)})</span>` : ''}</div>
         <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
         <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
         <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
@@ -2217,7 +2669,7 @@
 
       // WA Receipt Link
       const cleanPhone = GreenwoodAdminDB.normalizePhoneDigits(tx.customerPhone);
-      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})${tx.rebookScheduleLabel ? `\n\n📅 Jadwal Kunjungan Berikutnya:\n${tx.rebookScheduleLabel}\nKode: ${tx.rebookBookingCode || '-'}` : ''}\n\nSampai jumpa kembali di Greenwood Barbers.`;
+      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nKasir: ${tx.cashierName || 'Kasir Greenwood'}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})${tx.rebookScheduleLabel ? `\n\n📅 Jadwal Kunjungan Berikutnya:\n${tx.rebookScheduleLabel}\nKode: ${tx.rebookBookingCode || '-'}` : ''}\n\nSampai jumpa kembali di Greenwood Barbers.`;
       const waBtn = document.getElementById('receiptWaBtn');
       waBtn.href = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}` : '#';
       waBtn.style.display = cleanPhone ? 'inline-flex' : 'none';
@@ -2264,7 +2716,7 @@
           } else if (qrWrap && typeof QRCode !== 'undefined') {
             try {
               new QRCode(qrWrap, { text: tx.pgQrString, width: 180, height: 180 });
-            } catch (e) {}
+            } catch (e) { }
           }
         }
 
@@ -2423,8 +2875,8 @@
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                 <strong style="font-size:15px;">${esc(b.guestName || 'Tamu')}</strong>
                 ${isInProg
-                  ? `<span class="chair-badge running">⏱ Berjalan <span data-started-at="${b.startedAt || Date.now()}">${formatElapsed(b.startedAt || Date.now())}</span></span>`
-                  : `<span class="chair-badge draft">Terkonfirmasi</span>`}
+            ? `<span class="chair-badge running">⏱ Berjalan <span data-started-at="${b.startedAt || Date.now()}">${formatElapsed(b.startedAt || Date.now())}</span></span>`
+            : `<span class="chair-badge draft">Terkonfirmasi</span>`}
               </div>
               <div style="font-size:12.5px; color:var(--gold-bright); font-weight:600;">
                 ${formatDateShort(b.dateKey)} &bull; ${esc(b.timeSlot || '')} WIB
@@ -2438,8 +2890,8 @@
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               ${!isInProg
-                ? `<button type="button" class="btn-start" style="flex:1;" onclick="confirmGuestArrival('${safeCodeJs}')">▶ Konfirmasi Datang &amp; Mulai</button>`
-                : `<button type="button" class="btn-pay-jump" style="flex:1;" onclick="jumpToChairBill('${safeCodeJs}')">💳 Buka Tagihan Kursi</button>`}
+            ? `<button type="button" class="btn-start" style="flex:1;" onclick="confirmGuestArrival('${safeCodeJs}')">▶ Konfirmasi Datang &amp; Mulai</button>`
+            : `<button type="button" class="btn-pay-jump" style="flex:1;" onclick="jumpToChairBill('${safeCodeJs}')">💳 Buka Tagihan Kursi</button>`}
               <button type="button" class="btn-outline" onclick="openGuestCardByBooking('${safeCodeJs}')">🪞 Kartu</button>
             </div>
           </div>
@@ -2640,4 +3092,5 @@
     }
   </script>
 </body>
+
 </html>
