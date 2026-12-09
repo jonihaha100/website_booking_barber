@@ -1806,6 +1806,7 @@
           });
         }
 
+        const pgChk = (pgRes && pgRes.checkout) || {};
         const txRecord = GreenwoodAdminDB.createTransaction({
           customerId: bill.customerId || null,
           customerName: bill.customerName || 'Walk-In Guest',
@@ -1826,20 +1827,20 @@
           changeDue: changeDue,
           rebooked: rebooked,
           pendingBookingCode: isIpay ? targetBookingCode : '',
-          pgOrderId: pgRes ? (pgRes.refNo || pgRes.orderId || '') : '',
+          pgOrderId: pgRes ? (pgRes.refNo || pgChk.refNo || pgRes.orderId || '') : '',
           pgProvider: isIpay ? 'ipay88' : '',
           pgStatus: pgRes ? (pgRes.status || 'PENDING') : 'PAID',
-          pgChannel: pgRes ? (pgRes.channel || pm) : '',
-          pgPaymentId: pgRes ? (pgRes.paymentId || '') : '',
+          pgChannel: pgChk.paymentLabel || (pgRes ? (pgRes.channel || pm) : ''),
+          pgPaymentId: pgChk.paymentId || (pgRes ? (pgRes.paymentId || '') : ''),
           pgApiTitle: pgRes ? (pgRes.apiTitle || '') : '',
-          pgCheckoutId: pgRes ? (pgRes.checkoutId || '') : '',
-          pgSignature: pgRes ? (pgRes.signature || '') : '',
-          pgExpiredDate: pgRes ? (pgRes.expiredDate || '') : '',
+          pgCheckoutId: pgChk.checkoutId || (pgRes ? (pgRes.checkoutId || '') : ''),
+          pgSignature: pgChk.signature || (pgRes ? (pgRes.signature || '') : ''),
+          pgExpiredDate: pgChk.expiredDate || (pgRes ? (pgRes.expiredDate || '') : ''),
           pgError: pgRes && !pgRes.ok ? (pgRes.error || pgRes.message || '') : '',
-          pgQrString: pgRes ? (pgRes.qrString || '') : '',
-          pgQrImageUrl: pgRes ? (pgRes.qrImageUrl || '') : '',
-          pgVaNumber: pgRes ? (pgRes.vaNumber || '') : '',
-          pgCheckoutUrl: pgRes ? (pgRes.checkoutUrl || '') : '',
+          pgQrString: pgChk.qrString || (pgRes ? (pgRes.qrString || '') : ''),
+          pgQrImageUrl: pgChk.qrImageUrl || (pgRes ? (pgRes.qrImageUrl || '') : ''),
+          pgVaNumber: pgChk.vaNumber || (pgRes ? (pgRes.vaNumber || '') : ''),
+          pgCheckoutUrl: pgChk.checkoutUrl || pgChk.pgRedirectUrl || (pgRes ? (pgRes.checkoutUrl || '') : ''),
           pgResponseUrl: pgRes ? (pgRes.responseUrl || '') : '',
           pgBackendUrl: pgRes ? (pgRes.backendUrl || '') : '',
           pgMode: pgRes ? (pgRes.mode || '') : '',
