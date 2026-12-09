@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v25"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v26"></script>
   <script src="assets/greenwood-guest-card.js?v=20261209_v24"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261209_v24"></script>
@@ -896,10 +896,53 @@
               </div>
             </div>
 
-            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-bright); margin:12px 0; cursor:pointer;">
-              <input type="checkbox" id="billRebooked" style="accent-color:var(--gold);">
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-bright); margin:12px 0 6px; cursor:pointer;">
+              <input type="checkbox" id="billRebooked" style="accent-color:var(--gold);" onchange="toggleBillRebookPanel()">
               <span>📅 Tamu menjadwalkan kunjungan berikutnya (Rebooking)</span>
             </label>
+            <div id="billRebookPanel" style="display:none; background:rgba(197,155,72,0.08); border:1px dashed var(--gold); border-radius:8px; padding:10px; margin-bottom:12px; font-size:12px;">
+              <div style="font-weight:700; color:var(--gold-bright); margin-bottom:6px;">🗓️ Jadwal Kunjungan Berikutnya (Auto-Sync Kalender)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+                <div>
+                  <label style="font-size:10px; color:var(--muted); display:block;">Tanggal (Hindari Selasa)</label>
+                  <input type="date" id="billRebookDate" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;">
+                </div>
+                <div>
+                  <label style="font-size:10px; color:var(--muted); display:block;">Jam Sesi (WIB)</label>
+                  <select id="billRebookTime" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;">
+                    <option value="10:00">10:00 WIB</option>
+                    <option value="11:00" selected>11:00 WIB</option>
+                    <option value="12:00">12:00 WIB</option>
+                    <option value="13:00">13:00 WIB</option>
+                    <option value="14:00">14:00 WIB</option>
+                    <option value="15:00">15:00 WIB</option>
+                    <option value="16:00">16:00 WIB</option>
+                    <option value="17:00">17:00 WIB</option>
+                    <option value="18:00">18:00 WIB</option>
+                    <option value="19:00">19:00 WIB</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <div>
+                  <label style="font-size:10px; color:var(--muted); display:block;">Barber</label>
+                  <select id="billRebookBarber" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;">
+                    <option value="barber-jay|Jay">Jay</option>
+                    <option value="barber-aden|Aden">Aden</option>
+                    <option value="barber-nando|Nando">Nando</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10px; color:var(--muted); display:block;">Layanan</label>
+                  <select id="billRebookService" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;">
+                    <option value="pkg-cut">The Cut (Rp 240k)</option>
+                    <option value="pkg-shave-trim">The Shave / Trim (Rp 180k)</option>
+                    <option value="pkg-cut-shave-trim">The Cut &amp; Shave (Rp 420k)</option>
+                    <option value="pkg-ritual">The Ritual (Rp 590k)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
 
             <button type="button" class="btn-gold" id="btnExecutePay" onclick="executeChairCheckout()">
               ✓ Selesaikan Bayar &amp; Stop Timer Kursi
@@ -1644,6 +1687,26 @@
       GreenwoodAdminDB.saveOpenBill(selectedChairId, { tip: amt });
       renderSelectedBill();
     }
+    function toggleBillRebookPanel() {
+      const cb = document.getElementById('billRebooked');
+      const panel = document.getElementById('billRebookPanel');
+      if (!cb || !panel) return;
+      panel.style.display = cb.checked ? 'block' : 'none';
+      if (cb.checked) {
+        const dEl = document.getElementById('billRebookDate');
+        if (dEl && !dEl.value && GreenwoodAdminDB.getDefaultRebookDateKey) {
+          dEl.value = GreenwoodAdminDB.getDefaultRebookDateKey(21);
+        }
+        const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+        const bSel = document.getElementById('billRebookBarber');
+        if (bSel && bill && bill.barberName) {
+          const matchOpt = Array.from(bSel.options).find(o => o.value.toLowerCase().includes(String(bill.barberName).toLowerCase()));
+          if (matchOpt) bSel.value = matchOpt.value;
+        }
+      }
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, { rebooked: cb.checked });
+    }
+
     function setBillPayment(method) {
       GreenwoodAdminDB.saveOpenBill(selectedChairId, { paymentMethod: method });
       renderSelectedBill();
@@ -1806,6 +1869,25 @@
           });
         }
 
+        let rebookRes = null;
+        if (rebooked && GreenwoodAdminDB.createRebookingFromCheckout) {
+          const rbDate = document.getElementById('billRebookDate')?.value || GreenwoodAdminDB.getDefaultRebookDateKey(21);
+          const rbTime = document.getElementById('billRebookTime')?.value || '11:00';
+          const rbBarberRaw = (document.getElementById('billRebookBarber')?.value || `${bill.barberId || 'barber-jay'}|${bill.barberName || 'Jay'}`).split('|');
+          const rbSvc = document.getElementById('billRebookService')?.value || 'pkg-cut';
+          rebookRes = GreenwoodAdminDB.createRebookingFromCheckout({
+            dateKey: rbDate,
+            timeSlot: rbTime,
+            barberId: rbBarberRaw[0] || 'barber-jay',
+            barberName: rbBarberRaw[1] || bill.barberName || 'Jay',
+            packageId: rbSvc,
+            guestName: bill.customerName || 'Walk-In Guest',
+            guestPhone: bill.customerPhone || '',
+            guestEmail: bill.customerEmail || '',
+            sourceReceipt: targetBookingCode || bill.chairLabel
+          });
+        }
+
         const pgChk = (pgRes && pgRes.checkout) || {};
         const txRecord = GreenwoodAdminDB.createTransaction({
           customerId: bill.customerId || null,
@@ -1826,6 +1908,8 @@
           cashTendered: cashTendered,
           changeDue: changeDue,
           rebooked: rebooked,
+          rebookBookingCode: rebookRes ? rebookRes.bookingCode : '',
+          rebookScheduleLabel: rebookRes ? rebookRes.scheduleLabel : '',
           pendingBookingCode: isIpay ? targetBookingCode : '',
           pgOrderId: pgRes ? (pgRes.refNo || pgChk.refNo || pgRes.orderId || '') : '',
           pgProvider: isIpay ? 'ipay88' : '',
@@ -1870,6 +1954,10 @@
         if (!isPendingPg) {
           GreenwoodAdminDB.clearOpenBill(selectedChairId);
           document.getElementById('cashTendered').value = '';
+          const rbCb = document.getElementById('billRebooked');
+          const rbPan = document.getElementById('billRebookPanel');
+          if (rbCb) rbCb.checked = false;
+          if (rbPan) rbPan.style.display = 'none';
         } else {
           GreenwoodAdminDB.saveOpenBill(selectedChairId, { pgOrderId: txRecord.pgOrderId, bookingCode: targetBookingCode });
         }
@@ -2048,6 +2136,7 @@
           <div class="pr-sum-row"><span>Kembalian</span><span>${rupiah(tx.changeDue)}</span></div>
         ` : ''}
         <div class="pr-status-bar">${isPending ? 'STATUS : MENUNGGU PEMBAYARAN' : 'STATUS : LUNAS'}</div>
+        ${tx.rebookScheduleLabel ? `<div class="pr-cut-box" style="margin-top:6px;"><div class="pr-cut-title">Jadwal Kunjungan Berikutnya</div><div style="font-size:9.5px; font-weight:700;">${esc(tx.rebookScheduleLabel)}</div>${tx.rebookBookingCode ? `<div style="font-size:9px;">Kode Booking: ${esc(tx.rebookBookingCode)}</div>` : ''}</div>` : ''}
         ${pgPrintHtml}
         <hr class="pr-rule">
         <div class="pr-footer">
@@ -2122,12 +2211,13 @@
         <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px; color:var(--gold-bright); margin-top:4px;"><span>TOTAL</span><span>${rupiah(tx.total)}</span></div>
         ${tx.paymentMethod === 'Cash' ? `<div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);"><span>Tunai: ${rupiah(tx.cashTendered)}</span><span>Kembali: ${rupiah(tx.changeDue)}</span></div>` : ''}
         ${cutPreviewHtml}
+        ${tx.rebookScheduleLabel ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(197,155,72,0.14); border:1px solid var(--gold); color:var(--gold-bright); font-size:12px;">📅 <strong>Rebooking Terjadwal:</strong> ${esc(tx.rebookScheduleLabel)}${tx.rebookBookingCode ? ` · Kode: <code>${esc(tx.rebookBookingCode)}</code>` : ''}</div>` : ''}
         ${durInfo}
       `;
 
       // WA Receipt Link
       const cleanPhone = GreenwoodAdminDB.normalizePhoneDigits(tx.customerPhone);
-      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})\n\nSampai jumpa kembali di Greenwood Barbers.`;
+      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})${tx.rebookScheduleLabel ? `\n\n📅 Jadwal Kunjungan Berikutnya:\n${tx.rebookScheduleLabel}\nKode: ${tx.rebookBookingCode || '-'}` : ''}\n\nSampai jumpa kembali di Greenwood Barbers.`;
       const waBtn = document.getElementById('receiptWaBtn');
       waBtn.href = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}` : '#';
       waBtn.style.display = cleanPhone ? 'inline-flex' : 'none';

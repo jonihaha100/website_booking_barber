@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v25"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v26"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
@@ -3723,23 +3723,27 @@
       background: rgba(2, 7, 4, 0.85);
       backdrop-filter: blur(8px);
       display: none;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
+      overflow-y: auto;
       z-index: 1000;
-      padding: 20px;
+      padding: 24px 16px;
+      box-sizing: border-box;
     }
 
     .portal-modal-box {
       background: rgba(9, 28, 19, 0.96);
       border: 1.5px solid var(--accent-gold);
       border-radius: 12px;
-      padding: 28px 24px;
+      padding: 24px 22px;
       width: 100%;
       max-width: 620px;
-      max-height: 90vh;
-      overflow-y: auto;
+      margin: auto;
+      max-height: none;
+      overflow-y: visible;
       box-shadow: 0 16px 50px rgba(0, 0, 0, 0.9);
       position: relative;
+      box-sizing: border-box;
     }
 
     .modal-title {
@@ -6153,10 +6157,18 @@
       margin-top: 8px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 145px;
+      gap: 6px;
+      max-height: 165px;
       overflow-y: auto;
+      padding-right: 10px;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(197, 155, 72, 0.45) transparent;
     }
+
+    .pg-recent-list::-webkit-scrollbar { width: 5px; }
+    .pg-recent-list::-webkit-scrollbar-track { background: transparent; }
+    .pg-recent-list::-webkit-scrollbar-thumb { background: rgba(197, 155, 72, 0.45); border-radius: 99px; }
 
     .pg-recent-item {
       display: flex;
@@ -6171,7 +6183,7 @@
     }
 
     .btn-pg-mini {
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 5px;
       font-size: 10.5px;
       font-weight: 700;
@@ -6180,6 +6192,7 @@
       background: rgba(56, 189, 248, 0.14);
       color: #bae6fd;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .btn-pg-mini:hover {
@@ -6730,11 +6743,64 @@
               </div>
             </div>
 
-            <!-- REBOOKING AT CHECKOUT (CLIENT KPI SPEC) -->
+            <!-- REBOOKING AT CHECKOUT (CLIENT KPI SPEC — FULL REAL SCHEDULER) -->
             <label class="pos-rebook-box" style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--accent-gold-bright); cursor: pointer; margin-top: 14px; background: rgba(197, 155, 72, 0.1); padding: 8px 10px; border-radius: 6px; border: 1px dashed var(--accent-gold);">
-              <input type="checkbox" id="posRebookedNextVisit" style="accent-color: var(--accent-gold);">
+              <input type="checkbox" id="posRebookedNextVisit" style="accent-color: var(--accent-gold);" onchange="togglePosRebookPanel()">
               <span>📅 Tamu Menjadwalkan Kunjungan Berikutnya (Rebooking at Checkout)</span>
             </label>
+            <div id="posRebookSchedulePanel" style="display: none; margin-top: 8px; padding: 10px; border-radius: 8px; background: rgba(197, 155, 72, 0.08); border: 1px solid rgba(197, 155, 72, 0.35);">
+              <div style="font-size: 11px; font-weight: 700; color: var(--accent-gold-bright); margin-bottom: 8px;">🗓️ Detail Jadwal Kunjungan Berikutnya (Otomatis masuk Buku Tamu &amp; Google Kalender)</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Tanggal (Hindari Selasa)</label>
+                  <input type="date" id="posRebookDate" class="form-control" style="padding: 6px 8px; font-size: 12px;">
+                </div>
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Jam Sesi (WIB)</label>
+                  <select id="posRebookTime" class="form-control" style="padding: 6px 8px; font-size: 12px;">
+                    <option value="10:00">10:00 WIB</option>
+                    <option value="11:00" selected>11:00 WIB</option>
+                    <option value="12:00">12:00 WIB</option>
+                    <option value="13:00">13:00 WIB</option>
+                    <option value="14:00">14:00 WIB</option>
+                    <option value="15:00">15:00 WIB</option>
+                    <option value="16:00">16:00 WIB</option>
+                    <option value="17:00">17:00 WIB</option>
+                    <option value="18:00">18:00 WIB</option>
+                    <option value="19:00">19:00 WIB</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Barber</label>
+                  <select id="posRebookBarber" class="form-control" style="padding: 6px 8px; font-size: 12px;">
+                    <option value="barber-jay|Jay">Jay</option>
+                    <option value="barber-aden|Aden">Aden</option>
+                    <option value="barber-nando|Nando">Nando</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Layanan</label>
+                  <select id="posRebookService" class="form-control" style="padding: 6px 8px; font-size: 12px;">
+                    <option value="pkg-cut">The Cut (Rp 240k)</option>
+                    <option value="pkg-shave-trim">The Shave / Trim (Rp 180k)</option>
+                    <option value="pkg-cut-shave-trim">The Cut &amp; Shave (Rp 420k)</option>
+                    <option value="pkg-ritual">The Ritual (Rp 590k)</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Nama Tamu (opsional jika Walk-In)</label>
+                  <input type="text" id="posRebookGuestName" class="form-control" style="padding: 6px 8px; font-size: 12px;" placeholder="Nama tamu...">
+                </div>
+                <div>
+                  <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">No. WA Tamu (untuk pengingat)</label>
+                  <input type="tel" id="posRebookGuestPhone" class="form-control" style="padding: 6px 8px; font-size: 12px;" placeholder="08xxxxxxxxxx">
+                </div>
+              </div>
+            </div>
 
             <!-- CHECKOUT BUTTON -->
             <button type="button" id="btnPosExecuteCheckout" class="btn-gate-unlock" style="margin-top: 14px;" onclick="executeCheckout()">
@@ -8669,8 +8735,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <!-- Dynamically generated receipt -->
       </div>
 
+      <!-- TOGGLE PANEL CEK PG (TERLIPAT RAPI SAAT NOTA CASH, OTOMATIS TERBUKA SAAT NOTA iPay88) -->
+      <button type="button" id="btnTogglePosPgPanel" onclick="togglePosPgCheckPanel()" style="display:none; width:100%; margin:0 0 12px; padding:8px 12px; border-radius:8px; border:1px dashed rgba(56,189,248,0.45); background:rgba(3,12,8,0.55); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer; text-align:left;">
+        ⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾
+      </button>
       <!-- PANEL CEK TRANSAKSI PAYMENT GATEWAY (TERINTEGRASI DI NOTA KASIR, TIDAK IKUT TERCETAK) -->
-      <div class="pg-panel-box" id="posPgCheckPanel" style="margin-top: 12px; margin-bottom: 14px;">
+      <div class="pg-panel-box" id="posPgCheckPanel" style="margin-top: 10px; margin-bottom: 14px;">
         <div class="pg-panel-title">
           <span>⚡ Cek Transaksi Payment Gateway</span>
           <span id="posPgProviderBadge" style="font-size: 10px; opacity: 0.9;">SANDBOX</span>
@@ -10804,6 +10874,29 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const isPendingIpay88 = Boolean(ipay88ChannelKey && String(pgMeta.pgStatus || 'PENDING').toUpperCase() === 'PENDING');
 
+      // REBOOKING AT CHECKOUT: Buat reservasi nyata kunjungan berikutnya + sinkron Google Kalender!
+      const isRebookedChecked = Boolean(document.getElementById('posRebookedNextVisit')?.checked);
+      let rebookRes = null;
+      if (isRebookedChecked && typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.createRebookingFromCheckout) {
+        const rbDate = document.getElementById('posRebookDate')?.value || GreenwoodAdminDB.getDefaultRebookDateKey(21);
+        const rbTime = document.getElementById('posRebookTime')?.value || '11:00';
+        const rbBarberRaw = (document.getElementById('posRebookBarber')?.value || `${barberId}|${barberName}`).split('|');
+        const rbSvc = document.getElementById('posRebookService')?.value || 'pkg-cut';
+        const rbName = (document.getElementById('posRebookGuestName')?.value || '').trim() || custName;
+        const rbPhone = (document.getElementById('posRebookGuestPhone')?.value || '').trim() || (custPhone !== '-' ? custPhone : '');
+        rebookRes = GreenwoodAdminDB.createRebookingFromCheckout({
+          dateKey: rbDate,
+          timeSlot: rbTime,
+          barberId: rbBarberRaw[0] || barberId,
+          barberName: rbBarberRaw[1] || barberName,
+          packageId: rbSvc,
+          guestName: rbName,
+          guestPhone: rbPhone,
+          guestEmail: custEmail !== 'salretailventures@gmail.com' ? custEmail : '',
+          sourceReceipt: targetBookingCode || 'Kasir POS'
+        });
+      }
+
       const txRecord = GreenwoodAdminDB.createTransaction(Object.assign({
         customerId: currentSelectedCustomerId || null,
         customerName: custName,
@@ -10819,6 +10912,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         paymentMethod: posPaymentMethod,
         pgOrderId: manualPgOrderId,
         pendingBookingCode: isPendingIpay88 ? targetBookingCode : '',
+        rebooked: isRebookedChecked,
+        rebookBookingCode: rebookRes ? rebookRes.bookingCode : '',
+        rebookScheduleLabel: rebookRes ? rebookRes.scheduleLabel : '',
         cashTendered: tendered,
         changeDue: change,
         notes: (currentSelectedCustomerId ? (document.getElementById('posInternalNotesText').textContent || "") : "Kasir POS Walk-in")
@@ -10843,7 +10939,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       lastCompletedTransaction = txRecord;
       renderDigitalReceipt(txRecord);
-      document.getElementById('modalReceipt').style.display = 'flex';
+      const modalRecEl = document.getElementById('modalReceipt');
+      modalRecEl.style.display = 'flex';
+      modalRecEl.scrollTop = 0;
+      const rbCb = document.getElementById('posRebookedNextVisit');
+      const rbPan = document.getElementById('posRebookSchedulePanel');
+      if (rbCb) rbCb.checked = false;
+      if (rbPan) rbPan.style.display = 'none';
       if (isPendingIpay88 && txRecord.pgOrderId) {
         startReceiptPgAutoPoll(txRecord.pgOrderId);
       }
@@ -11048,6 +11150,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <span>Kembalian:</span>
           <span>${formatRupiah(tx.changeDue)}</span>
         </div>` : ''}
+        ${tx.rebookScheduleLabel ? `
+        <div class="thermal-receipt-divider"></div>
+        <div class="thermal-receipt-center" style="background:#fefce8; border:1px dashed #a16207; border-radius:6px; padding:7px; margin:6px 0; color:#713f12; font-size:11px;">
+          <div style="font-weight:800;">📅 JADWAL KUNJUNGAN BERIKUTNYA</div>
+          <div style="margin-top:2px; font-weight:700;">${escapeHtml(tx.rebookScheduleLabel)}</div>
+          ${tx.rebookBookingCode ? `<div style="font-size:10px; margin-top:2px;">Kode Booking: <strong>${escapeHtml(tx.rebookBookingCode)}</strong></div>` : ''}
+        </div>` : ''}
         <div class="thermal-receipt-divider"></div>
         <div class="thermal-receipt-center" style="font-size: 11px; margin-top: 10px;">
           Terima kasih atas kunjungan Anda.<br>
@@ -11055,10 +11164,22 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
       `;
 
-      // Sinkronkan panel Cek PG yang menyatu di dalam Modal Nota Kasir
+      // Sinkronkan panel Cek PG: HANYA pre-fill dan auto-buka jika transaksi benar-benar memakai Payment Gateway!
+      const pgPanel = document.getElementById('posPgCheckPanel');
+      const pgToggleBtn = document.getElementById('btnTogglePosPgPanel');
       const pgInp = document.getElementById('posPgCheckOrderInput');
       if (pgInp) {
-        pgInp.value = tx.pgOrderId || tx.receiptNumber || '';
+        pgInp.value = tx.pgOrderId || '';
+      }
+      if (pgPanel && pgToggleBtn) {
+        if (tx.pgOrderId) {
+          pgPanel.style.display = 'block';
+          pgToggleBtn.style.display = 'none';
+        } else {
+          pgPanel.style.display = 'none';
+          pgToggleBtn.style.display = 'block';
+          pgToggleBtn.textContent = '⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾';
+        }
       }
       const resBox = document.getElementById('posPgCheckResult');
       if (resBox) {
@@ -11088,13 +11209,54 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
     }
 
+    function togglePosRebookPanel() {
+      const cb = document.getElementById('posRebookedNextVisit');
+      const panel = document.getElementById('posRebookSchedulePanel');
+      if (!cb || !panel) return;
+      panel.style.display = cb.checked ? 'block' : 'none';
+      if (cb.checked) {
+        const dEl = document.getElementById('posRebookDate');
+        if (dEl && !dEl.value && typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getDefaultRebookDateKey) {
+          dEl.value = GreenwoodAdminDB.getDefaultRebookDateKey(21);
+        }
+        const curBarberSel = document.getElementById('posBarberSelect');
+        const rbBarberSel = document.getElementById('posRebookBarber');
+        if (curBarberSel && rbBarberSel) {
+          const curName = curBarberSel.options[curBarberSel.selectedIndex]?.text.split(' (')[0] || '';
+          const hit = Array.from(rbBarberSel.options).find(o => o.value.toLowerCase().includes(curName.toLowerCase()));
+          if (hit) rbBarberSel.value = hit.value;
+        }
+        const nameEl = document.getElementById('posRebookGuestName');
+        const phoneEl = document.getElementById('posRebookGuestPhone');
+        if (currentSelectedCustomerId && typeof GreenwoodAdminDB !== 'undefined') {
+          const c = GreenwoodAdminDB.getCustomerById(currentSelectedCustomerId);
+          if (c) {
+            if (nameEl) nameEl.value = c.name || '';
+            if (phoneEl) phoneEl.value = (c.phone && c.phone !== '-') ? c.phone : '';
+          }
+        }
+      }
+    }
+
+    function togglePosPgCheckPanel() {
+      const panel = document.getElementById('posPgCheckPanel');
+      const btn = document.getElementById('btnTogglePosPgPanel');
+      if (!panel) return;
+      const isHidden = panel.style.display === 'none';
+      panel.style.display = isHidden ? 'block' : 'none';
+      if (btn) btn.textContent = isHidden
+        ? '⚡ Sembunyikan Panel Cek Payment Gateway ▴'
+        : '⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾';
+      if (isHidden && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
+    }
+
     function printReceipt() {
       const content = document.getElementById('thermalReceiptContent').innerHTML;
       const win = window.open('', '', 'height=600,width=400');
       if (!win) return;
       win.document.title = 'Cetak Nota Greenwood';
       const styleEl = win.document.createElement('style');
-      styleEl.textContent = 'body{font-family:monospace;font-size:12px;padding:15px;line-height:1.4}.thermal-receipt-center{text-align:center;margin-bottom:10px}.thermal-receipt-divider{border-top:1px dashed #333;margin:8px 0}.thermal-receipt-row{display:flex;justify-content:space-between;margin-bottom:3px}';
+      styleEl.textContent = 'body{font-family:monospace;font-size:12px;padding:15px;line-height:1.4;color:#000}.thermal-receipt-center{text-align:center;margin-bottom:10px}.thermal-receipt-divider{border-top:1px dashed #333;margin:8px 0}.thermal-receipt-row{display:flex;justify-content:space-between;margin-bottom:3px}button{display:none!important}';
       win.document.head.appendChild(styleEl);
       win.document.body.innerHTML = content;
       win.focus();
@@ -11129,7 +11291,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (tx.discount > 0) msg += `• Diskon : -${formatRupiah(tx.discount)}\n`;
       if (tx.tip > 0) msg += `• Tip Barber : ${formatRupiah(tx.tip)}\n`;
       msg += `\n*TOTAL : ${formatRupiah(tx.total)}*\n` +
-        `Metode : ${tx.paymentMethod}\n\n` +
+        `Metode : ${tx.paymentMethod}\n` +
+        (tx.rebookScheduleLabel ? `\n📅 *Jadwal Kunjungan Berikutnya:*\n${tx.rebookScheduleLabel}\nKode Booking: *${tx.rebookBookingCode || '-'}*\n` : '') + `\n` +
         `Terima kasih atas kunjungan Anda di Greenwood Barbers.\n\n` +
         `Bagaimana pengalaman grooming Anda hari ini? Berikan ulasan singkat Anda di sini:\n` +
         `👉 https://greenwood.id/review.html?receipt=${encodeURIComponent(tx.receiptNumber)}&barber=${encodeURIComponent(tx.barberName)}&name=${encodeURIComponent(tx.customerName)}&phone=${encodeURIComponent(cleanPhone)}`;

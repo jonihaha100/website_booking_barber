@@ -959,6 +959,9 @@
         pgPaidAt: initialPgStatus === 'PAID' ? now.toISOString() : '',
         pgCheckedAt: '',
         pendingBookingCode: txData.pendingBookingCode || '',
+        rebooked: Boolean(txData.rebooked),
+        rebookBookingCode: txData.rebookBookingCode || '',
+        rebookScheduleLabel: txData.rebookScheduleLabel || '',
         cashTendered: txData.cashTendered || 0,
         changeDue: txData.changeDue || 0,
         barberServiceCommission: serviceComm,
@@ -1042,6 +1045,8 @@
         pgIssuerBank: txRecord.pgIssuerBank || '',
         pgPaidAt: txRecord.pgPaidAt || '',
         paymentCountedInSpend: isPaidNow,
+        rebookedAtCheckout: Boolean(txRecord.rebooked),
+        rebookBookingCode: txRecord.rebookBookingCode || '',
         notes: txRecord.notes
       };
 
@@ -4258,6 +4263,131 @@
           body: JSON.stringify(payload)
         }).catch(() => {});
       } catch (e) {}
+    },
+
+    /**
+     * Hitung tanggal default Rebooking (+21 hari ke depan, hindari hari Selasa libur operasional).
+     */
+    getDefaultRebookDateKey: function(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + (Number(daysAhead) || 21));
+      if (d.getDay() === 2) d.setDate(d.getDate() + 1); // Skip Tuesday (tutup)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    },
+
+    /**
+     * Buat reservasi kunjungan berikutnya secara nyata saat kasir mencentang Rebooking at Checkout.
+     * Menyimpan ke GreenwoodBookingStore lokal + sinkron ke Google Calendar & Cloud Master Vault.
+     */
+    createRebookingFromCheckout: function(opts) {
+      const p = opts || {};
+      let dateKey = String(p.dateKey || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+        dateKey = this.getDefaultRebookDateKey(21);
+      }
+      const timeSlot = String(p.timeSlot || '11:00').trim() || '11:00';
+      const guestName = String(p.guestName || 'Walk-In Guest').trim() || 'Walk-In Guest';
+      const guestPhone = String(p.guestPhone || '').trim();
+      const guestEmail = String(p.guestEmail || '').trim();
+      const barberId = String(p.barberId || 'barber-jay').trim();
+      const barberName = String(p.barberName || 'Jay').trim();
+
+      const pkgCatalog = [
+        { id: 'pkg-cut', name: 'The Cut', price: 240000, duration: 45 },
+        { id: 'pkg-shave-trim', name: 'The Shave / Trim', price: 180000, duration: 30 },
+        { id: 'pkg-cut-shave-trim', name: 'The Cut & Shave / Trim', price: 420000, duration: 75 },
+        { id: 'pkg-ritual', name: 'The Ritual', price: 590000, duration: 95 }
+      ];
+      const rawSvc = String(p.packageId || p.serviceName || 'pkg-cut').toLowerCase();
+      const pkg = pkgCatalog.find(s => s.id === rawSvc || s.name.toLowerCase() === rawSvc) || pkgCatalog[0];
+
+      const dParts = dateKey.split('-').map(Number);
+      const dObj = new Date(dParts[0], (dParts[1] || 1) - 1, dParts[2] || 1);
+      const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const dayFull = `${dayNames[dObj.getDay()]}, ${dObj.getDate()} ${monthNames[dObj.getMonth()]} ${dObj.getFullYear()}`;
+      const bookingCode = `GWB-RB-${dateKey.replace(/-/g, '').slice(2)}-${String(Math.floor(100 + Math.random() * 900))}`;
+      const scheduleLabel = `${dayFull} @ ${timeSlot} WIB (${barberName} • ${pkg.name})`;
+
+      const record = {
+        bookingCode: bookingCode,
+        guestName: guestName,
+        guestPhone: guestPhone || '-',
+        guestEmail: guestEmail,
+        guestNotes: `Rebooking at Checkout (dari nota ${p.sourceReceipt || 'POS'})`,
+        dateKey: dateKey,
+        dayFull: dayFull,
+        timeSlot: timeSlot,
+        totalDuration: pkg.duration,
+        totalPrice: pkg.price,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        serviceName: pkg.name,
+        addons: [],
+        barberId: barberId,
+        assignedBarberId: barberId,
+        assignedBarberName: barberName,
+        status: 'Confirmed',
+        source: 'rebooking_pos',
+        timestamp: Date.now()
+      };
+
+      if (typeof window !== 'undefined' && window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.addBooking === 'function') {
+        window.GreenwoodBookingStore.addBooking(record);
+      }
+
+      // Sinkron ke Google Calendar + Master Vault + Email/WA Konfirmasi Otomatis
+      const webhookUrl = getDbCloudWebhookUrl();
+      if (webhookUrl && typeof fetch !== 'undefined') {
+        const gcalPayload = {
+          action: 'create_booking',
+          lang: 'id',
+          bookingCode: bookingCode,
+          pass_code: bookingCode,
+          name: guestName,
+          guestName: guestName,
+          guestPhone: guestPhone && guestPhone !== '-' ? guestPhone : '',
+          guestEmail: guestEmail,
+          barber: barberName,
+          barberName: barberName,
+          service: pkg.name,
+          packageName: pkg.name,
+          serviceName: pkg.name,
+          dateKey: dateKey,
+          timeSlot: timeSlot,
+          totalDuration: pkg.duration,
+          totalPrice: pkg.price,
+          total: pkg.price,
+          guestNotes: record.guestNotes,
+          maps_link: 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA',
+          mapsLink: 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA'
+        };
+        try {
+          fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(gcalPayload)
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      this.logActivity(
+        'Rebooking di Kasir',
+        `${guestName} dijadwalkan kunjungan berikutnya: ${scheduleLabel} [Kode: ${bookingCode}]`,
+        'booking'
+      );
+
+      return {
+        ok: true,
+        bookingCode: bookingCode,
+        dateKey: dateKey,
+        timeSlot: timeSlot,
+        barberName: barberName,
+        serviceName: pkg.name,
+        scheduleLabel: scheduleLabel,
+        record: record
+      };
     }
   };
 
