@@ -10531,8 +10531,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           }
         }
 
-        const noteText = cust.internalNotes ? `"${cust.internalNotes}"` : "Belum ada catatan formula khusus. Klik edit untuk menambahkan.";
-        const prefNote = prefBarber ? ` &bull; <span style="color:#4ade80;">Barber Langganan: ${prefBarber}</span>` : "";
+        const noteText = cust.internalNotes ? `"${escapeHtml(cust.internalNotes)}"` : "Belum ada catatan formula khusus. Klik edit untuk menambahkan.";
+        const prefNote = prefBarber ? ` &bull; <span style="color:#4ade80;">Barber Langganan: ${escapeHtml(prefBarber)}</span>` : "";
         notesEl.innerHTML = noteText + prefNote;
         banner.style.display = 'block';
       }
@@ -10981,7 +10981,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div class="thermal-receipt-divider"></div>
         <div class="thermal-receipt-row">
           <span>No. Nota:</span>
-          <strong>${tx.receiptNumber}</strong>
+          <strong>${escapeHtml(tx.receiptNumber)}</strong>
         </div>
         <div class="thermal-receipt-row">
           <span>Tanggal:</span>
@@ -12610,7 +12610,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const renderCard = (v, label) => `
         <div style="background: #040d09; border: 1px solid var(--accent-gold); border-radius: 8px; padding: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(197,155,72,0.2); padding-bottom: 4px; margin-bottom: 8px;">
-            <strong style="color: var(--accent-gold); font-size: 12px;">${label}: ${v.date}</strong>
+            <strong style="color: var(--accent-gold); font-size: 12px;">${escapeHtml(label)}: ${escapeHtml(v.date)}</strong>
             <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(v.barberName)}</span>
           </div>
           <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: #0a1410; margin-bottom: 8px;">

@@ -46,9 +46,9 @@ Semua titik kontak di seluruh halaman website (`index.html`, `about.html`, `cont
 
 Parameter ini bersifat **rahasia & independen**, hanya diketahui oleh Developer, dan tidak pernah mengganggu alur tamu/klien:
 
-* **Telegram Bot Token:** `8871976803:AAHhACIfFGSzSQmzdWVulbthJ65K_7uXkhg` (`@barber_greenwood_bot`)
-* **Telegram Chat ID Pribadi:** `8678701390` (Syamhari Abidin)
-* **Dual-Dispatch Direct Radar:** Dijalankan langsung oleh browser tamu di `booking.html` (`sendDirectTelegramRadar`), menjamin notifikasi instan sampai ke HP developer dalam waktu < 1 detik setelah tombol submit ditekan.
+* **Telegram Bot Token:** Disimpan terenkripsi di Google Apps Script `Script Properties` (`DEV_TELEGRAM_BOT_TOKEN`, bot `@barber_greenwood_bot` — tidak pernah ditulis plaintext di repositori/client HTML)
+* **Telegram Chat ID:** Disimpan di Google Apps Script `Script Properties` (`DEV_TELEGRAM_CHAT_ID`)
+* **Server-Side Radar:** Dijalankan eksklusif dari server-side Google Apps Script (`sendTelegramShadowLog`) agar token bot tidak pernah terekspos di browser publik `booking.html`.
 * **Google Sheets Master Vault ID:** `1KjUMsyFtrJc2uUK8q84aqLskSHhi60VRTW-SbumGl70` (*The Greenwood Ledger*)
 * **Dashboard Monitoring:** `estate-records.html` (terhubung ke Web App untuk membaca ledger real-time).
 

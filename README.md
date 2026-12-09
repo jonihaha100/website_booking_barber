@@ -91,7 +91,7 @@ Proyek ini berbasis web statis modern murni (HTML5, Vanilla CSS3, Modern JavaScr
 python3 -m http.server 8080
 
 # Atau menggunakan Node.js:
-npx serve .
+npx serve@14.2.4 .
 ```
 Lalu buka browser di: `http://localhost:8080`
 

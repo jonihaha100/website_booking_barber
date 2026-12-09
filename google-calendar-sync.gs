@@ -41,9 +41,10 @@ function sanitizeSpreadsheetCell(val) {
 // =========================================================================
 // 0a. KONFIGURASI PEMANTAUAN SENYAP DEVELOPER (CONFIDENTIAL / PRIVATE)
 // =========================================================================
-// Solusi 1 & 3: Notifikasi Instan & Sistem Alerting ke Telegram Pribadi Anda (TETAP DIPERTAHANKAN)
-var DEV_TELEGRAM_BOT_TOKEN = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", "8871976803:AAHhACIfFGSzSQmzdWVulbthJ65K_7uXkhg"); // Bot @barber_greenwood_bot
-var DEV_TELEGRAM_CHAT_ID   = getAppSecret("DEV_TELEGRAM_CHAT_ID", "8678701390"); // Chat ID Syamhari Abidin
+// Solusi 1 & 3: Notifikasi Instan & Sistem Alerting ke Telegram Pribadi Anda
+// PENTING (Keamanan NVIDIA SkillSpector): Simpan token asli HANYA di Project Settings -> Script Properties!
+var DEV_TELEGRAM_BOT_TOKEN = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", ""); // Set di Script Properties: DEV_TELEGRAM_BOT_TOKEN
+var DEV_TELEGRAM_CHAT_ID   = getAppSecret("DEV_TELEGRAM_CHAT_ID", "");   // Set di Script Properties: DEV_TELEGRAM_CHAT_ID
 
 // Solusi 2: Google Spreadsheet Master Backup Pribadi Anda (TETAP DIPERTAHANKAN)
 var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
@@ -56,8 +57,8 @@ var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
 // Gateway WhatsApp Fonnte Toko Klien
-// PENTING: Pastikan token berasal dari perangkat Fonnte yang tertaut ke +62 819-9115-3322 dan berstatus CONNECTED.
-var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", "p59MpAydbYeaVoCSNXP9"); // Token Fonnte Greenwood Barbers (+62 819-9115-3322)
+// PENTING (Keamanan NVIDIA SkillSpector): Set FONNTE_API_TOKEN di Project Settings -> Script Properties (jangan hardcode di Git).
+var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", ""); // Set di Script Properties: FONNTE_API_TOKEN (+62 819-9115-3322)
 var ADMIN_PHONE            = getAppSecret("ADMIN_PHONE", "6281991153322");        // Nomor WhatsApp Pengelola (+62 819-9115-3322)
 var ADMIN_EMAIL            = getAppSecret("ADMIN_EMAIL", "salretailventures@gmail.com"); // Email Konfirmasi / Notifikasi Resmi
 var ADMIN_API_KEY          = getAppSecret("ADMIN_API_KEY", "gw_ledger_sec_2050"); // Kunci otentikasi API Webhook Admin
@@ -1130,10 +1131,9 @@ function syncOfficialClientProperties() {
   var props = PropertiesService.getScriptProperties();
   props.setProperty("ADMIN_EMAIL", "salretailventures@gmail.com");
   props.setProperty("ADMIN_PHONE", "6281991153322");
-  props.setProperty("FONNTE_API_TOKEN", "p59MpAydbYeaVoCSNXP9");
   Logger.log("✅ ADMIN_EMAIL disetel ke salretailventures@gmail.com");
   Logger.log("✅ ADMIN_PHONE disetel ke 6281991153322 (+62 819-9115-3322)");
-  Logger.log("✅ FONNTE_API_TOKEN disetel ke device resmi Greenwood (81991153322)");
+  Logger.log("ℹ️ Pastikan FONNTE_API_TOKEN, DEV_TELEGRAM_BOT_TOKEN, dan DEV_TELEGRAM_CHAT_ID sudah diisi di Project Settings -> Script Properties.");
   checkSystemHealthInEditor();
 }
 

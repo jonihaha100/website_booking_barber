@@ -44,7 +44,7 @@ pip install git+https://github.com/NVIDIA/SkillSpector.git
 
 ### Option C: Using Docker (Zero Local Dependencies)
 ```bash
-docker pull ghcr.io/nvidia/skillspector:latest
+docker pull ghcr.io/nvidia/skillspector:v2.11.2
 ```
 
 ---
