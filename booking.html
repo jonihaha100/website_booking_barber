@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261025_v3fixed">
-  <script src="assets/config.js?v=20261209_v23"></script>
+  <script src="assets/config.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/greenwood-i18n.js?v=20261207_v13" defer></script>
 
   <style>
@@ -762,6 +763,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
       padding-bottom: 12px;
       margin-bottom: 14px;
       border-bottom: 1px solid rgba(197, 155, 72, 0.25);
@@ -804,7 +807,99 @@
       flex: 1;
       word-break: break-word;
     }
+
+    /* VOUCHER / GIFT CARD BOX ON BOOKING STEP 4 */
+    .voucher-entry-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(197, 155, 72, 0.35);
+    }
+    .voucher-entry-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--accent-gold-bright);
+      margin-bottom: 7px;
+    }
+    .voucher-entry-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .voucher-entry-input {
+      flex: 1 1 170px;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(197, 155, 72, 0.38);
+      background: rgba(3, 12, 8, 0.72);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .voucher-entry-input:focus {
+      border-color: var(--accent-gold-bright);
+    }
+    .btn-voucher-apply {
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--accent-gold);
+      background: rgba(197, 155, 72, 0.16);
+      color: var(--accent-gold-bright);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .btn-voucher-apply:hover {
+      background: rgba(197, 155, 72, 0.3);
+    }
+    .btn-voucher-remove {
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .voucher-feedback {
+      margin-top: 7px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: none;
+    }
+    .voucher-feedback.ok { color: #4ade80; display: block; }
+    .voucher-feedback.err { color: #fca5a5; display: block; }
+    .summary-price-strike {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      margin-right: 6px;
+      font-weight: 400;
+    }
     @media (max-width: 600px) {
+      .summary-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .summary-price-highlight {
+        font-size: 19px;
+        white-space: normal;
+      }
+      .btn-voucher-apply,
+      .btn-voucher-remove {
+        min-height: 40px;
+      }
       .summary-detail-row {
         flex-direction: column;
         gap: 2px;
@@ -1482,6 +1577,20 @@
               <span class="summary-detail-label" data-i18n="summaryLabelDateTime">Tanggal &amp; Jam:</span>
               <span class="summary-detail-val" id="summaryValSchedule">Pilih jadwal di langkah 3</span>
             </div>
+            <div class="summary-detail-row" id="summaryVoucherRow" style="display: none;">
+              <span class="summary-detail-label" id="summaryVoucherLabel" style="color: #4ade80;">Voucher / Gift Card:</span>
+              <span class="summary-detail-val" id="summaryVoucherVal" style="color: #4ade80;">-Rp 0</span>
+            </div>
+          </div>
+          <!-- VOUCHER / GIFT CARD INPUT -->
+          <div class="voucher-entry-wrap">
+            <label class="voucher-entry-label" for="bookingVoucherInput" id="bookingVoucherHeading">🎟️ Punya Kode Voucher atau Gift Card?</label>
+            <div class="voucher-entry-row">
+              <input type="text" id="bookingVoucherInput" class="voucher-entry-input" placeholder="Masukkan kode (cth: GWCUT-XXXXXX / GIFT-XXXXXX)" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBookingVoucher();}">
+              <button type="button" class="btn-voucher-apply" id="btnApplyVoucher" onclick="applyBookingVoucher()">Terapkan</button>
+              <button type="button" class="btn-voucher-remove" id="btnRemoveVoucher" style="display: none;" onclick="removeBookingVoucher()">Hapus</button>
+            </div>
+            <div class="voucher-feedback" id="bookingVoucherFeedback" role="status"></div>
           </div>
           <!-- Hidden compatibility element for any legacy references -->
           <span id="oneLineSummaryText" style="display: none;"></span>
@@ -1727,6 +1836,82 @@
     }
     let activeDetailsModal = null;
     let lastConfirmedSnapshot = null;
+    let appliedVoucher = null;
+
+    function getNetTotalPrice() {
+      const gross = getTotalPrice();
+      if (!appliedVoucher || !appliedVoucher.valid) return gross;
+      return Math.max(0, gross - (Number(appliedVoucher.discountAmount) || 0));
+    }
+
+    function updateVoucherUiLabels() {
+      const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
+      const head = document.getElementById('bookingVoucherHeading');
+      const inp = document.getElementById('bookingVoucherInput');
+      const applyBtn = document.getElementById('btnApplyVoucher');
+      const remBtn = document.getElementById('btnRemoveVoucher');
+      if (head) head.textContent = isEn ? '🎟️ Have a Voucher or Gift Card Code?' : '🎟️ Punya Kode Voucher atau Gift Card?';
+      if (inp) inp.placeholder = isEn ? 'Enter code (e.g. GWCUT-XXXXXX / GIFT-XXXXXX)' : 'Masukkan kode (cth: GWCUT-XXXXXX / GIFT-XXXXXX)';
+      if (applyBtn) applyBtn.textContent = isEn ? 'Apply' : 'Terapkan';
+      if (remBtn) remBtn.textContent = isEn ? 'Remove' : 'Hapus';
+    }
+
+    async function applyBookingVoucher() {
+      const inp = document.getElementById('bookingVoucherInput');
+      const fb = document.getElementById('bookingVoucherFeedback');
+      const applyBtn = document.getElementById('btnApplyVoucher');
+      const remBtn = document.getElementById('btnRemoveVoucher');
+      const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
+      if (!inp || typeof GreenwoodVouchers === 'undefined') return;
+
+      const rawCode = inp.value.trim();
+      if (!rawCode) {
+        if (fb) { fb.className = 'voucher-feedback err'; fb.textContent = isEn ? 'Please enter a voucher or gift card code.' : 'Silakan masukkan kode voucher atau gift card.'; }
+        return;
+      }
+
+      if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = isEn ? 'Checking...' : 'Mengecek...'; }
+      try {
+        const res = await GreenwoodVouchers.validateCode(rawCode, {
+          packageId: selectedPackage ? selectedPackage.id : '',
+          packagePrice: selectedPackage ? selectedPackage.price : 0,
+          subtotal: getTotalPrice(),
+          lang: isEn ? 'en' : 'id'
+        });
+        if (res && res.valid) {
+          appliedVoucher = res;
+          inp.value = res.code;
+          inp.readOnly = true;
+          if (remBtn) remBtn.style.display = 'inline-block';
+          if (fb) {
+            fb.className = 'voucher-feedback ok';
+            fb.textContent = `✓ ${res.code} · ${res.benefitLabel} (-${formatRupiah(res.discountAmount)})`;
+          }
+        } else {
+          appliedVoucher = null;
+          inp.readOnly = false;
+          if (remBtn) remBtn.style.display = 'none';
+          if (fb) {
+            fb.className = 'voucher-feedback err';
+            fb.textContent = '✕ ' + ((res && res.reason) || (isEn ? 'Invalid voucher code.' : 'Kode voucher tidak valid.'));
+          }
+        }
+      } finally {
+        if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = isEn ? 'Apply' : 'Terapkan'; }
+        updateBookingCalculations();
+      }
+    }
+
+    function removeBookingVoucher() {
+      appliedVoucher = null;
+      const inp = document.getElementById('bookingVoucherInput');
+      const fb = document.getElementById('bookingVoucherFeedback');
+      const remBtn = document.getElementById('btnRemoveVoucher');
+      if (inp) { inp.value = ''; inp.readOnly = false; }
+      if (fb) { fb.className = 'voucher-feedback'; fb.textContent = ''; }
+      if (remBtn) remBtn.style.display = 'none';
+      updateBookingCalculations();
+    }
 
     // 1. Initialize Packages & Add-ons (Step 1)
     function initServices() {
@@ -1897,7 +2082,12 @@
 
     function updateBookingCalculations() {
       const totalDur = getTotalDuration();
-      const totalPrc = getTotalPrice();
+      const grossPrc = getTotalPrice();
+      const voucherCodeApplied = (appliedVoucher && appliedVoucher.valid) ? appliedVoucher.code : '';
+      const voucherTypeApplied = (appliedVoucher && appliedVoucher.valid) ? appliedVoucher.type : '';
+      const voucherDiscountApplied = (appliedVoucher && appliedVoucher.valid) ? (Number(appliedVoucher.discountAmount) || 0) : 0;
+      const voucherLabelApplied = (appliedVoucher && appliedVoucher.valid) ? (appliedVoucher.benefitLabel || appliedVoucher.title || voucherCodeApplied) : '';
+      const totalPrc = Math.max(0, grossPrc - voucherDiscountApplied);
 
       const durBadge = document.getElementById('totalDurationBadge');
       if (durBadge) durBadge.textContent = `${totalDur}`;
@@ -1943,8 +2133,56 @@
       }
 
       const summaryPriceEl = document.getElementById('oneLineTotalPrice');
+      const vRow = document.getElementById('summaryVoucherRow');
+      const vLbl = document.getElementById('summaryVoucherLabel');
+      const vVal = document.getElementById('summaryVoucherVal');
+      updateVoucherUiLabels();
+
+      // Re-evaluasi benefit voucher jika tamu mengubah layanan/add-on
+      if (appliedVoucher && appliedVoucher.voucher && typeof GreenwoodVouchers !== 'undefined') {
+        const recalc = GreenwoodVouchers.calculateBenefit(appliedVoucher.voucher, {
+          packageId: selectedPackage ? selectedPackage.id : '',
+          packagePrice: selectedPackage ? selectedPackage.price : 0,
+          subtotal: grossPrc,
+          lang: isEn ? 'en' : 'id'
+        });
+        const fb = document.getElementById('bookingVoucherFeedback');
+        if (recalc && recalc.valid) {
+          appliedVoucher = recalc;
+          if (fb) {
+            fb.className = 'voucher-feedback ok';
+            fb.textContent = `✓ ${recalc.code} · ${recalc.benefitLabel} (-${formatRupiah(recalc.discountAmount)})`;
+          }
+        } else {
+          appliedVoucher = null;
+          const inp = document.getElementById('bookingVoucherInput');
+          const remBtn = document.getElementById('btnRemoveVoucher');
+          if (inp) inp.readOnly = false;
+          if (remBtn) remBtn.style.display = 'none';
+          if (fb && recalc && recalc.reason) {
+            fb.className = 'voucher-feedback err';
+            fb.textContent = '✕ ' + recalc.reason;
+          }
+        }
+      }
+
+      const netTotal = getNetTotalPrice();
+      if (vRow && vLbl && vVal) {
+        if (appliedVoucher && appliedVoucher.valid && appliedVoucher.discountAmount > 0) {
+          vRow.style.display = 'flex';
+          vLbl.textContent = `🎟️ ${appliedVoucher.code}:`;
+          vVal.textContent = `-${formatRupiah(appliedVoucher.discountAmount)}`;
+        } else {
+          vRow.style.display = 'none';
+        }
+      }
+
       if (summaryPriceEl) {
-        summaryPriceEl.textContent = formatRupiah(totalPrc);
+        if (appliedVoucher && appliedVoucher.valid && appliedVoucher.discountAmount > 0) {
+          summaryPriceEl.innerHTML = `<span class="summary-price-strike">${formatRupiah(grossPrc)}</span> ${formatRupiah(netTotal)}`;
+        } else {
+          summaryPriceEl.textContent = formatRupiah(grossPrc);
+        }
       }
 
       // Re-render time slots if date is selected
@@ -2249,7 +2487,12 @@
       }
 
       const totalDur = getTotalDuration();
-      const totalPrc = getTotalPrice();
+      const grossPrc = getTotalPrice();
+      const voucherCodeApplied = (appliedVoucher && appliedVoucher.valid) ? appliedVoucher.code : '';
+      const voucherTypeApplied = (appliedVoucher && appliedVoucher.valid) ? appliedVoucher.type : '';
+      const voucherDiscountApplied = (appliedVoucher && appliedVoucher.valid) ? (Number(appliedVoucher.discountAmount) || 0) : 0;
+      const voucherLabelApplied = (appliedVoucher && appliedVoucher.valid) ? (appliedVoucher.benefitLabel || appliedVoucher.title || voucherCodeApplied) : '';
+      const totalPrc = Math.max(0, grossPrc - voucherDiscountApplied);
 
       // Real-time double-booking prevention check
       if (!GreenwoodBookingStore.isSlotAvailable(selectedDateObj.dateKey, selectedTimeSlot, totalDur, selectedBarberId)) {
@@ -2277,16 +2520,25 @@
         ? `${selectedDateObj.dayName}, ${selectedDateObj.monthName} ${selectedDateObj.dayNum}, ${selectedDateObj.year}`
         : `${selectedDateObj.dayName}, ${selectedDateObj.dayNum} ${selectedDateObj.monthName} ${selectedDateObj.year}`;
 
+      const cleanNotesWithVoucher = voucherCodeApplied
+        ? ((notes ? notes + ' ' : '') + `[VOUCHER:${voucherCodeApplied}|DISC:${voucherDiscountApplied}|LABEL:${voucherLabelApplied.replace(/[\]|]/g, '')}]`)
+        : notes;
+
       const bookingRecord = {
         bookingCode: bookingCode,
         guestName: name,
         guestPhone: phone,
         guestEmail: email,
-        guestNotes: notes,
+        guestNotes: cleanNotesWithVoucher,
         dateKey: selectedDateObj.dateKey,
         dayFull: dayFullFormatted,
         timeSlot: selectedTimeSlot,
         totalDuration: totalDur,
+        originalPrice: grossPrc,
+        voucherCode: voucherCodeApplied,
+        voucherType: voucherTypeApplied,
+        voucherDiscount: voucherDiscountApplied,
+        voucherLabel: voucherLabelApplied,
         totalPrice: totalPrc,
         packageId: selectedPackage.id,
         packageName: selectedPackage.name,
@@ -2298,8 +2550,15 @@
         timestamp: Date.now()
       };
 
-      // Save to localStorage store
+      // Save to localStorage store & lock single-use marketing voucher
       GreenwoodBookingStore.addBooking(bookingRecord);
+      if (voucherCodeApplied && typeof GreenwoodVouchers !== 'undefined') {
+        GreenwoodVouchers.reserveForBooking(voucherCodeApplied, {
+          bookingCode: bookingCode,
+          customerName: name,
+          amountUsed: voucherDiscountApplied
+        });
+      }
 
       // Populate Confirmed Pass Screen
       document.getElementById('passCodeVal').textContent = bookingCode;
@@ -2317,7 +2576,9 @@
         servicesListDisplay += ` + ${selectedAddons.map(a => getLocalizedAddonName(a)).join(', ')}`;
       }
       document.getElementById('passServicesList').textContent = servicesListDisplay;
-      document.getElementById('passTotalPrice').textContent = formatRupiah(totalPrc);
+      document.getElementById('passTotalPrice').textContent = voucherCodeApplied
+        ? `${formatRupiah(totalPrc)} (${voucherCodeApplied} -${formatRupiah(voucherDiscountApplied)})`
+        : formatRupiah(totalPrc);
 
       lastConfirmedSnapshot = {
         bookingCode: bookingCode,
@@ -2381,6 +2642,7 @@
               `• Service: ${sDisplay}`,
               `• Barber: ${bName}`,
               `• Schedule: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
+              voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
               `• Total: Rp ${totalFmt}`,
               notes ? `• Note: ${notes}` : null
             ]
@@ -2391,6 +2653,7 @@
               `• Layanan: ${sDisplay}`,
               `• Barber: ${bName}`,
               `• Jadwal: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
+              voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
               `• Total: Rp ${totalFmt}`,
               notes ? `• Catatan: ${notes}` : null
             ];
@@ -2490,8 +2753,13 @@
           guestPhone: normalizedGuestPhone || phone,
           guestPhoneRaw: phone,
           guestEmail: email,
-          guestNotes: notes,
-          notes: notes,
+          guestNotes: cleanNotesWithVoucher,
+          notes: cleanNotesWithVoucher,
+          voucherCode: voucherCodeApplied,
+          voucherType: voucherTypeApplied,
+          voucherDiscount: voucherDiscountApplied,
+          voucherLabel: voucherLabelApplied,
+          originalPrice: grossPrc,
           service: pkgName,
           serviceName: servicesListText,
           packageName: pkgName,

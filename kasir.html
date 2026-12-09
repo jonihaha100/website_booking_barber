@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261209_v23"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v23"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261209_v23"></script>
-  <script src="assets/qrcode.min.js?v=20261209_v23"></script>
+  <script src="assets/config.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
+  <script src="assets/qrcode.min.js?v=20261209_v24"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -808,6 +809,20 @@
 
             <!-- TOTALS -->
             <div class="sum-row"><span>Subtotal</span><strong id="billSubtotal">Rp 0</strong></div>
+            <div class="sum-row" style="flex-direction:column; align-items:stretch; gap:5px; padding:6px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); margin:4px 0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span style="font-size:11.5px; color:var(--gold-bright); font-weight:700;">🎟️ Voucher / Gift Card</span>
+                <span id="billVoucherDiscLabel" style="font-size:12px; font-weight:700; color:#4ade80;"></span>
+              </div>
+              <div id="billVoucherInputRow" style="display:flex; gap:6px;">
+                <input type="text" id="billVoucherInput" class="input-ctrl" style="flex:1; padding:5px 8px; font-size:11.5px; text-transform:uppercase;" placeholder="Kode voucher / gift card..." onkeydown="if(event.key==='Enter'){event.preventDefault();applyChairVoucher();}">
+                <button type="button" class="btn-outline" style="padding:5px 10px; font-size:11px; border-color:var(--gold); color:var(--gold-bright);" onclick="applyChairVoucher()">Pakai</button>
+              </div>
+              <div id="billVoucherAppliedPill" style="display:none; justify-content:space-between; align-items:center; gap:6px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.4); border-radius:6px; padding:5px 8px; font-size:11.5px; color:#86efac;">
+                <span id="billVoucherAppliedText"></span>
+                <button type="button" style="background:none; border:none; color:#fca5a5; font-weight:700; cursor:pointer; font-size:12px;" onclick="removeChairVoucher()">&times;</button>
+              </div>
+            </div>
             <div class="sum-row">
               <span>Diskon (Rp)</span>
               <input type="number" id="billDiscount" class="input-ctrl" style="width:120px; padding:4px 8px; text-align:right; font-size:12px;" value="0" min="0" oninput="onBillAdjustChange()">
@@ -1237,6 +1252,9 @@
           renderAll();
         }).catch(() => {});
       }
+      if (window.GreenwoodVouchers && GreenwoodVouchers.syncFromCloud) {
+        GreenwoodVouchers.syncFromCloud().catch(() => {});
+      }
     }
 
     function switchView(viewId) {
@@ -1527,11 +1545,39 @@
         `).join('');
       }
 
-      // Totals
+      // Totals (+ Voucher / Gift Card deduction)
       const subtotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      let voucherDisc = Math.max(0, Number(bill.voucherDiscount) || 0);
+      if (bill.voucherCode && window.GreenwoodVouchers) {
+        const localV = GreenwoodVouchers.findLocal(bill.voucherCode);
+        if (localV) {
+          const calc = GreenwoodVouchers.calculateBenefit(localV, {
+            subtotal: subtotal,
+            items: items,
+            bookingCode: bill.bookingCode || ''
+          });
+          if (calc && calc.valid) voucherDisc = calc.discountAmount;
+        }
+      }
+      voucherDisc = Math.min(subtotal, voucherDisc);
+      const vInputRow = document.getElementById('billVoucherInputRow');
+      const vPill = document.getElementById('billVoucherAppliedPill');
+      const vPillTxt = document.getElementById('billVoucherAppliedText');
+      const vDiscLbl = document.getElementById('billVoucherDiscLabel');
+      if (bill.voucherCode && voucherDisc > 0) {
+        if (vInputRow) vInputRow.style.display = 'none';
+        if (vPill) vPill.style.display = 'flex';
+        if (vPillTxt) vPillTxt.textContent = `✓ ${bill.voucherCode} (${bill.voucherLabel || 'Voucher'})`;
+        if (vDiscLbl) vDiscLbl.textContent = `-${rupiah(voucherDisc)}`;
+      } else {
+        if (vInputRow) vInputRow.style.display = 'flex';
+        if (vPill) vPill.style.display = 'none';
+        if (vDiscLbl) vDiscLbl.textContent = '';
+      }
+
       const disc = Math.max(0, Number(bill.discount) || 0);
       const tip = Math.max(0, Number(bill.tip) || 0);
-      const total = Math.max(0, subtotal - disc + tip);
+      const total = Math.max(0, subtotal - voucherDisc - disc + tip);
       document.getElementById('billDiscount').value = disc;
       document.getElementById('billTip').value = tip;
       document.getElementById('billSubtotal').textContent = rupiah(subtotal);
@@ -1605,9 +1651,47 @@
     function updateCashChange() {
       const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
       const subtotal = (bill.items || []).reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
-      const total = Math.max(0, subtotal - (Number(bill.discount) || 0) + (Number(bill.tip) || 0));
+      const vDisc = Math.min(subtotal, Math.max(0, Number(bill.voucherDiscount) || 0));
+      const total = Math.max(0, subtotal - vDisc - (Number(bill.discount) || 0) + (Number(bill.tip) || 0));
       const tendered = Number(document.getElementById('cashTendered')?.value) || 0;
       document.getElementById('cashChange').textContent = rupiah(tendered >= total ? tendered - total : 0);
+    }
+
+    async function applyChairVoucher() {
+      if (!window.GreenwoodVouchers) return;
+      const inp = document.getElementById('billVoucherInput');
+      const code = (inp && inp.value || '').trim();
+      if (!code) { alert('Masukkan kode voucher atau gift card terlebih dahulu.'); return; }
+      const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
+      const items = bill.items || [];
+      if (items.length === 0) { alert('Tambahkan item layanan/produk ke tagihan kursi terlebih dahulu.'); return; }
+      const subtotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const res = await GreenwoodVouchers.validateCode(code, {
+        subtotal: subtotal,
+        items: items,
+        bookingCode: bill.bookingCode || '',
+        lang: 'id'
+      });
+      if (!res || !res.valid) {
+        alert('✕ ' + ((res && res.reason) || 'Kode voucher tidak valid.'));
+        return;
+      }
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        voucherCode: res.code,
+        voucherDiscount: res.discountAmount,
+        voucherLabel: res.benefitLabel || res.title || res.code
+      });
+      if (inp) inp.value = '';
+      renderSelectedBill();
+    }
+
+    function removeChairVoucher() {
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        voucherCode: '',
+        voucherDiscount: 0,
+        voucherLabel: ''
+      });
+      renderSelectedBill();
     }
 
     // =========================================================================
@@ -1670,11 +1754,14 @@
       }
 
       const subtotal = items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const voucherCode = bill.voucherCode || '';
+      const voucherDiscount = Math.min(subtotal, Math.max(0, Number(bill.voucherDiscount) || 0));
+      const voucherLabel = bill.voucherLabel || '';
       const discount = Math.max(0, Number(bill.discount) || 0);
       const tip = Math.max(0, Number(bill.tip) || 0);
-      const total = Math.max(0, subtotal - discount + tip);
-      const pm = bill.paymentMethod || 'Cash';
-      const isIpay = pm.includes('(iPay88)');
+      const total = Math.max(0, subtotal - voucherDiscount - discount + tip);
+      const pm = (total === 0 && voucherCode) ? 'Voucher / Gift Card' : (bill.paymentMethod || 'Cash');
+      const isIpay = total > 0 && pm.includes('(iPay88)');
       const rebooked = Boolean(document.getElementById('billRebooked')?.checked);
       const cashTendered = (pm === 'Cash') ? (Number(document.getElementById('cashTendered')?.value) || total) : total;
       const changeDue = (pm === 'Cash' && cashTendered >= total) ? (cashTendered - total) : 0;
@@ -1728,6 +1815,9 @@
           barberName: bill.barberName || 'Jay',
           items: items,
           subtotal: subtotal,
+          voucherCode: voucherCode,
+          voucherDiscount: voucherDiscount,
+          voucherLabel: voucherLabel,
           discount: discount,
           tip: tip,
           total: total,
@@ -1758,10 +1848,18 @@
 
         const isPendingPg = isIpay && String(txRecord.pgStatus || '').toUpperCase() === 'PENDING';
 
-        // AUTO-STOP TIMER KURSI SAAT PEMBAYARAN LUNAS!
+        // AUTO-STOP TIMER KURSI & REDEEM VOUCHER SAAT PEMBAYARAN LUNAS!
         let completedSession = null;
         if (!isPendingPg && targetBookingCode) {
           completedSession = finalizeChairBookingSession(targetBookingCode, txRecord);
+        }
+        if (!isPendingPg && voucherCode && window.GreenwoodVouchers) {
+          GreenwoodVouchers.redeemVoucher(voucherCode, {
+            amountUsed: voucherDiscount,
+            bookingCode: targetBookingCode,
+            receiptNumber: txRecord.receiptNumber,
+            customerName: bill.customerName || 'Walk-In Guest'
+          });
         }
 
         // Push POS transaction to Cloud
@@ -1939,6 +2037,7 @@
         ${cutPrintHtml}
         <hr class="pr-rule">
         <div class="pr-sum-row"><span>Subtotal</span><span>${rupiah(subtotal)}</span></div>
+        ${Number(tx.voucherDiscount) > 0 ? `<div class="pr-sum-row"><span>Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
         ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon / Potongan</span><span>-${rupiah(discount)}</span></div>` : ''}
         ${tip > 0 ? `<div class="pr-sum-row"><span>Tip Barber</span><span>${rupiah(tip)}</span></div>` : ''}
         <div class="pr-total-row"><span>TOTAL</span><span>${rupiah(total)}</span></div>
@@ -2016,6 +2115,7 @@
         <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
         <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
         <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
+        ${Number(tx.voucherDiscount) > 0 ? `<div style="display:flex; justify-content:space-between; color:#86efac;"><span>🎟️ Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
         ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon / Potongan</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
         ${tx.tip ? `<div style="display:flex; justify-content:space-between;"><span>Tip Barber</span><span>${rupiah(tx.tip)}</span></div>` : ''}
         <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px; color:var(--gold-bright); margin-top:4px;"><span>TOTAL</span><span>${rupiah(tx.total)}</span></div>
@@ -2114,6 +2214,15 @@
       }
       if (currentReceiptTx && (!orderId || String(currentReceiptTx.pgOrderId || '').toLowerCase() === String(orderId).toLowerCase())) {
         currentReceiptTx.pgStatus = 'PAID';
+        if (currentReceiptTx.voucherCode && window.GreenwoodVouchers && !currentReceiptTx._voucherRedeemed) {
+          GreenwoodVouchers.redeemVoucher(currentReceiptTx.voucherCode, {
+            amountUsed: currentReceiptTx.voucherDiscount || 0,
+            bookingCode: pendingBookingCode || '',
+            receiptNumber: currentReceiptTx.receiptNumber || orderId,
+            customerName: currentReceiptTx.customerName || 'Tamu'
+          });
+          currentReceiptTx._voucherRedeemed = true;
+        }
         if (completed) {
           currentReceiptTx.actualDuration = completed.actualDuration;
           currentReceiptTx.standardDuration = completed.totalDuration || 45;

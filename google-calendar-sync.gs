@@ -52,7 +52,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-08_v14";
+var GAS_ENGINE_VERSION     = "2026-12-09_v15";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -339,6 +339,17 @@ function doPost(e) {
       return handlePgCallbackSync(data);
     }
 
+    // FITUR B.14: Voucher Marketing & Gift Card Cloud Vault (Save / Reserve / Redeem / Disable)
+    if (data.action === "save_voucher") {
+      return handleSaveVoucher_(data);
+    }
+    if (data.action === "redeem_voucher") {
+      return handleRedeemVoucher_(data);
+    }
+    if (data.action === "delete_voucher") {
+      return handleDeleteVoucher_(data);
+    }
+
     // Safeguard: cegah action tidak dikenal jatuh ke alur buat event Google Calendar / kirim WA
     if (data.action && data.action !== "create_booking") {
       return ContentService.createTextOutput(JSON.stringify({
@@ -392,7 +403,15 @@ function doPost(e) {
       cleanTotal = Number(n).toLocaleString('id-ID');
     }
 
-    var notes = data.notes || data.guestNotes || "None";
+    var rawNotes = String(data.notes || data.guestNotes || "").trim();
+    var displayNotes = rawNotes.replace(/\s*\[VOUCHER:[^\]]+\]\s*/g, " ").trim() || "None";
+    var voucherCode = String(data.voucherCode || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    var voucherDiscount = Math.max(0, Number(data.voucherDiscount) || 0);
+    var voucherLabel = String(data.voucherLabel || "").trim();
+    var voucherSummaryLine = voucherCode
+      ? (voucherCode + (voucherDiscount > 0 ? (" (-Rp " + Number(voucherDiscount).toLocaleString('id-ID') + ")") : ""))
+      : "";
+    var notes = displayNotes;
     var passCode = data.pass_code || data.bookingCode || "-";
     var rawMapsInput = String(data.maps_link || data.mapsLink || "").trim();
     var mapsLink = (rawMapsInput.indexOf("https://maps.app.goo.gl/") === 0) ? rawMapsInput : OFFICIAL_MAPS_URL;
@@ -410,7 +429,8 @@ function doPost(e) {
       endTime = new Date(startTime.getTime() + (durationMins * 60 * 1000));
       endFormatted = Utilities.formatDate(endTime, "Asia/Jakarta", "HH:mm");
       timeRange = startFormatted + "–" + endFormatted;
-      cleanTotal = "590.000";
+      var ritualFinal = Math.max(0, 590000 - voucherDiscount);
+      cleanTotal = Number(ritualFinal).toLocaleString('id-ID');
     }
 
     // 1. CALENDAR EVENT TITLE (Bilingual ID / EN)
@@ -427,6 +447,7 @@ function doPost(e) {
       if (addons) descLines.push("Add-ons: " + addons);
       descLines.push("Barber: " + barberName);
       descLines.push("When: " + dayName + ", " + dateFormatted + ", " + timeRange + " WIB");
+      if (voucherSummaryLine) descLines.push("Voucher / Gift Card: " + voucherSummaryLine);
       descLines.push("Total: Rp " + cleanTotal);
       if (notes && notes !== "None" && notes !== "" && notes.toLowerCase() !== "optional") {
         descLines.push("Your note: " + notes);
@@ -441,6 +462,7 @@ function doPost(e) {
       if (addons) descLines.push("Layanan Tambahan: " + addons);
       descLines.push("Barber: " + barberName);
       descLines.push("Jadwal: " + dayName + ", " + dateFormatted + ", " + timeRange + " WIB");
+      if (voucherSummaryLine) descLines.push("Voucher / Gift Card: " + voucherSummaryLine);
       descLines.push("Total: Rp " + cleanTotal);
       if (notes && notes !== "None" && notes !== "" && notes.toLowerCase() !== "optional") {
         descLines.push("Catatan Anda: " + notes);
@@ -526,6 +548,7 @@ function doPost(e) {
           waLines.push("*" + serviceName + "* with " + barberName);
           if (addons) waLines.push("Add-ons: " + addons);
           waLines.push(dayName + ", " + dateFormatted + " · " + timeRange + " WIB");
+          if (voucherSummaryLine) waLines.push("Voucher: *" + voucherSummaryLine + "*");
           waLines.push("Total: Rp " + cleanTotal);
           waLines.push("Pass Code: *" + passCode + "*");
           waLines.push("📍 Ruko PancaTengah, Kota Baru Parahyangan. Free parking at the door.");
@@ -538,6 +561,7 @@ function doPost(e) {
           waLines.push("*" + serviceName + "* bersama " + barberName);
           if (addons) waLines.push("Layanan Tambahan: " + addons);
           waLines.push(dayName + ", " + dateFormatted + " · " + timeRange + " WIB");
+          if (voucherSummaryLine) waLines.push("Voucher: *" + voucherSummaryLine + "*");
           waLines.push("Total: Rp " + cleanTotal);
           waLines.push("Kode Booking: *" + passCode + "*");
           waLines.push("📍 Ruko PancaTengah, Kota Baru Parahyangan. Bebas parkir di depan pintu.");
@@ -604,6 +628,7 @@ function doPost(e) {
             addons ? ("• Tambahan: " + addons) : null,
             "• Barber: *" + barberName + "*",
             "• Jadwal: " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB",
+            voucherSummaryLine ? ("• Voucher: *" + voucherSummaryLine + "*") : null,
             "• Total: *Rp " + cleanTotal + "*",
             "• Catatan: " + (notes || "-"),
             "• Kode Pass: `" + passCode + "`"
@@ -639,6 +664,7 @@ function doPost(e) {
           (addons ? "• Add-ons    : " + addons + "\n" : "") +
           "• Barber     : " + barberName + "\n" +
           "• Waktu      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+          (voucherSummaryLine ? ("• Voucher    : " + voucherSummaryLine + "\n") : "") +
           "• Total      : Rp " + cleanTotal + "\n" +
           "• Nama Tamu  : " + guestName + "\n" +
           "• No HP      : " + (cleanPhone ? ("+" + cleanPhone) : (data.guestPhone || "-")) + "\n" +
@@ -670,6 +696,7 @@ function doPost(e) {
             (addons ? "• Add-ons   : " + addons + "\n" : "") +
             "• Barber    : " + barberName + "\n" +
             "• When      : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+            (voucherSummaryLine ? ("• Voucher   : " + voucherSummaryLine + "\n") : "") +
             "• Total     : Rp " + cleanTotal + "\n" +
             "• Pass Code : " + passCode + "\n\n" +
             "Add to Your Calendar (1-Click Google Calendar):\n" +
@@ -694,6 +721,7 @@ function doPost(e) {
             (addons ? "• Tambahan     : " + addons + "\n" : "") +
             "• Barber       : " + barberName + "\n" +
             "• Jadwal       : " + dayName + ", " + dateFormatted + " · " + timeRange + " WIB\n" +
+            (voucherSummaryLine ? ("• Voucher      : " + voucherSummaryLine + "\n") : "") +
             "• Total        : Rp " + cleanTotal + "\n" +
             "• Kode Booking : " + passCode + "\n\n" +
             "Simpan Jadwal ke Google Kalender (1 Klik):\n" +
@@ -715,6 +743,9 @@ function doPost(e) {
         var addonsRowHtml = addons
           ? '<tr><td style="padding:6px 0;color:#8ea69a;font-size:13px;">' + (isEn ? 'Add-ons' : 'Tambahan') + '</td><td style="padding:6px 0;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(addons) + '</td></tr>'
           : '';
+        var voucherRowHtml = voucherSummaryLine
+          ? '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">Voucher / Gift Card</td><td style="padding:6px 14px;color:#4ade80;font-size:14px;font-weight:700;text-align:right;">' + escapeHtml_(voucherSummaryLine) + '</td></tr>'
+          : '';
         var guestHtmlBody =
           '<div style="font-family:Arial,Helvetica,sans-serif;background:#071710;color:#f3efe6;padding:24px 16px;">' +
             '<div style="max-width:560px;margin:0 auto;background:#0c2218;border:1px solid #355444;border-radius:10px;overflow:hidden;">' +
@@ -731,6 +762,7 @@ function doPost(e) {
                     (addonsRowHtml ? addonsRowHtml.replace(/padding:6px 0;/g, 'padding:6px 14px;') : '') +
                     '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">Barber</td><td style="padding:6px 14px;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(barberName) + '</td></tr>' +
                     '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">' + (isEn ? 'Schedule' : 'Jadwal') + '</td><td style="padding:6px 14px;color:#ffffff;font-size:14px;font-weight:600;text-align:right;">' + escapeHtml_(dayName + ', ' + dateFormatted + ' · ' + timeRange + ' WIB') + '</td></tr>' +
+                    voucherRowHtml +
                     '<tr><td style="padding:6px 14px;color:#8ea69a;font-size:13px;">Total</td><td style="padding:6px 14px;color:#e5b95f;font-size:15px;font-weight:700;text-align:right;">Rp ' + escapeHtml_(cleanTotal) + '</td></tr>' +
                     '<tr><td style="padding:6px 14px 12px;color:#8ea69a;font-size:13px;">' + (isEn ? 'Pass Code' : 'Kode Booking') + '</td><td style="padding:6px 14px 12px;color:#ffffff;font-size:14px;font-weight:700;text-align:right;">' + escapeHtml_(passCode) + '</td></tr>' +
                   '</tbody>' +
@@ -1016,6 +1048,14 @@ function doGet(e) {
     return handleGetPgTransactions(clientKey, reqOrderId);
   }
 
+  // FITUR B.14 (GET): Daftar Voucher & Gift Card (Admin API Key) & Validasi Publik (booking.html)
+  if (action === "get_vouchers") {
+    return handleGetVouchers_(clientKey);
+  }
+  if (action === "validate_voucher") {
+    return handleValidateVoucher_(e);
+  }
+
   // FITUR B.13 (GET): Diagnostik Kesehatan Live Cloud (Versi GAS, Akun Email Pengirim, Status Fonnte WA)
   if (action === "health" || action === "status") {
     return handleHealthCheck(clientKey);
@@ -1107,10 +1147,12 @@ function handleHealthCheck(clientKey) {
       fonnteTokenTail: tokenTail,
       fonnteDevice: fonnteDevice,
       endpoints: [
-        "get_bookings", "get_accounts", "get_guest_cards", "get_pg_transactions", "health",
+        "get_bookings", "get_accounts", "get_guest_cards", "get_pg_transactions",
+        "get_vouchers", "validate_voucher", "health",
         "save_pos_transaction", "update_booking_session", "save_walkin_booking",
         "clear_all_bookings", "sync_accounts", "save_guest_card",
-        "log_moderation_event", "pg_callback_sync", "submit_review"
+        "log_moderation_event", "pg_callback_sync", "submit_review",
+        "save_voucher", "redeem_voucher", "delete_voucher"
       ]
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -1977,6 +2019,7 @@ function sendTelegramShadowLog(data, calendarStatus, waStatus, isError, errorDet
         "• <b>Treatment</b> : " + escapeTelegramHtml(data.serviceName || "-") + "\n" +
         "• <b>Jadwal Sesi</b> : " + escapeTelegramHtml(data.dateKey || "-") + " @ " + escapeTelegramHtml(data.timeSlot || "-") + " WIB\n" +
         "• <b>Total Omset</b> : <b>" + escapeTelegramHtml(data.totalPrice || "-") + "</b>\n" +
+        (data.voucherCode ? ("• <b>Voucher / Gift Card</b> : <code>" + escapeTelegramHtml(String(data.voucherCode)) + "</code>" + (Number(data.voucherDiscount) > 0 ? (" (-Rp " + Number(data.voucherDiscount).toLocaleString('id-ID') + ")") : "") + "\n") : "") +
         "• <b>Catatan</b> : " + escapeTelegramHtml(data.guestNotes || "Tidak ada") + "\n\n" +
         "📊 <b>Status Eksekusi</b>:\n" +
         "• Kalender: " + escapeTelegramHtml(calendarStatus) + "\n" +
@@ -2436,4 +2479,387 @@ function createDailyPassiveReminderTrigger() {
     .create();
     
   Logger.log("✅ Pemicu harian jam 10:00 WIB berhasil dipasang untuk autoSendPassiveCustomerReminders.");
+}
+
+// =========================================================================
+// FITUR B.14: VOUCHER MARKETING & GIFT CARD CLOUD VAULT ENGINE (v15)
+// =========================================================================
+var VOUCHER_SHEET_HEADERS = [
+  "Code", "Type", "Title", "Target Package", "Value",
+  "Remaining Balance", "Max Uses", "Used Count", "Expires At",
+  "Recipient Name", "Recipient Phone", "Notes", "Status",
+  "Reserved Booking", "Created At", "Created By", "Updated At", "Redemptions JSON"
+];
+
+function normalizeVoucherCode_(raw) {
+  return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+}
+
+function unquoteCell_(val) {
+  return String(val === null || val === undefined ? "" : val).replace(/^'/, "").trim();
+}
+
+function getVouchersSheet_() {
+  return getOrCreateNamedTab("Vouchers_GiftCards", VOUCHER_SHEET_HEADERS);
+}
+
+function rowToVoucherObj_(row) {
+  var code = normalizeVoucherCode_(unquoteCell_(row[0]));
+  if (!code) return null;
+  var type = unquoteCell_(row[1]) || "fixed_discount";
+  var val = Math.max(0, Number(row[4]) || 0);
+  var rem = (row[5] !== "" && row[5] !== null && row[5] !== undefined)
+    ? Math.max(0, Number(row[5]) || 0)
+    : (type === "gift_card" ? val : 0);
+  var maxUses = type === "gift_card" ? Math.max(1, Number(row[6]) || 99) : Math.max(1, Number(row[6]) || 1);
+  var usedCount = Math.max(0, Number(row[7]) || 0);
+  var expiresAt = unquoteCell_(row[8]);
+  var status = (unquoteCell_(row[12]) || "ACTIVE").toUpperCase();
+  var todayKey = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd");
+  if (status === "ACTIVE") {
+    if (expiresAt && expiresAt.slice(0, 10) < todayKey) status = "EXPIRED";
+    else if (type === "gift_card" && rem <= 0) status = "REDEEMED";
+    else if (type !== "gift_card" && usedCount >= maxUses) status = "REDEEMED";
+  }
+  var redemptions = [];
+  try {
+    var parsed = JSON.parse(unquoteCell_(row[17]) || "[]");
+    if (Array.isArray(parsed)) redemptions = parsed;
+  } catch (e) {}
+
+  return {
+    code: code,
+    type: type,
+    title: unquoteCell_(row[2]) || code,
+    targetPackageId: unquoteCell_(row[3]) || (type === "free_service" ? "pkg-cut" : "any"),
+    value: val,
+    remainingBalance: rem,
+    maxUses: maxUses,
+    usedCount: usedCount,
+    expiresAt: expiresAt,
+    recipientName: unquoteCell_(row[9]),
+    recipientPhone: unquoteCell_(row[10]),
+    notes: unquoteCell_(row[11]),
+    status: status,
+    reservedBookingCode: unquoteCell_(row[13]),
+    createdAt: unquoteCell_(row[14]),
+    createdBy: unquoteCell_(row[15]),
+    updatedAt: unquoteCell_(row[16]),
+    redemptions: redemptions
+  };
+}
+
+function voucherObjToRow_(v) {
+  var redemptionsJson = "[]";
+  try { redemptionsJson = JSON.stringify(Array.isArray(v.redemptions) ? v.redemptions.slice(0, 30) : []); } catch (e) {}
+  return [
+    sanitizeSpreadsheetCell(normalizeVoucherCode_(v.code)),
+    sanitizeSpreadsheetCell(v.type || "fixed_discount"),
+    sanitizeSpreadsheetCell(v.title || ""),
+    sanitizeSpreadsheetCell(v.targetPackageId || "any"),
+    Math.max(0, Number(v.value) || 0),
+    Math.max(0, Number(v.remainingBalance) || 0),
+    Math.max(1, Number(v.maxUses) || (v.type === "gift_card" ? 99 : 1)),
+    Math.max(0, Number(v.usedCount) || 0),
+    sanitizeSpreadsheetCell(v.expiresAt || ""),
+    sanitizeSpreadsheetCell(v.recipientName || ""),
+    sanitizeSpreadsheetCell(v.recipientPhone || ""),
+    sanitizeSpreadsheetCell(v.notes || ""),
+    sanitizeSpreadsheetCell(String(v.status || "ACTIVE").toUpperCase()),
+    sanitizeSpreadsheetCell(v.reservedBookingCode || ""),
+    sanitizeSpreadsheetCell(v.createdAt || new Date().toISOString()),
+    sanitizeSpreadsheetCell(v.createdBy || "Owner"),
+    sanitizeSpreadsheetCell(v.updatedAt || new Date().toISOString()),
+    sanitizeSpreadsheetCell(redemptionsJson)
+  ];
+}
+
+function handleGetVouchers_(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "Unauthorized"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    var tab = getVouchersSheet_();
+    var list = [];
+    if (tab && tab.getLastRow() > 1) {
+      var vals = tab.getRange(2, 1, tab.getLastRow() - 1, VOUCHER_SHEET_HEADERS.length).getValues();
+      for (var i = 0; i < vals.length; i++) {
+        var obj = rowToVoucherObj_(vals[i]);
+        if (obj) list.push(obj);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      version: GAS_ENGINE_VERSION,
+      count: list.length,
+      vouchers: list
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleValidateVoucher_(e) {
+  try {
+    var rawCode = (e && e.parameter && e.parameter.code) ? e.parameter.code : "";
+    var code = normalizeVoucherCode_(rawCode);
+    if (!code) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        endpoint: "validate_voucher",
+        found: false,
+        valid: false,
+        reason: "Kode voucher kosong."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var tab = getVouchersSheet_();
+    var foundObj = null;
+    if (tab && tab.getLastRow() > 1) {
+      var vals = tab.getRange(2, 1, tab.getLastRow() - 1, VOUCHER_SHEET_HEADERS.length).getValues();
+      for (var i = 0; i < vals.length; i++) {
+        var c = normalizeVoucherCode_(unquoteCell_(vals[i][0]));
+        if (c === code) {
+          foundObj = rowToVoucherObj_(vals[i]);
+          break;
+        }
+      }
+    }
+
+    if (!foundObj) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        endpoint: "validate_voucher",
+        found: false,
+        valid: false,
+        reason: "Kode voucher tidak ditemukan."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Kembalikan HANYA field publik (tanpa PII recipientName/recipientPhone/notes/redemptions)
+    var publicVoucher = {
+      code: foundObj.code,
+      type: foundObj.type,
+      title: foundObj.title,
+      targetPackageId: foundObj.targetPackageId,
+      value: foundObj.value,
+      remainingBalance: foundObj.remainingBalance,
+      maxUses: foundObj.maxUses,
+      usedCount: foundObj.usedCount,
+      expiresAt: foundObj.expiresAt,
+      status: foundObj.status,
+      reservedBookingCode: foundObj.reservedBookingCode
+    };
+
+    var valid = true;
+    var reason = "";
+    if (foundObj.status === "DISABLED") {
+      valid = false;
+      reason = "Kode voucher ini sudah dinonaktifkan.";
+    } else if (foundObj.status === "EXPIRED") {
+      valid = false;
+      reason = "Voucher sudah kedaluwarsa pada " + (foundObj.expiresAt || "-") + ".";
+    } else if (foundObj.status === "RESERVED") {
+      valid = false;
+      reason = "Voucher sekali pakai ini sudah dipakai pada reservasi lain.";
+    } else if (foundObj.status === "REDEEMED" || (foundObj.type !== "gift_card" && foundObj.usedCount >= foundObj.maxUses) || (foundObj.type === "gift_card" && foundObj.remainingBalance <= 0)) {
+      valid = false;
+      reason = "Voucher atau Gift Card ini sudah habis dipakai.";
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      endpoint: "validate_voucher",
+      found: true,
+      valid: valid,
+      reason: reason,
+      voucher: publicVoucher
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      endpoint: "validate_voucher",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleSaveVoucher_(data) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var v = data.voucher || data;
+    var code = normalizeVoucherCode_(v && v.code);
+    if (!code) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Invalid voucher code" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    lock.tryLock(8000);
+    var tab = getVouchersSheet_();
+    if (!tab) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Spreadsheet vault unavailable" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rowIdx = -1;
+    if (tab.getLastRow() > 1) {
+      var codes = tab.getRange(2, 1, tab.getLastRow() - 1, 1).getValues();
+      for (var i = 0; i < codes.length; i++) {
+        if (normalizeVoucherCode_(unquoteCell_(codes[i][0])) === code) {
+          rowIdx = i + 2;
+          break;
+        }
+      }
+    }
+    v.code = code;
+    v.updatedAt = new Date().toISOString();
+    var rowVals = voucherObjToRow_(v);
+    if (rowIdx !== -1) {
+      tab.getRange(rowIdx, 1, 1, VOUCHER_SHEET_HEADERS.length).setValues([rowVals]);
+    } else {
+      tab.appendRow(rowVals);
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      version: GAS_ENGINE_VERSION,
+      code: code
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function handleRedeemVoucher_(data) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var code = normalizeVoucherCode_(data.code);
+    if (!code) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Missing voucher code" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    lock.tryLock(8000);
+    var tab = getVouchersSheet_();
+    if (!tab || tab.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Voucher not found" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var vals = tab.getRange(2, 1, tab.getLastRow() - 1, VOUCHER_SHEET_HEADERS.length).getValues();
+    var foundIdx = -1;
+    var v = null;
+    for (var i = 0; i < vals.length; i++) {
+      if (normalizeVoucherCode_(unquoteCell_(vals[i][0])) === code) {
+        foundIdx = i + 2;
+        v = rowToVoucherObj_(vals[i]);
+        break;
+      }
+    }
+    if (foundIdx === -1 || !v) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Voucher not found" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var mode = String(data.mode || "redeem").toLowerCase();
+    var amountUsed = Math.max(0, Number(data.amountUsed) || 0);
+    if (mode === "reserve") {
+      if (v.type !== "gift_card" && v.maxUses === 1 && v.status === "ACTIVE") {
+        v.status = "RESERVED";
+        v.reservedBookingCode = String(data.bookingCode || "");
+      }
+    } else {
+      v.usedCount = Number(v.usedCount || 0) + 1;
+      if (v.type === "gift_card") {
+        v.remainingBalance = Math.max(0, Number(v.remainingBalance || 0) - amountUsed);
+        v.status = v.remainingBalance <= 0 ? "REDEEMED" : "ACTIVE";
+      } else if (v.usedCount >= v.maxUses) {
+        v.status = "REDEEMED";
+      } else {
+        v.status = "ACTIVE";
+      }
+      v.reservedBookingCode = "";
+      v.redemptions = Array.isArray(v.redemptions) ? v.redemptions : [];
+      v.redemptions.unshift({
+        date: new Date().toISOString(),
+        amountUsed: amountUsed,
+        bookingCode: String(data.bookingCode || ""),
+        receiptNumber: String(data.receiptNumber || ""),
+        customerName: String(data.customerName || "Tamu"),
+        actor: String(data.actor || "Kasir")
+      });
+    }
+    v.updatedAt = new Date().toISOString();
+    tab.getRange(foundIdx, 1, 1, VOUCHER_SHEET_HEADERS.length).setValues([voucherObjToRow_(v)]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      version: GAS_ENGINE_VERSION,
+      mode: mode,
+      code: code,
+      voucherStatus: v.status,
+      remainingBalance: v.remainingBalance,
+      usedCount: v.usedCount
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function handleDeleteVoucher_(data) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!ADMIN_API_KEY || !data || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var code = normalizeVoucherCode_(data.code || (data.voucher && data.voucher.code));
+    if (!code) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Missing voucher code" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    lock.tryLock(8000);
+    var tab = getVouchersSheet_();
+    if (!tab || tab.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Voucher not found" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var vals = tab.getRange(2, 1, tab.getLastRow() - 1, VOUCHER_SHEET_HEADERS.length).getValues();
+    for (var i = 0; i < vals.length; i++) {
+      if (normalizeVoucherCode_(unquoteCell_(vals[i][0])) === code) {
+        var v = rowToVoucherObj_(vals[i]);
+        v.status = "DISABLED";
+        v.updatedAt = new Date().toISOString();
+        tab.getRange(i + 2, 1, 1, VOUCHER_SHEET_HEADERS.length).setValues([voucherObjToRow_(v)]);
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "success",
+          version: GAS_ENGINE_VERSION,
+          code: code,
+          voucherStatus: "DISABLED"
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Voucher not found" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
 }

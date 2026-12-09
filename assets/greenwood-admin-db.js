@@ -928,6 +928,9 @@
         barberName: txData.barberName,
         items: txData.items || [],
         subtotal: txData.subtotal || 0,
+        voucherCode: txData.voucherCode || '',
+        voucherDiscount: Number(txData.voucherDiscount || 0),
+        voucherLabel: txData.voucherLabel || '',
         discount: txData.discount || 0,
         tip: tipAmount,
         total: txData.total || 0,
@@ -4104,9 +4107,16 @@
       const items = (existingBill && existingBill.bookingCode === booking.bookingCode && Array.isArray(existingBill.items) && existingBill.items.length > 0)
         ? existingBill.items
         : this.matchBookingItemsFromCatalog(booking);
-      const cleanNote = (booking.guestNotes && booking.guestNotes !== '-' && String(booking.guestNotes).toLowerCase() !== 'none')
+      const rawNote = (booking.guestNotes && booking.guestNotes !== '-' && String(booking.guestNotes).toLowerCase() !== 'none')
         ? String(booking.guestNotes)
         : (cust && cust.internalNotes ? cust.internalNotes : '');
+      const parsedVoucher = (typeof window !== 'undefined' && window.GreenwoodVouchers && typeof window.GreenwoodVouchers.parseVoucherFromBooking === 'function')
+        ? window.GreenwoodVouchers.parseVoucherFromBooking(booking)
+        : null;
+      const cleanNote = (typeof window !== 'undefined' && window.GreenwoodVouchers && typeof window.GreenwoodVouchers.stripVoucherTag === 'function')
+        ? window.GreenwoodVouchers.stripVoucherTag(rawNote)
+        : rawNote;
+      const keepExisting = existingBill && existingBill.bookingCode === booking.bookingCode;
 
       return this.saveOpenBill(chairId, {
         chairId: chairId,
@@ -4115,7 +4125,7 @@
         barberName: slot ? slot.barberName : (booking.assignedBarberName || booking.barberName || 'Jay'),
         bookingCode: booking.bookingCode || '',
         status: 'IN_PROGRESS',
-        startedAt: Number(booking.startedAt) || (existingBill && existingBill.bookingCode === booking.bookingCode ? existingBill.startedAt : null) || Date.now(),
+        startedAt: Number(booking.startedAt) || (keepExisting ? existingBill.startedAt : null) || Date.now(),
         standardDuration: Number(booking.totalDuration) || 45,
         customerId: cust ? cust.id : '',
         customerName: booking.guestName || (cust ? cust.name : 'Tamu'),
@@ -4123,10 +4133,13 @@
         customerEmail: booking.guestEmail || (cust ? cust.email : ''),
         customerNotes: cleanNote,
         items: items,
-        discount: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (Number(existingBill.discount) || 0) : 0,
-        tip: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (Number(existingBill.tip) || 0) : 0,
-        paymentMethod: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (existingBill.paymentMethod || 'Cash') : 'Cash',
-        pgOrderId: (existingBill && existingBill.bookingCode === booking.bookingCode) ? (existingBill.pgOrderId || '') : ''
+        voucherCode: (keepExisting && existingBill.voucherCode) ? existingBill.voucherCode : (parsedVoucher ? parsedVoucher.code : ''),
+        voucherDiscount: (keepExisting && existingBill.voucherCode) ? (Number(existingBill.voucherDiscount) || 0) : (parsedVoucher ? parsedVoucher.discount : 0),
+        voucherLabel: (keepExisting && existingBill.voucherCode) ? (existingBill.voucherLabel || '') : (parsedVoucher ? parsedVoucher.label : ''),
+        discount: keepExisting ? (Number(existingBill.discount) || 0) : 0,
+        tip: keepExisting ? (Number(existingBill.tip) || 0) : 0,
+        paymentMethod: keepExisting ? (existingBill.paymentMethod || 'Cash') : 'Cash',
+        pgOrderId: keepExisting ? (existingBill.pgOrderId || '') : ''
       });
     },
 

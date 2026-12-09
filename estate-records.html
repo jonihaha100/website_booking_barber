@@ -15,8 +15,9 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261209_v23"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v23"></script>
+  <script src="assets/config.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
   <style>
@@ -6381,6 +6382,10 @@
           </svg>
           <span data-i18n="btn_passkey">Manajemen Akun &amp; PIN</span>
         </button>
+        <button type="button" class="sidebar-util-btn" id="btnHeaderVouchers" onclick="window.GreenwoodVouchers && GreenwoodVouchers.openManagerModal()">
+          <span>🎟️</span>
+          <span>Voucher &amp; Gift Card</span>
+        </button>
         <a href="kasir.html" class="sidebar-util-btn" id="btnNavKasirPortal">
           <span>💳</span>
           <span>Terminal Kasir (4 Kursi)</span>
@@ -9926,6 +9931,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const btnSettings = document.getElementById('btnHeaderSettings');
       const btnMoreSettings = document.getElementById('btnMoreSettings');
       if (btnSettings) btnSettings.style.display = (isSA || activeRole === 'Manager') ? 'inline-flex' : 'none';
+      const btnVouchers = document.getElementById('btnHeaderVouchers');
+      if (btnVouchers) btnVouchers.style.display = (isSA || activeRole === 'Manager') ? 'flex' : 'none';
+      if ((isSA || activeRole === 'Manager') && window.GreenwoodVouchers && typeof GreenwoodVouchers.syncFromCloud === 'function') { GreenwoodVouchers.syncFromCloud(); }
       if (btnMoreSettings) btnMoreSettings.style.display = (isSA || activeRole === 'Manager') ? 'flex' : 'none';
 
       // Inside settings modal: Hide passkey, roles & PG subtabs for Store Manager
