@@ -744,7 +744,10 @@ async function handleIpay88Response(rawBody, queryParams, rawHeaders) {
   <div class="row"><span>Merchant Code</span><strong>${esc(merchantCode)}</strong></div>
   ${payload.transId ? `<div class="row"><span>Trans ID</span><strong>${esc(payload.transId)}</strong></div>` : ''}
   <p style="font-size:12.5px;color:#cbd5e1;margin-top:16px;line-height:1.5;">${esc(payload.message)}</p>
-  <a class="btn" href="https://greenwood.id/estate-records.html">Kembali ke The Greenwood Ledger &rarr;</a>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+    <a class="btn" style="margin-top:0;" href="https://greenwood.id/kasir.html">Kembali ke Terminal Kasir &rarr;</a>
+    <a class="btn" style="margin-top:0;background:transparent;color:#e5b95f;border:1px solid rgba(197,155,72,.55);" href="https://greenwood.id/estate-records.html">Dashboard Owner</a>
+  </div>
 </div></body></html>`;
 
   return { statusCode: 200, contentType: 'text/html; charset=utf-8', body: html };
@@ -761,9 +764,10 @@ async function handleIpay88BackendCallback(rawBody, rawHeaders) {
   const merchantKey = getEnv('IPAY88_MERCHANT_KEY', '');
   const adminKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
 
-  // Allow either valid iPay88 SHA-256 Signature OR authenticated Sandbox Simulator (x-gw-api-key)
+  // Allow valid iPay88 SHA-256 Signature ALWAYS; allow authenticated Sandbox Simulator (x-gw-api-key) strictly outside production!
+  const activeEnv = getEnv('IPAY88_ENV', 'sandbox').toLowerCase();
   const incomingAdminKey = headers['x-gw-api-key'] || String(body.key || '');
-  const isAdminSimulated = Boolean(incomingAdminKey && safeEqual(adminKey, incomingAdminKey));
+  const isAdminSimulated = (activeEnv !== 'production') && Boolean(incomingAdminKey && safeEqual(adminKey, incomingAdminKey));
 
   let verifiedBy = 'ipay88-sha256-backendpost';
   if (!isAdminSimulated) {
@@ -981,6 +985,23 @@ async function handlePgCheckStatus(params, rawHeaders) {
     return { statusCode: 400, body: { ok: false, error: 'Parameter orderId / RefNo wajib diisi.' } };
   }
 
+  // 0. Check Google Sheets PG_Transactions Cloud Vault FIRST so an already-PAID BackendPost webhook is NEVER downgraded back to PENDING!
+  let gasVaultHit = null;
+  try {
+    const existingGas = await fetchPgRecordFromGas(orderId);
+    const gasList = Array.isArray(existingGas.transactions) ? existingGas.transactions : [];
+    const hit = gasList.find(t => String(t.orderId || '').toLowerCase() === orderId.toLowerCase());
+    if (hit) {
+      gasVaultHit = hit;
+      if (normalizePgStatus(hit.status) === 'PAID') {
+        return {
+          statusCode: 200,
+          body: Object.assign({ ok: true, source: 'google_sheets_pg_vault' }, hit, { status: 'PAID' })
+        };
+      }
+    }
+  } catch (e) {}
+
   // 1. Live iPay88 Requery API: POST {{base_url}}/epayment/enquiry.asp (Postman Section 7.1 & 7.2)
   if (provider === 'ipay88' || provider === 'auto') {
     const merchantCode = String((params && params.merchantCode) || getEnv('IPAY88_MERCHANT_CODE', 'ID02395')).trim();
@@ -1003,19 +1024,21 @@ async function handlePgCheckStatus(params, rawHeaders) {
           const normStatus = normalizePgStatus(rawTxt);
           const record = {
             orderId: orderId,
-            pgReference: referenceId,
+            pgReference: referenceId || (gasVaultHit && gasVaultHit.pgReference) || '',
             provider: 'ipay88',
-            channel: String((params && params.channel) || 'IPAY88').toUpperCase(),
+            channel: String((params && params.channel) || (gasVaultHit && gasVaultHit.channel) || 'IPAY88').toUpperCase(),
             amount: Math.round(amountVal),
             status: normStatus,
-            customerName: String((params && params.customerName) || ''),
-            customerPhone: String((params && params.customerPhone) || ''),
-            receiptId: String((params && params.receiptId) || orderId),
+            customerName: String((params && params.customerName) || (gasVaultHit && gasVaultHit.customerName) || ''),
+            customerPhone: String((params && params.customerPhone) || (gasVaultHit && gasVaultHit.customerPhone) || ''),
+            receiptId: String((params && params.receiptId) || (gasVaultHit && gasVaultHit.receiptId) || orderId),
             paidAt: normStatus === 'PAID' ? new Date().toISOString() : '',
             verifiedBy: 'ipay88-requery-api',
             raw: { requeryUrl, requeryRaw: rawTxt }
           };
-          await syncPgRecordToGas(record);
+          if (normStatus === 'PAID' || normStatus === 'FAILED') {
+            await syncPgRecordToGas(record);
+          }
           return {
             statusCode: 200,
             body: Object.assign({ ok: true, source: 'ipay88_requery_api', requeryRaw: rawTxt }, record)
