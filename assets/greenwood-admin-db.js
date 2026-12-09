@@ -3421,6 +3421,12 @@
       return merged;
     },
 
+    // Alias aman agar panggilan lama checkPgStatus(orderId) tetap terhubung ke checkPgTransactionStatus
+    checkPgStatus: async function(orderIdOrOpts) {
+      const opts = (typeof orderIdOrOpts === 'string') ? { orderId: orderIdOrOpts } : (orderIdOrOpts || {});
+      return this.checkPgTransactionStatus(opts);
+    },
+
     checkPgTransactionStatus: async function(opts) {
       const params = opts || {};
       const orderId = String(params.orderId || '').trim();

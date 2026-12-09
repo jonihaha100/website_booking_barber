@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261208_v22"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v22"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261208_v22"></script>
-  <script src="assets/qrcode.min.js?v=20261208_v22"></script>
+  <script src="assets/config.js?v=20261209_v23"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v23"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261209_v23"></script>
+  <script src="assets/qrcode.min.js?v=20261209_v23"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -2126,16 +2126,17 @@
     }
 
     async function checkReceiptPgNow(orderId, pendingBookingCode, chairId, isManualClick) {
-      if (!GreenwoodAdminDB.checkPgStatus) return;
+      const checker = GreenwoodAdminDB.checkPgTransactionStatus || GreenwoodAdminDB.checkPgStatus;
+      if (typeof checker !== 'function') return;
       const note = document.getElementById('receiptPgStatusNote');
       if (isManualClick && note) { note.style.color = '#fde68a'; note.textContent = '⏳ Mengecek status terbaru dari server iPay88...'; }
       try {
-        const res = await GreenwoodAdminDB.checkPgStatus(orderId);
+        const res = await checker.call(GreenwoodAdminDB, { orderId: orderId });
         const st = String((res && res.record && res.record.status) || (res && res.status) || '').toUpperCase();
         if (st === 'PAID') {
           handlePgPaidSettlement(orderId, pendingBookingCode, chairId);
         } else if (isManualClick) {
-          const msg = 'Status iPay88 masih PENDING. Jika tamu sudah menunjukkan bukti bayar, klik "Konfirmasi Sudah Bayar & Stop Timer Kursi".';
+          const msg = (res && res.message) || 'Status iPay88 masih PENDING. Jika tamu sudah menunjukkan bukti bayar, klik "Konfirmasi Sudah Bayar & Stop Timer Kursi".';
           if (note) { note.style.color = '#fde68a'; note.textContent = '⏳ ' + msg; }
           else alert(msg);
         }

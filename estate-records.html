@@ -15,8 +15,8 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261208_v20"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261208_v20"></script>
+  <script src="assets/config.js?v=20261209_v23"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v23"></script>
   <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
   <style>
@@ -1864,11 +1864,12 @@
     /* Clean Underline Sub-Tabs (1 screen = 1 focused report) */
     .mn-subtabs {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 4px;
       border-bottom: 1px solid var(--mn-border);
       margin-bottom: 16px;
-      overflow-x: auto;
+      overflow: visible;
     }
 
     .mn-subtab-btn {
