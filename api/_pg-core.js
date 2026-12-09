@@ -807,14 +807,19 @@ async function handleIpay88BackendCallback(rawBody, rawHeaders) {
 
   const channelLabel = IPAY88_PAYMENT_ID_LABELS[paymentId] || (qrisResp ? 'QRIS_STATIC' : String(body.channel || 'IPAY88').toUpperCase());
 
-  // Enrich with existing record from GAS Vault so customerName/customerPhone/receiptId stay intact for CRM sync!
+  // Skip redundant pre-GET to GAS when customerName/amount already provided (keeps webhook <3s & avoids Vercel 10s timeout!)
   let prev = {};
-  try {
-    const existingRes = await fetchPgRecordFromGas(refNo);
-    const list = Array.isArray(existingRes.transactions) ? existingRes.transactions : [];
-    const hit = list.find(t => String(t.orderId || '').toLowerCase() === refNo.toLowerCase());
-    if (hit) prev = hit;
-  } catch (e) {}
+  if (!body.customerName && !body.customerPhone && !parsedAmount) {
+    try {
+      const existingRes = await Promise.race([
+        fetchPgRecordFromGas(refNo),
+        new Promise(resolve => setTimeout(() => resolve({}), 2800))
+      ]);
+      const list = Array.isArray(existingRes.transactions) ? existingRes.transactions : [];
+      const hit = list.find(t => String(t.orderId || '').toLowerCase() === refNo.toLowerCase());
+      if (hit) prev = hit;
+    } catch (e) {}
+  }
 
   const record = {
     orderId: refNo,
@@ -839,7 +844,13 @@ async function handleIpay88BackendCallback(rawBody, rawHeaders) {
     raw: body
   };
 
-  await syncPgRecordToGas(record);
+  // Cap GAS sync wait to 5.5s so iPay88 BackendPost ALWAYS gets HTTP 200 { Code: "1" } well inside timeout!
+  try {
+    await Promise.race([
+      syncPgRecordToGas(record),
+      new Promise(resolve => setTimeout(resolve, 5500))
+    ]);
+  } catch (e) {}
 
   // Exact Section 6.5 Merchant Response expected by iPay88 BackendPost
   return {

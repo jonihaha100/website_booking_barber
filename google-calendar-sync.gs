@@ -1807,16 +1807,25 @@ function handlePgCallbackSync(data) {
 
     var targetRow = -1;
     var prevStatus = "";
+    var prevRowFull = null;
     var lastRow = tab.getLastRow();
     if (lastRow > 1) {
-      var existing = tab.getRange(2, 2, lastRow - 1, 6).getValues();
+      var existing = tab.getRange(2, 1, lastRow - 1, headers.length).getValues();
       for (var i = 0; i < existing.length; i++) {
-        if (String(existing[i][0] || "").replace(/^'/, "").trim().toLowerCase() === orderId.toLowerCase()) {
+        if (String(existing[i][1] || "").replace(/^'/, "").trim().toLowerCase() === orderId.toLowerCase()) {
           targetRow = i + 2;
-          prevStatus = String(existing[i][5] || "").replace(/^'/, "").trim().toUpperCase();
+          prevRowFull = existing[i];
+          prevStatus = String(existing[i][6] || "").replace(/^'/, "").trim().toUpperCase();
           break;
         }
       }
+    }
+
+    if (prevRowFull) {
+      if (!rowVals[5] && Number(prevRowFull[5]) > 0) rowVals[5] = Number(prevRowFull[5]);
+      if (!rowVals[7] && prevRowFull[7]) rowVals[7] = prevRowFull[7];
+      if (!rowVals[8] && prevRowFull[8]) rowVals[8] = prevRowFull[8];
+      if ((!rec.receiptId || rec.receiptId === orderId) && prevRowFull[9]) rowVals[9] = prevRowFull[9];
     }
 
     if (targetRow !== -1) {
