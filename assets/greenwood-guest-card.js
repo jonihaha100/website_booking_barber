@@ -615,8 +615,8 @@
                 <input type="text" id="gwgcHospSens" class="gwgc-input" placeholder="e.g. Sensitif pisau razor langsung, gunakan foam hangat">
               </div>
               <div class="gwgc-field">
-                <label class="gwgc-label">Catatan Khusus Hari Kerja</label>
-                <input type="text" id="gwgcHospNotes" class="gwgc-input" placeholder="e.g. Always in a hurry on weekdays">
+                <label class="gwgc-label">Catatan Tambahan (Opsional)</label>
+                <input type="text" id="gwgcHospNotes" class="gwgc-input" placeholder="Contoh: Tidak suka handuk terlalu panas, sering buru-buru">
               </div>
             </div>
 
