@@ -1692,7 +1692,6 @@
             <span id="passGcalStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Menyinkronkan kalender...</span>
             <span id="passWaStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Mengirim konfirmasi WA...</span>
           </div>
-          <div id="passWaFallbackHint" style="display: none; margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; font-size: 12px; line-height: 1.5; text-align: center;"></div>
 
           <!-- PROMINENT ACTIONS: WHATSAPP US & OPEN IN MAPS -->
           <div style="display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap;">
@@ -2822,12 +2821,6 @@
                 statusWaBadge.style.color = '#fbbf24';
                 statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
                 statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
-                if (waFallbackHint) {
-                  waFallbackHint.style.display = 'block';
-                  waFallbackHint.textContent = isEn
-                    ? 'Your booking is recorded, but automated WhatsApp dispatch is temporarily unavailable. Tap the green WhatsApp button below to send your pass directly to +62 819-9115-3322.'
-                    : 'Reservasi Anda sudah tercatat, namun pengiriman WhatsApp otomatis sedang tidak aktif. Klik tombol WhatsApp hijau di bawah untuk mengirim tiket langsung ke +62 819-9115-3322.';
-                }
               }
             }
           } catch(e) {
@@ -2843,12 +2836,6 @@
             statusWaBadge.style.color = '#fbbf24';
             statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
             statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
-          }
-          if (waFallbackHint) {
-            waFallbackHint.style.display = 'block';
-            waFallbackHint.textContent = isEn
-              ? 'Tap the green WhatsApp button below to send your booking details directly to +62 819-9115-3322.'
-              : 'Klik tombol WhatsApp hijau di bawah untuk mengirim rincian reservasi langsung ke +62 819-9115-3322.';
           }
         });
 
@@ -3056,6 +3043,10 @@
         document.getElementById('passServicesList').textContent = disp;
         document.getElementById('passTotalPrice').textContent = formatRupiah(snap.totalPrice);
         const waBtn = document.getElementById('passWaActionBtn');
+        if (waBtn) {
+          const waLabelSpan = waBtn.querySelector('[data-i18n="passBtnWa"]');
+          if (waLabelSpan) waLabelSpan.textContent = isEn ? 'WhatsApp Us' : 'Hubungi Kami di WhatsApp';
+        }
         if (waBtn && snap.bookingCode) {
           const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
             ? GREENWOOD_CONFIG.brand.whatsappNumber
