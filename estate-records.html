@@ -6698,17 +6698,10 @@
             <!-- METODE PEMBAYARAN KASIR (CASH + iPay88 CREDIT / VA / QRIS + MANUAL) -->
             <label class="form-label" style="margin-top: 14px;" data-i18n="pos_pay_method_label">Metode Pembayaran
               Kasir</label>
-            <div class="payment-methods-grid">
-              <button type="button" class="btn-payment-method active" onclick="setPosPayment('Cash', this)">💵 Tunai
-                (Cash)</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Credit Card (iPay88)', this)">💳
-                Credit (iPay88)</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Virtual Account (iPay88)', this)">🏦
-                VA (iPay88)</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS (iPay88)', this)">📱
-                QRIS (iPay88)</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Transfer / EDC Manual', this)">🧾
-                Transfer / EDC</button>
+            <div class="payment-methods-grid" style="grid-template-columns: repeat(3, 1fr);">
+              <button type="button" class="btn-payment-method active" onclick="setPosPayment('Cash', this)">💵 Tunai</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Credit Card (iPay88)', this)">💳 Credit</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS (iPay88)', this)">📱 QRIS</button>
             </div>
 
             <!-- iPay88 SEAMLESS CHECKOUT PANEL (CREDIT / VA / QRIS) -->

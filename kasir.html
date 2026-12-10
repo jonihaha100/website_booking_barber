@@ -1266,18 +1266,12 @@
 
             <!-- PAYMENT METHODS -->
             <label class="field-label" style="margin-top:10px;">Metode Pembayaran</label>
-            <div class="pay-grid" id="payMethodsGrid">
-              <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵 Tunai
-                (Cash)</button>
+            <div class="pay-grid" id="payMethodsGrid" style="grid-template-columns:repeat(3,1fr);">
+              <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵 Tunai</button>
               <button type="button" class="pay-btn" data-method="Credit Card (iPay88)"
-                onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit (iPay88)</button>
-              <button type="button" class="pay-btn" data-method="Virtual Account (iPay88)"
-                onclick="setBillPayment('Virtual Account (iPay88)')">🏦 VA (iPay88)</button>
+                onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit</button>
               <button type="button" class="pay-btn" data-method="QRIS (iPay88)"
-                onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS (iPay88)</button>
-              <button type="button" class="pay-btn" data-method="Transfer / EDC Manual"
-                onclick="setBillPayment('Transfer / EDC Manual')" style="grid-column:1 / -1;">🧾 Transfer / EDC
-                Manual</button>
+                onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS</button>
             </div>
 
             <!-- iPay88 OPTIONS -->
