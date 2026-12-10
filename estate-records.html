@@ -6711,40 +6711,17 @@
                 <span id="posIpay88ApiTitleBadge" style="font-size: 11px; font-weight: 700; color: #7dd3fc;">Payment Request - QRIS (Seamless)</span>
                 <span id="posIpay88EnvBadge" style="font-size: 10px; color: #fde68a; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); padding: 1px 6px; border-radius: 999px;">SANDBOX</span>
               </div>
-              <div id="posIpay88CcWrap" style="display: none; margin-bottom: 7px;">
+              <div id="posIpay88CcWrap" style="display: none; margin-bottom: 2px;">
                 <label for="posCcEmailInput" style="display: block; font-size: 10.5px; color: #fde68a; margin-bottom: 3px;">Email Tamu <span style="color:#f87171;">*</span> (Wajib untuk Kartu Kredit):</label>
-                <input type="email" id="posCcEmailInput" class="form-control" style="padding: 6px 8px; font-size: 12px; margin-bottom: 6px;" placeholder="contoh: tamu@email.com">
-                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Channel Credit Card (PaymentId):</label>
-                <select id="posIpay88CcType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
-                  <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif di ID02395)</option>
-                  <option value="52">Credit Card Seamless Alt (PaymentId: 52)</option>
-                </select>
-                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 5px; line-height: 1.4;">
+                <input type="email" id="posCcEmailInput" class="form-control" style="padding: 6px 8px; font-size: 12px;" placeholder="contoh: tamu@email.com">
+                <select id="posIpay88CcType" style="display:none;"><option value="35" selected>35</option><option value="52">52</option></select>
+                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
                   📱 <strong>Alur Tablet:</strong> Setelah klik Selesaikan Pembayaran, buka halaman Kartu Kredit lalu <strong>putar tablet ke tamu</strong> untuk input Nomor Kartu, CVV &amp; OTP 3DS.
                 </div>
               </div>
-              <div id="posIpay88VaBankWrap" style="display: none; margin-bottom: 7px;">
-                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Pilih Bank Virtual Account (PaymentId):</label>
-                <select id="posIpay88VaBank" class="form-control" style="padding: 5px 8px; font-size: 12px;">
-                  <option value="140">BCA Virtual Account (PaymentId: 140 • Aktif)</option>
-                  <option value="61">BRI Virtual Account (PaymentId: 61 • Aktif)</option>
-                  <option value="112">Permata Virtual Account (PaymentId: 112 • Aktif)</option>
-                  <option value="9">Maybank Virtual Account (PaymentId: 9 • Aktif)</option>
-                  <option value="119">Mandiri Virtual Account (PaymentId: 119)</option>
-                </select>
-              </div>
-              <div id="posIpay88QrisTypeWrap" style="display: none; margin-bottom: 7px;">
-                <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Tipe QRIS (SEAMLESS EMVCo QR langsung ke Struk):</label>
-                <select id="posIpay88QrisType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
-                  <option value="120">QRIS Dynamic Seamless (PaymentId: 120 • Aktif)</option>
-                  <option value="141">Nobu QRIS Static (PaymentId: 141)</option>
-                </select>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
-                <span style="font-size: 10.5px; color: var(--text-muted);">RefNo Transaksi (kosong = otomatis):</span>
-              </div>
-              <input type="text" id="posPgOrderIdInput" class="form-control"
-                style="padding: 6px 8px; font-size: 12px;" placeholder="Contoh: GWDQRIS001 / GWDVA001 / GWDCC001">
+              <div id="posIpay88VaBankWrap" style="display: none;"><select id="posIpay88VaBank" style="display:none;"><option value="140" selected>140</option></select></div>
+              <div id="posIpay88QrisTypeWrap" style="display: none;"><select id="posIpay88QrisType" style="display:none;"><option value="120" selected>120</option></select></div>
+              <input type="hidden" id="posPgOrderIdInput" value="">
             </div>
 
             <!-- CASH TENDERED & CHANGE CALCULATOR -->
@@ -10589,7 +10566,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const refInp = document.getElementById('posPgOrderIdInput');
 
       if (pgBox) {
-        pgBox.style.display = chKey ? 'block' : 'none';
+        pgBox.style.display = (chKey === 'credit') ? 'block' : 'none';
       }
       if (ccWrap) ccWrap.style.display = (chKey === 'credit') ? 'block' : 'none';
       if (vaWrap) vaWrap.style.display = (chKey === 'va') ? 'block' : 'none';
@@ -10598,7 +10575,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (chKey && typeof GreenwoodAdminDB !== 'undefined') {
         const chDef = (GreenwoodAdminDB.IPAY88_CHANNELS && GreenwoodAdminDB.IPAY88_CHANNELS[chKey]) || {};
         const cfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
-        if (titleBadge) titleBadge.textContent = chDef.apiTitle || 'Payment Request - iPay88 (Seamless)';
+        if (titleBadge) titleBadge.textContent = (chKey === 'credit') ? 'Credit Card' : 'QRIS';
         if (envBadge) {
           envBadge.textContent = cfg.environment === 'production' ? 'PRODUCTION' : 'SANDBOX';
         }

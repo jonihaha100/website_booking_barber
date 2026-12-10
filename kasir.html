@@ -1274,42 +1274,32 @@
                 onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS</button>
             </div>
 
-            <!-- PAYMENT GATEWAY OPTIONS -->
+            <!-- PAYMENT GATEWAY OPTIONS (Hanya tampil untuk Credit: Email Tamu wajib) -->
             <div class="pg-box" id="pgOptionsBox">
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                <strong id="pgApiLabel" style="color:#7dd3fc;">Payment Gateway</strong>
+                <strong id="pgApiLabel" style="color:#7dd3fc;">Credit Card</strong>
                 <span id="pgEnvLabel" style="font-size:10px; color:#fde68a;">SANDBOX</span>
               </div>
-              <div id="pgCcWrap" style="display:none; margin-bottom:8px;">
+              <div id="pgCcWrap" style="display:none; margin-bottom:2px;">
                 <label class="field-label" for="pgCcEmailInput" style="margin-top:2px; margin-bottom:4px; color:#fde68a;">Email Tamu <span style="color:#f87171;">*</span> (Wajib untuk Kartu Kredit)</label>
-                <input type="email" id="pgCcEmailInput" class="input-ctrl" style="padding:6px 8px; font-size:12px; margin-bottom:6px;"
+                <input type="email" id="pgCcEmailInput" class="input-ctrl" style="padding:6px 8px; font-size:12px;"
                   placeholder="contoh: tamu@email.com"
                   oninput="onBillCcEmailInput(this.value)">
-                <select id="pgCcChannel" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
-                  <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif)</option>
-                  <option value="52">Credit Card Alt (PaymentId: 52)</option>
+                <select id="pgCcChannel" style="display:none;">
+                  <option value="35" selected>35</option>
+                  <option value="52">52</option>
                 </select>
-                <div style="font-size:11px; color:var(--muted); margin-top:5px; line-height:1.4;">
+                <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4;">
                   📱 <strong>Alur Tablet:</strong> Setelah klik Bayar, buka halaman Kartu Kredit lalu <strong>putar tablet ke tamu</strong> untuk input Nomor Kartu, CVV &amp; OTP 3DS.
                 </div>
               </div>
-              <div id="pgVaWrap" style="display:none; margin-bottom:6px;">
-                <select id="pgVaBank" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
-                  <option value="140">BCA Virtual Account (140)</option>
-                  <option value="61">BRI Virtual Account (61)</option>
-                  <option value="112">Permata Virtual Account (112)</option>
-                  <option value="9">Maybank Virtual Account (9)</option>
-                  <option value="119">Mandiri Virtual Account (119)</option>
-                </select>
+              <div id="pgVaWrap" style="display:none;">
+                <select id="pgVaBank" style="display:none;"><option value="140" selected>140</option></select>
               </div>
-              <div id="pgQrisWrap" style="display:none; margin-bottom:6px;">
-                <select id="pgQrisChannel" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
-                  <option value="120">QRIS Dynamic Seamless (120)</option>
-                  <option value="141">Nobu QRIS Static (141)</option>
-                </select>
+              <div id="pgQrisWrap" style="display:none;">
+                <select id="pgQrisChannel" style="display:none;"><option value="120" selected>120</option></select>
               </div>
-              <input type="text" id="pgRefInput" class="input-ctrl" style="padding:6px 8px; font-size:12px;"
-                placeholder="RefNo opsional (kosong = otomatis)">
+              <input type="hidden" id="pgRefInput" value="">
             </div>
 
             <!-- CASH CALCULATOR -->
@@ -2126,10 +2116,10 @@
         b.classList.toggle('active', b.getAttribute('data-method') === pm);
       });
       const isIpay = pm.includes('(iPay88)');
-      document.getElementById('pgOptionsBox').style.display = isIpay ? 'block' : 'none';
+      document.getElementById('pgOptionsBox').style.display = pm.includes('Credit') ? 'block' : 'none';
       document.getElementById('pgCcWrap').style.display = pm.includes('Credit') ? 'block' : 'none';
-      document.getElementById('pgVaWrap').style.display = pm.includes('Virtual Account') ? 'block' : 'none';
-      document.getElementById('pgQrisWrap').style.display = pm.includes('QRIS') ? 'block' : 'none';
+      document.getElementById('pgVaWrap').style.display = 'none';
+      document.getElementById('pgQrisWrap').style.display = 'none';
       document.getElementById('cashCalcBox').style.display = (pm === 'Cash') ? 'block' : 'none';
       const pgCfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
       document.getElementById('pgEnvLabel').textContent = String(pgCfg.environment || 'sandbox').toUpperCase();
