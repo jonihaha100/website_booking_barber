@@ -716,32 +716,75 @@ const GreenwoodBookingStore = {
     return merged;
   },
 
-  // Pull live bookings from Google Sheets Cloud Vault (usable by BOTH booking.html & estate-records.html)
-  syncFromCloud: function(customWebhookUrl) {
-    const webhookUrl = customWebhookUrl || (GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl);
-    if (!webhookUrl || typeof fetch === 'undefined') {
+  // Pull live schedule from Vercel Secure API:
+  // - Authenticated staff (Kasir/Barber/Owner): full bookings via /api/admin-proxy (HMAC Bearer token)
+  // - Public guest (booking.html): PII-FREE anonymized busy slots via /api/public-slots (zero names/phones/emails!)
+  _publicBusySlots: [],
+
+  getSecurityApiBase: function() {
+    if (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.apiBaseUrl) {
+      return String(GREENWOOD_CONFIG.brand.apiBaseUrl).replace(/\/+$/, '');
+    }
+    return 'https://website-booking-barber.vercel.app';
+  },
+
+  syncFromCloud: function() {
+    if (typeof fetch === 'undefined') {
       return Promise.resolve({ status: 'offline', bookings: this.getBookings(), cloudCount: 0 });
     }
-    const url = webhookUrl + (webhookUrl.includes('?') ? '&' : '?') + 'action=get_bookings&key=gw_ledger_sec_2050&t=' + Date.now();
-    return fetch(url)
+    const apiBase = this.getSecurityApiBase();
+    const token = (typeof sessionStorage !== 'undefined') ? (sessionStorage.getItem('greenwood_auth_token') || '') : '';
+
+    // 1. Authenticated Staff Portal (Kasir / Barber / Owner) -> Secure RBAC Proxy
+    if (token) {
+      return fetch(`${apiBase}/api/admin-proxy?action=get_bookings&t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+        .then(r => {
+          if (r.status === 401 && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('greenwood:sessionExpired'));
+            return null;
+          }
+          return r.json();
+        })
+        .then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.bookings)) {
+            const activeCloud = this.filterActiveCloudRows(res.bookings);
+            const merged = this.mergeCloudBookings(activeCloud);
+            return {
+              status: 'success',
+              bookings: merged,
+              cloudBookings: activeCloud,
+              cloudCount: activeCloud.length,
+              totalSheetCount: res.count || res.bookings.length,
+              sheetUrl: res.sheetUrl || ''
+            };
+          }
+          return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
+        })
+        .catch(err => {
+          console.warn('GreenwoodBookingStore.syncFromCloud (staff) fallback to local:', err);
+          return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
+        });
+    }
+
+    // 2. Public Guest (booking.html) -> PII-FREE Busy Slots ONLY (zero names/phones/emails!)
+    return fetch(`${apiBase}/api/public-slots?t=${Date.now()}`)
       .then(r => r.json())
       .then(res => {
-        if (res && res.status === 'success' && Array.isArray(res.bookings)) {
-          const activeCloud = this.filterActiveCloudRows(res.bookings);
-          const merged = this.mergeCloudBookings(activeCloud);
+        if (res && res.status === 'success' && Array.isArray(res.slots)) {
+          this._publicBusySlots = res.slots;
           return {
             status: 'success',
-            bookings: merged,
-            cloudBookings: activeCloud,
-            cloudCount: activeCloud.length,
-            totalSheetCount: res.count || res.bookings.length,
-            sheetUrl: res.sheetUrl || ''
+            piiProtected: true,
+            bookings: this.getBookings(),
+            cloudCount: res.slots.length
           };
         }
         return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
       })
       .catch(err => {
-        console.warn('GreenwoodBookingStore.syncFromCloud fallback to local:', err);
+        console.warn('GreenwoodBookingStore.syncFromCloud (public slots) fallback to local:', err);
         return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
       });
   },
@@ -865,7 +908,9 @@ const GreenwoodBookingStore = {
       return false; // Exceeds parlour closing time
     }
 
-    const bookings = this.getBookings();
+    const localB = this.getBookings() || [];
+    const publicB = Array.isArray(this._publicBusySlots) ? this._publicBusySlots : [];
+    const bookings = localB.concat(publicB);
     const activeBarbers = GREENWOOD_CONFIG.barbers.filter(b => b.id !== 'any').map(b => b.id);
 
     // Bookings on target date (exclude Cancelled, No-Show, and standalone POS receipts to avoid double-blocking)

@@ -5,7 +5,7 @@
  * Zero-dependency Node.js 18+ module shared by Vercel (/api/*) and Netlify (/.netlify/functions/*).
  *
  * Environment Variables (set in Vercel / Netlify Dashboard):
- *   GW_ADMIN_API_KEY      - Shared secret for POS/CRM status checks & checkout proxy (default: gw_ledger_sec_2050)
+ *   GW_ADMIN_API_KEY      - Shared server-side secret for Google Apps Script Master Vault (set in Vercel Env)
  *   GW_GAS_WEBHOOK_URL    - Google Apps Script Master Vault URL (defaults to Greenwood official webhook)
  *
  *   --- iPay88 / AsteriPay (Postman: "AsteriPay x Syam Barber Collection") ---
@@ -27,6 +27,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { getStrictCorsHeaders, requireStaffSession } = require('./_auth-core');
 
 const DEFAULT_GAS_WEBHOOK =
   'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
@@ -88,21 +89,18 @@ function getEnv(name, fallback) {
 }
 
 function getCorsHeaders(origin) {
-  const allowed =
-    origin && (
-      ALLOWED_ORIGINS.includes(origin) ||
-      /^https:\/\/[a-z0-9-]+\.(vercel\.app|netlify\.app)$/i.test(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-    )
-      ? origin
-      : 'https://greenwood.id';
-  return {
-    'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-gw-api-key, x-callback-token',
-    'Vary': 'Origin',
-    'Content-Type': 'application/json; charset=utf-8'
-  };
+  return getStrictCorsHeaders(origin);
+}
+
+function isAuthorizedAdminCall(headers, body, allowedRoles) {
+  const staff = requireStaffSession(headers, allowedRoles || ['Owner', 'Manager', 'Cashier']);
+  if (staff.ok) return { ok: true, mode: 'session', session: staff.session };
+  const adminKey = getEnv('GW_ADMIN_API_KEY', '');
+  const incomingKey = (headers && headers['x-gw-api-key']) || String((body && body.key) || '');
+  if (adminKey && incomingKey && safeEqual(adminKey, incomingKey)) {
+    return { ok: true, mode: 'server-key' };
+  }
+  return { ok: false, statusCode: 401, error: 'Akses ditolak: sesi login kasir/admin tidak valid atau kedaluwarsa.' };
 }
 
 function safeEqual(a, b) {
@@ -389,7 +387,7 @@ function verifyXenditToken(headers, expectedToken) {
 // =========================================================================
 async function syncPgRecordToGas(record) {
   const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
-  const apiKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
+  const apiKey = getEnv('GW_ADMIN_API_KEY', '');
   try {
     const res = await fetch(gasUrl, {
       method: 'POST',
@@ -414,7 +412,7 @@ async function syncPgRecordToGas(record) {
 
 async function fetchPgRecordFromGas(orderId) {
   const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
-  const apiKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
+  const apiKey = getEnv('GW_ADMIN_API_KEY', '');
   const sep = gasUrl.includes('?') ? '&' : '?';
   const url = `${gasUrl}${sep}action=get_pg_transactions&key=${encodeURIComponent(apiKey)}${orderId ? '&orderId=' + encodeURIComponent(orderId) : ''}&t=${Date.now()}`;
   const res = await fetch(url, { method: 'GET', redirect: 'follow' });
@@ -436,11 +434,9 @@ async function fetchPgRecordFromGas(orderId) {
 async function handleIpay88Checkout(rawBody, rawHeaders) {
   const headers = normalizeHeaderMap(rawHeaders);
   const body = parseIncomingBody(rawBody, headers);
-  const adminKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
-  const incomingKey = headers['x-gw-api-key'] || String(body.key || '');
-
-  if (!safeEqual(adminKey, incomingKey)) {
-    return { statusCode: 401, body: { ok: false, error: 'Akses ditolak: x-gw-api-key tidak valid.' } };
+  const authCheck = isAuthorizedAdminCall(headers, body, ['Owner', 'Manager', 'Cashier']);
+  if (!authCheck.ok) {
+    return { statusCode: authCheck.statusCode || 401, body: { ok: false, error: authCheck.error } };
   }
 
   // Resolve channel from channel key or exact Postman API title
@@ -762,12 +758,10 @@ async function handleIpay88BackendCallback(rawBody, rawHeaders) {
   const headers = normalizeHeaderMap(rawHeaders);
   const body = parseIncomingBody(rawBody, headers);
   const merchantKey = getEnv('IPAY88_MERCHANT_KEY', '');
-  const adminKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
 
-  // Allow valid iPay88 SHA-256 Signature ALWAYS; allow authenticated Sandbox Simulator (x-gw-api-key) strictly outside production!
+  // Allow valid iPay88 SHA-256 Signature ALWAYS; allow authenticated Sandbox Simulator strictly outside production!
   const activeEnv = getEnv('IPAY88_ENV', 'sandbox').toLowerCase();
-  const incomingAdminKey = headers['x-gw-api-key'] || String(body.key || '');
-  const isAdminSimulated = (activeEnv !== 'production') && Boolean(incomingAdminKey && safeEqual(adminKey, incomingAdminKey));
+  const isAdminSimulated = (activeEnv !== 'production') && isAuthorizedAdminCall(headers, body, ['Owner', 'Manager', 'Cashier']).ok;
 
   let verifiedBy = 'ipay88-sha256-backendpost';
   if (!isAdminSimulated) {
@@ -880,7 +874,6 @@ async function handlePgCallback(rawBody, rawHeaders) {
     return handleIpay88BackendCallback(body, headers);
   }
 
-  const adminKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
   let record = null;
 
   if (provider === 'midtrans') {
@@ -927,9 +920,9 @@ async function handlePgCallback(rawBody, rawHeaders) {
       raw: body
     };
   } else {
-    const incomingKey = headers['x-gw-api-key'] || String(body.key || '');
-    if (!safeEqual(adminKey, incomingKey)) {
-      return { statusCode: 401, body: { ok: false, provider: 'sandbox', error: 'API Key tidak valid untuk Sandbox Callback.' } };
+    const activeEnv = getEnv('IPAY88_ENV', 'sandbox').toLowerCase();
+    if (activeEnv === 'production' || !isAuthorizedAdminCall(headers, body, ['Owner', 'Manager', 'Cashier']).ok) {
+      return { statusCode: 401, body: { ok: false, provider: 'sandbox', error: 'Akses ditolak untuk Sandbox Callback.' } };
     }
     const orderId = String(body.orderId || body.order_id || body.RefNo || '').trim();
     if (!orderId) {
@@ -980,11 +973,9 @@ async function handlePgCallback(rawBody, rawHeaders) {
 // =========================================================================
 async function handlePgCheckStatus(params, rawHeaders) {
   const headers = normalizeHeaderMap(rawHeaders);
-  const adminKey = getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050');
-  const incomingKey = headers['x-gw-api-key'] || String((params && params.key) || '');
-
-  if (!safeEqual(adminKey, incomingKey)) {
-    return { statusCode: 401, body: { ok: false, error: 'Akses ditolak: x-gw-api-key tidak valid.' } };
+  const authCheck = isAuthorizedAdminCall(headers, params, ['Owner', 'Manager', 'Cashier']);
+  if (!authCheck.ok) {
+    return { statusCode: authCheck.statusCode || 401, body: { ok: false, error: authCheck.error } };
   }
 
   const orderId = String((params && (params.orderId || params.order_id || params.RefNo || params.refNo)) || '').trim();

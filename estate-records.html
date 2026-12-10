@@ -15,9 +15,9 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261210_v29"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
+  <script src="assets/config.js?v=20261210_v31"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261210_v31"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261210_v31"></script>
   <script src="assets/qrcode.min.js?v=20261208_v20"></script>
 
   <style>
@@ -9132,7 +9132,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     ];
 
     function getMasterPin() {
-      return localStorage.getItem(MASTER_PIN_KEY) || '2050';
+      return localStorage.getItem(MASTER_PIN_KEY) || '';
     }
 
     function formatRupiah(num) {
@@ -9172,76 +9172,96 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       activeCustomerDetail = null;
     }
 
-    // Initialize application state
-    window.addEventListener('DOMContentLoaded', () => {
+    // Initialize application state (Server-Side Verified Session — anti DevTools spoofing!)
+    window.addEventListener('DOMContentLoaded', async () => {
       if (typeof GreenwoodAdminDB !== 'undefined') {
         GreenwoodAdminDB.init();
-        // Tarik pembaruan akun (hash SHA-256) & kartu tamu dari Google Sheets saat halaman dimuat
-        if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
-          GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((res) => {
-            if (res && (res.accounts || res.cards) && sessionStorage.getItem(SESSION_KEY) === 'true') {
-              const role = GreenwoodAdminDB.getActiveRole();
-              if (role === 'Owner' || role === 'Manager') {
+      }
+      const hasTok = Boolean(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getAuthToken && GreenwoodAdminDB.getAuthToken());
+      if (hasTok) {
+        const check = await GreenwoodAdminDB.verifyServerSession();
+        if (check && check.ok && check.account) {
+          const activeAcc = check.account;
+          sessionStorage.setItem(SESSION_KEY, 'true');
+          sessionStorage.setItem('greenwood_authenticated_role', activeAcc.role);
+          if (activeAcc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+          if (activeAcc.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          showPortalContent();
+          if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
+            GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((res) => {
+              if (res && (res.accounts || res.cards)) {
                 renderCrmTable();
                 renderActivityLogs();
               }
-            }
-          }).catch(() => {});
+            }).catch(() => {});
+          }
+          return;
         }
       }
+      sessionStorage.removeItem(SESSION_KEY);
+      const userInp = document.getElementById('loginUsernameInput');
+      if (userInp) userInp.focus();
+    });
 
-      const isUnlocked = sessionStorage.getItem(SESSION_KEY) === 'true';
-      const activeAcc = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getActiveAccount)
-        ? GreenwoodAdminDB.getActiveAccount()
-        : null;
-      if (isUnlocked && activeAcc) {
-        if (activeAcc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
-        if (activeAcc.role === 'Barber') { window.location.href = 'barber.html'; return; }
-        showPortalContent();
-      } else {
+    window.addEventListener('greenwood:sessionExpired', () => {
+      if (typeof lockPortal === 'function') lockPortal();
+      else {
         sessionStorage.removeItem(SESSION_KEY);
-        const userInp = document.getElementById('loginUsernameInput');
-        if (userInp) userInp.focus();
+        if (typeof GreenwoodAdminDB !== 'undefined') GreenwoodAdminDB.clearActiveAccount();
+        location.reload();
       }
     });
 
-    // Handle gate unlock (Opsi A: Username + PIN / Password individual terisolasi)
-    function handleGateUnlock(e) {
+    // Handle gate unlock via Server-Side HMAC Auth (/api/auth-login)
+    async function handleGateUnlock(e) {
       e.preventDefault();
       const userInp = document.getElementById('loginUsernameInput');
       const pinInp = document.getElementById('masterPinInput');
       const enteredUser = userInp ? userInp.value.trim().toLowerCase() : '';
       const enteredPin = pinInp ? pinInp.value.trim() : '';
+      const submitBtn = e.target && e.target.querySelector('button[type="submit"]');
+      const origBtnTxt = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ Memverifikasi Server...'; }
 
       if (typeof GreenwoodAdminDB !== 'undefined') {
         GreenwoodAdminDB.init();
       }
 
-      const authRes = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.authenticateAccount)
-        ? GreenwoodAdminDB.authenticateAccount(enteredUser, enteredPin)
-        : { ok: false, error: 'Database otentikasi belum siap.' };
+      try {
+        const authRes = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.authenticateAccountServer)
+          ? await GreenwoodAdminDB.authenticateAccountServer(enteredUser, enteredPin)
+          : { ok: false, error: 'Sistem otentikasi server belum siap.' };
 
-      if (authRes && authRes.ok && authRes.account) {
-        const acc = authRes.account;
-        sessionStorage.setItem(SESSION_KEY, 'true');
-        sessionStorage.setItem('greenwood_authenticated_role', acc.role);
-        const err = document.getElementById('gateErrMsg');
-        if (err) err.style.display = 'none';
-        if (pinInp) pinInp.value = '';
-        if (acc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
-        if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
-        showPortalContent();
-      } else {
-        const err = document.getElementById('gateErrMsg');
-        if (err) {
-          err.textContent = (authRes && authRes.error) ? authRes.error : 'Username atau PIN tidak sesuai.';
-          err.style.display = 'block';
+        if (authRes && authRes.ok && authRes.account) {
+          const acc = authRes.account;
+          sessionStorage.setItem(SESSION_KEY, 'true');
+          sessionStorage.setItem('greenwood_authenticated_role', acc.role);
+          const err = document.getElementById('gateErrMsg');
+          if (err) err.style.display = 'none';
+          if (pinInp) pinInp.value = '';
+          if (acc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+          if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          showPortalContent();
+          if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
+            GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(() => {
+              renderCrmTable();
+              renderActivityLogs();
+            }).catch(() => {});
+          }
+        } else {
+          const err = document.getElementById('gateErrMsg');
+          if (err) {
+            err.textContent = (authRes && authRes.error) ? authRes.error : 'Username atau PIN tidak sesuai.';
+            err.style.display = 'block';
+          }
+          if (pinInp) {
+            pinInp.value = '';
+            pinInp.focus();
+          }
+          setTimeout(() => { if (err) err.style.display = 'none'; }, 4500);
         }
-        if (pinInp) {
-          pinInp.value = '';
-          pinInp.focus();
-        }
-        setTimeout(() => { if (err) err.style.display = 'none'; }, 4000);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origBtnTxt; }
       }
     }
 
@@ -11458,90 +11478,16 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function pushBookingSessionToCloud(booking, eventType) {
-      if (!booking || !booking.bookingCode) return;
-      const webhookUrl = getCloudWebhookUrl();
-      const action = (eventType === 'walkin') ? 'save_walkin_booking' : 'update_booking_session';
-      const payload = {
-        action: action,
-        key: 'gw_ledger_sec_2050',
-        eventType: eventType || 'update',
-        bookingCode: booking.bookingCode,
-        guestName: booking.guestName || 'Tamu',
-        guestPhone: booking.guestPhone || '-',
-        guestEmail: booking.guestEmail || '',
-        barberName: booking.assignedBarberName || booking.barberName || 'Jay',
-        dateKey: booking.dateKey || getLocalTodayDateKey(),
-        timeSlot: booking.timeSlot || '10:00',
-        serviceName: booking.packageName || booking.serviceName || 'The Cut',
-        totalPrice: Number(booking.totalPrice || booking.total) || 0,
-        totalDuration: Number(booking.totalDuration) || 45,
-        status: booking.status || 'Confirmed',
-        startedAt: booking.startedAt || '',
-        completedAt: booking.completedAt || '',
-        actualDuration: booking.actualDuration || '',
-        paymentLocked: Boolean(booking.paymentLocked),
-        receiptNumber: booking.receiptNumber || '',
-        guestNotes: booking.guestNotes || (eventType === 'walkin' ? 'Walk-In Kasir' : '')
-      };
-
-      try {
-        fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).then(() => {
-          console.log(`Cloud session sync (${action}) dispatched:`, booking.bookingCode, booking.status);
-        }).catch(err => {
-          console.warn('Cloud session sync failed/queued:', err);
-        });
-      } catch (err) {
-        console.warn('Cloud session sync exception:', err);
+      if (typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.pushBookingSessionToCloud) {
+        GreenwoodAdminDB.pushBookingSessionToCloud(booking, eventType);
       }
     }
 
     function pushPosTransactionToCloud(txRecord) {
-      const webhookUrl = getCloudWebhookUrl();
-
-      // Embed session close tag so even before Apps Script redeploy, all devices auto-close linked GWB-... booking
-      let notesWithSession = txRecord.notes || "Kasir POS";
-      if (txRecord.linkedBookingCode && txRecord.actualDuration) {
-        const stdDur = txRecord.standardDuration || 45;
-        notesWithSession = `${notesWithSession} [SESSION:${txRecord.linkedBookingCode}|ACT:${txRecord.actualDuration}|STD:${stdDur}]`.trim();
+      if (typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.pushPosTransactionToCloud) {
+        GreenwoodAdminDB.pushPosTransactionToCloud(txRecord);
       }
-
-      const payload = {
-        action: "save_pos_transaction",
-        isPosTransaction: true,
-        bookingCode: txRecord.receiptNumber,
-        receiptNumber: txRecord.receiptNumber,
-        linkedBookingCode: txRecord.linkedBookingCode || "",
-        actualDuration: txRecord.actualDuration || "",
-        standardDuration: txRecord.standardDuration || "",
-        guestName: txRecord.customerName,
-        guestPhone: txRecord.customerPhone,
-        guestEmail: "",
-        barberName: txRecord.barberName,
-        dateKey: getLocalTodayDateKey(),
-        timeSlot: txRecord.timeFormatted,
-        serviceName: txRecord.items.map(i => `${i.name} (x${i.qty})`).join(', '),
-        totalPrice: txRecord.total,
-        total: txRecord.total,
-        paymentMethod: txRecord.paymentMethod,
-        subtotal: txRecord.subtotal,
-        discount: txRecord.discount,
-        tip: txRecord.tip,
-        notes: notesWithSession,
-        items: txRecord.items
-      };
-
-      try {
-        fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).then(() => {
+    }).then(() => {
           console.log('POS transaction successfully dispatched to Cloud Master Vault:', txRecord.receiptNumber);
         }).catch(err => {
           console.warn('Background POS cloud push failed/queued:', err);
@@ -14084,24 +14030,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       renderAnalyticsDashboard();
       closeSettingsModal();
 
-      // Verifikasi langsung ke Google Apps Script agar Owner tahu apakah baris Google Sheet ikut terhapus
-      fetch(getCloudWebhookUrl(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'clear_all_bookings', key: 'gw_ledger_sec_2050' }),
-        redirect: 'follow'
-      }).then(r => r.text()).then(txt => {
-        try {
-          const res = JSON.parse(txt);
-          if (res && res.status === 'success' && typeof res.removedRows === 'number') {
-            alert(`Berhasil! Data lokal (0 entri) dan ${res.removedRows} baris uji coba di Google Sheet Master telah dihapus bersih.`);
-            return;
-          }
-        } catch (e) {}
-        alert('Data lokal di browser sudah dibersihkan (0 entri).\n\n⚠️ PERHATIAN: Google Sheet Cloud belum ikut terhapus karena Google Apps Script live masih versi lama. Deploy ulang google-calendar-sync.gs versi terbaru lalu ulangi tombol ini.');
-      }).catch(() => {
-        alert('Data lokal di browser sudah dibersihkan (0 entri), namun koneksi ke Google Sheet Cloud tidak dapat diverifikasi.');
-      });
+      alert('✓ Cache lokal browser sudah dibersihkan. Demi keamanan produksi, hapus massal Google Sheets Cloud dinonaktifkan permanen (kelola langsung dari Google Sheets bila diperlukan).');
     }
 
     function exportAnalyticsCSV(scope) {
@@ -14778,12 +14707,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (btn) btn.disabled = true;
 
       try {
-        const base = getCloudWebhookUrl();
-        const sep = base.includes('?') ? '&' : '?';
-        const res = await fetch(`${base}${sep}action=health&key=gw_ledger_sec_2050`, { redirect: 'follow' });
-        const raw = await res.text();
-        let data = null;
-        try { data = JSON.parse(raw); } catch (e) {}
+        const data = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.adminProxyGet)
+          ? await GreenwoodAdminDB.adminProxyGet('health')
+          : null;
+        const raw = data ? JSON.stringify(data) : 'no_response';
 
         if (!data || data.status !== 'success') {
           box.style.color = '#fca5a5';
@@ -15694,11 +15621,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (dot) dot.className = 'sync-dot dot-syncing';
       if (txt) txt.textContent = isManual ? 'Mengambil data terbaru dari Google Sheets...' : 'Memperbarui data real-time...';
 
-      fetch(webhookUrl + (webhookUrl.includes('?') ? '&' : '?') + 'action=get_bookings&key=gw_ledger_sec_2050&t=' + Date.now())
-        .then(r => r.json())
+      ((typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.adminProxyGet)
+        ? GreenwoodAdminDB.adminProxyGet('get_bookings')
+        : Promise.resolve(null))
         .then(res => {
           if (spin) spin.style.animation = 'none';
-          if (res.status === 'success') {
+          if (res && res.status === 'success') {
             const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (dot) dot.className = 'sync-dot dot-live';
             const rawCloud = Array.isArray(res.bookings) ? res.bookings : [];

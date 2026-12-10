@@ -106,18 +106,40 @@
     return sha256Hex(`gw_ledger_v1:${u}:${p}`);
   }
 
+  const AUTH_TOKEN_KEY = 'greenwood_auth_token';
+  const DEFAULT_SECURITY_API_BASE = 'https://website-booking-barber.vercel.app';
+
+  function getSecurityApiBaseUrl() {
+    if (typeof window !== 'undefined' && window.GREENWOOD_CONFIG && window.GREENWOOD_CONFIG.brand && window.GREENWOOD_CONFIG.brand.apiBaseUrl) {
+      return String(window.GREENWOOD_CONFIG.brand.apiBaseUrl).replace(/\/+$/, '');
+    }
+    return DEFAULT_SECURITY_API_BASE;
+  }
+
+  function getSessionAuthToken() {
+    try { return (typeof sessionStorage !== 'undefined') ? (sessionStorage.getItem(AUTH_TOKEN_KEY) || '') : ''; } catch (e) { return ''; }
+  }
+
+  function buildAuthHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    const tok = getSessionAuthToken();
+    if (tok) h['Authorization'] = `Bearer ${tok}`;
+    return h;
+  }
+
+  // Metadata roster saja — ZERO PIN / ZERO pinHash di kode publik! Semua verifikasi PIN dilakukan di server Vercel (/api/auth-login).
   function buildDefaultAccounts() {
     const nowIso = new Date().toISOString();
     const defs = [
-      { username: 'owner',   displayName: 'Owner',         jobTitle: 'Owner (Super Admin)', role: 'Owner',   shiftLabel: 'Akses Penuh',             barberId: '',                 chair: '-',        defaultPin: '2050' },
-      { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager',       role: 'Manager', shiftLabel: 'Operasional Penuh',       barberId: '',                 chair: '-',        defaultPin: '3030' },
-      { username: 'kasir1',  displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1 (Pagi)',role: 'Cashier', shiftLabel: 'Shift 1 (10:00 - 15:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1011' },
-      { username: 'kasir2',  displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2 (Sore)',role: 'Cashier', shiftLabel: 'Shift 2 (15:00 - 20:00)', barberId: '',                 chair: 'Meja Kasir',defaultPin: '1012' },
-      { username: 'barber1', displayName: 'Jay',                       jobTitle: 'Barber 1',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-jay',   chair: 'Kursi #1', defaultPin: '4101', active: true },
-      { username: 'barber2', displayName: 'Aden',                      jobTitle: 'Barber 2',            role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aden',  chair: 'Kursi #2', defaultPin: '4102', active: true },
-      { username: 'barber3', displayName: 'Nando',                     jobTitle: 'Barber 3',            role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-nando', chair: 'Kursi #3', defaultPin: '4103', active: true },
-      { username: 'barber4', displayName: 'Slot Barber 4 (Cadangan)',  jobTitle: 'Barber 4 (Cadangan)', role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot4', chair: 'Kursi #4', defaultPin: '4104', active: false },
-      { username: 'barber5', displayName: 'Slot Barber 5 (Cadangan)',  jobTitle: 'Barber 5 (Cadangan)', role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot5', chair: 'Kursi #5', defaultPin: '4105', active: false }
+      { username: 'owner',   displayName: 'Owner',                    jobTitle: 'Owner (Super Admin)',  role: 'Owner',   shiftLabel: 'Akses Penuh',             barberId: '',             chair: '-' },
+      { username: 'manager', displayName: 'Store Manager',            jobTitle: 'Store Manager',        role: 'Manager', shiftLabel: 'Operasional Penuh',       barberId: '',             chair: '-' },
+      { username: 'kasir1',  displayName: 'Kasir Shift 1',            jobTitle: 'Kasir Shift 1 (Pagi)', role: 'Cashier', shiftLabel: 'Shift 1 (10:00 - 15:00)', barberId: '',             chair: 'Meja Kasir' },
+      { username: 'kasir2',  displayName: 'Kasir Shift 2',            jobTitle: 'Kasir Shift 2 (Sore)', role: 'Cashier', shiftLabel: 'Shift 2 (15:00 - 20:00)', barberId: '',             chair: 'Meja Kasir' },
+      { username: 'barber1', displayName: 'Jay',                      jobTitle: 'Barber 1',             role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-jay',   chair: 'Kursi #1', active: true },
+      { username: 'barber2', displayName: 'Aden',                     jobTitle: 'Barber 2',             role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aden',  chair: 'Kursi #2', active: true },
+      { username: 'barber3', displayName: 'Nando',                    jobTitle: 'Barber 3',             role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-nando', chair: 'Kursi #3', active: true },
+      { username: 'barber4', displayName: 'Slot Barber 4 (Cadangan)', jobTitle: 'Barber 4 (Cadangan)',  role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot4', chair: 'Kursi #4', active: false },
+      { username: 'barber5', displayName: 'Slot Barber 5 (Cadangan)', jobTitle: 'Barber 5 (Cadangan)',  role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot5', chair: 'Kursi #5', active: false }
     ];
     return defs.map(d => ({
       username: d.username,
@@ -127,7 +149,7 @@
       shiftLabel: d.shiftLabel,
       barberId: d.barberId,
       chair: d.chair,
-      pinHash: hashAccountPin(d.username, d.defaultPin),
+      pinHash: '',
       active: d.active !== false,
       updatedAt: nowIso,
       updatedBy: 'system'
@@ -135,23 +157,11 @@
   }
 
   function getDbCloudWebhookUrl() {
-    return (window.GREENWOOD_CONFIG && window.GREENWOOD_CONFIG.brand && window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
-      ? window.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-      : 'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
+    return `${getSecurityApiBaseUrl()}/api/admin-proxy`;
   }
 
-  const DEFAULT_ROLE_PINS = {
-    Owner: "2050",
-    Manager: "3030",
-    Cashier: "1011",
-    Barber: ""
-  };
-
-  const DEFAULT_BARBER_PINS = {
-    "barber-jay": "4101",
-    "barber-aden": "4102",
-    "barber-nando": "4103"
-  };
+  const DEFAULT_ROLE_PINS = { Owner: "", Manager: "", Cashier: "", Barber: "" };
+  const DEFAULT_BARBER_PINS = {};
 
   const DEFAULT_BRANCH_ID = 'kbp-main'; // Kota Baru Parahyangan Main Branch
 
@@ -1730,6 +1740,7 @@
         if (typeof sessionStorage !== 'undefined') {
           sessionStorage.removeItem(KEYS.ACTIVE_ACCOUNT_SESSION);
           sessionStorage.removeItem('greenwood_authenticated_role');
+          sessionStorage.removeItem(AUTH_TOKEN_KEY);
         }
       } catch (e) {}
     },
@@ -1742,27 +1753,117 @@
       return this.getActiveRole() || 'Owner';
     },
 
-    authenticateAccount: function(username, enteredPin) {
+    getSecurityApiBase: function() {
+      return getSecurityApiBaseUrl();
+    },
+
+    getAuthToken: function() {
+      return getSessionAuthToken();
+    },
+
+    setAuthToken: function(token) {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          if (token) sessionStorage.setItem(AUTH_TOKEN_KEY, String(token));
+          else sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        }
+      } catch (e) {}
+    },
+
+    // SERVER-SIDE AUTHENTICATION (Vercel /api/auth-login -> HMAC-SHA256 Signed 12h Session Token)
+    authenticateAccountServer: async function(username, enteredPin) {
       const cleanUser = String(username || '').trim().toLowerCase();
       const cleanPin = String(enteredPin || '').trim();
       if (!cleanUser || !cleanPin) {
         return { ok: false, error: 'Masukkan Username dan PIN / Password Anda.' };
       }
-      const accounts = this.getAccounts();
-      const acc = accounts.find(a => String(a.username || '').toLowerCase() === cleanUser);
-      if (!acc) {
-        return { ok: false, error: 'Username atau PIN tidak sesuai.' };
+      if (typeof fetch === 'undefined') {
+        return { ok: false, error: 'Koneksi jaringan diperlukan untuk login server.' };
       }
-      if (acc.active === false) {
-        return { ok: false, error: `Akun @${acc.username} sedang dinonaktifkan oleh Owner.` };
+      try {
+        const res = await fetch(`${getSecurityApiBaseUrl()}/api/auth-login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUser, pin: cleanPin })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.token || !data.account) {
+          return {
+            ok: false,
+            statusCode: res.status,
+            error: (data && data.error) || 'Username atau PIN tidak sesuai.',
+            retryAfterSec: (data && data.retryAfterSec) || 0
+          };
+        }
+        this.setAuthToken(data.token);
+        this.setActiveAccount(data.account);
+        this.logActivity('Login Terminal (Server Verified)', `${data.account.displayName} (@${data.account.username} • ${data.account.role}) berhasil masuk via server.`, 'auth');
+        return { ok: true, account: this.getActiveAccount(), token: data.token, expiresAt: data.expiresAt };
+      } catch (err) {
+        return { ok: false, error: 'Gagal menghubungi server autentikasi. Periksa koneksi internet Anda.' };
       }
-      const candidateHash = hashAccountPin(acc.username, cleanPin);
-      if (candidateHash !== acc.pinHash) {
-        return { ok: false, error: 'Username atau PIN tidak sesuai.' };
+    },
+
+    // SERVER-SIDE SESSION VERIFICATION (Anti DevTools sessionStorage spoofing!)
+    verifyServerSession: async function() {
+      const token = getSessionAuthToken();
+      if (!token || typeof fetch === 'undefined') {
+        this.clearActiveAccount();
+        return { ok: false, error: 'Belum login.' };
       }
-      this.setActiveAccount(acc);
-      this.logActivity('Login Terminal', `${acc.displayName} (@${acc.username} • ${acc.role}) berhasil masuk ke terminal.`, 'auth');
-      return { ok: true, account: this.getActiveAccount() };
+      try {
+        const res = await fetch(`${getSecurityApiBaseUrl()}/api/auth-session`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.account) {
+          this.clearActiveAccount();
+          return { ok: false, error: (data && data.error) || 'Sesi berakhir. Silakan login ulang.' };
+        }
+        this.setActiveAccount(data.account);
+        return { ok: true, account: this.getActiveAccount(), expiresAt: data.expiresAt };
+      } catch (err) {
+        // Temporary network hiccup while already holding a signed token: preserve UX until next API call validates
+        const cached = this.getActiveAccount();
+        return cached ? { ok: true, account: cached, offline: true } : { ok: false, error: 'Koneksi terputus.' };
+      }
+    },
+
+    adminProxyGet: async function(action, queryParams) {
+      const token = getSessionAuthToken();
+      if (!token || typeof fetch === 'undefined') return null;
+      const qs = new URLSearchParams(Object.assign({ action, t: String(Date.now()) }, queryParams || {}));
+      const res = await fetch(`${getSecurityApiBaseUrl()}/api/admin-proxy?${qs.toString()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('greenwood:sessionExpired'));
+        return null;
+      }
+      return res.json().catch(() => null);
+    },
+
+    adminProxyPost: async function(action, payload) {
+      const token = getSessionAuthToken();
+      if (!token || typeof fetch === 'undefined') return null;
+      const res = await fetch(`${getSecurityApiBaseUrl()}/api/admin-proxy`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
+      });
+      if (res.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('greenwood:sessionExpired'));
+        return null;
+      }
+      return res.json().catch(() => null);
+    },
+
+    // Deprecated client-only helper: kept strictly returning error so no caller can bypass server auth
+    authenticateAccount: function() {
+      return { ok: false, error: 'Gunakan autentikasi server (authenticateAccountServer).' };
     },
 
     updateAccount: function(username, patch) {
@@ -1835,12 +1936,12 @@
       const byUser = new Map();
       local.forEach(a => byUser.set(String(a.username).toLowerCase(), a));
       cloudAccounts.forEach(ca => {
-        if (!ca || !ca.username || !ca.pinHash) return;
+        if (!ca || !ca.username) return;
         const key = String(ca.username).trim().toLowerCase();
         const ex = byUser.get(key);
         const caTime = Date.parse(ca.updatedAt || '') || 0;
         const exTime = ex ? (Date.parse(ex.updatedAt || '') || 0) : 0;
-        if (!ex || caTime > exTime) {
+        if (!ex || caTime >= exTime) {
           byUser.set(key, Object.assign({}, ex || {}, {
             username: key,
             displayName: String(ca.displayName || (ex ? ex.displayName : key)).trim(),
@@ -1849,7 +1950,7 @@
             shiftLabel: String(ca.shiftLabel || (ex ? ex.shiftLabel : '')).trim(),
             barberId: String(ca.barberId || (ex ? ex.barberId : '')).trim(),
             chair: String(ca.chair || (ex ? ex.chair : '')).trim(),
-            pinHash: String(ca.pinHash).trim(),
+            pinHash: ca.pinHash ? String(ca.pinHash).trim() : (ex ? ex.pinHash : ''),
             active: ca.active !== false && String(ca.active).toLowerCase() !== 'false',
             updatedAt: ca.updatedAt || new Date().toISOString(),
             updatedBy: ca.updatedBy || 'cloud'
@@ -2873,12 +2974,7 @@
         updatedBy: a.updatedBy || this.getActiveActorLabel()
       }));
       try {
-        fetch(getDbCloudWebhookUrl(), {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_accounts', key: 'gw_ledger_sec_2050', accounts: list })
-        }).catch(() => {});
+        this.adminProxyPost('sync_accounts', { accounts: list }).catch(() => {});
       } catch (e) {}
     },
 
@@ -2903,21 +2999,14 @@
         + (clone.handoverNote && clone.handoverNote.text && this.scanNoteRisk(clone.handoverNote.text).isRisky ? 1 : 0);
 
       try {
-        fetch(getDbCloudWebhookUrl(), {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'save_guest_card',
-            key: 'gw_ledger_sec_2050',
-            customerId: clone.id,
-            name: clone.name || 'Tamu',
-            phone: clone.phone || '',
-            updatedAt: clone.updatedAt || new Date().toISOString(),
-            hasRiskyNote: riskyCount > 0,
-            riskyCount: riskyCount,
-            customer: clone
-          })
+        this.adminProxyPost('save_guest_card', {
+          customerId: clone.id,
+          name: clone.name || 'Tamu',
+          phone: clone.phone || '',
+          updatedAt: clone.updatedAt || new Date().toISOString(),
+          hasRiskyNote: riskyCount > 0,
+          riskyCount: riskyCount,
+          customer: clone
         }).catch(() => {});
       } catch (e) {}
     },
@@ -2925,18 +3014,11 @@
     pushModerationEventToCloud: function(evt) {
       if (typeof fetch === 'undefined' || !evt) return;
       try {
-        fetch(getDbCloudWebhookUrl(), {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'log_moderation_event',
-            key: 'gw_ledger_sec_2050',
-            event: Object.assign({
-              actorLabel: this.getActiveActorLabel(),
-              timestampIso: new Date().toISOString()
-            }, evt)
-          })
+        this.adminProxyPost('log_moderation_event', {
+          event: Object.assign({
+            actorLabel: this.getActiveActorLabel(),
+            timestampIso: new Date().toISOString()
+          }, evt)
         }).catch(() => {});
       } catch (e) {}
     },
@@ -2988,11 +3070,8 @@
     },
 
     syncAccountsAndCardsFromCloud: function() {
-      if (typeof fetch === 'undefined') return Promise.resolve({ accounts: false, cards: false });
-      const base = getDbCloudWebhookUrl();
-      const sep = base.includes('?') ? '&' : '?';
-      const pAcc = fetch(`${base}${sep}action=get_accounts&key=gw_ledger_sec_2050&t=${Date.now()}`)
-        .then(r => r.json())
+      if (typeof fetch === 'undefined' || !getSessionAuthToken()) return Promise.resolve({ accounts: false, cards: false });
+      const pAcc = this.adminProxyGet('get_accounts')
         .then(res => {
           if (res && res.status === 'success' && Array.isArray(res.accounts) && res.accounts.length > 0) {
             this.mergeCloudAccounts(res.accounts);
@@ -3001,8 +3080,7 @@
           return false;
         }).catch(() => false);
 
-      const pCards = fetch(`${base}${sep}action=get_guest_cards&key=gw_ledger_sec_2050&t=${Date.now()}`)
-        .then(r => r.json())
+      const pCards = this.adminProxyGet('get_guest_cards')
         .then(res => {
           if (res && res.status === 'success' && Array.isArray(res.cards) && res.cards.length > 0) {
             this.mergeCloudGuestCards(res.cards);
@@ -3147,10 +3225,7 @@
         try {
           const res = await fetch(endpoint, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-gw-api-key': 'gw_ledger_sec_2050'
-            },
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload)
           });
           const data = await res.json().catch(() => null);
@@ -3406,16 +3481,7 @@
 
       if (pushToCloud && typeof fetch !== 'undefined') {
         try {
-          fetch(getDbCloudWebhookUrl(), {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'pg_callback_sync',
-              key: 'gw_ledger_sec_2050',
-              record: merged
-            })
-          }).catch(() => {});
+          this.adminProxyPost('pg_callback_sync', { record: merged }).catch(() => {});
         } catch (e) {}
       }
 
@@ -3468,10 +3534,7 @@
         try {
           const res = await fetch(endpoint, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-gw-api-key': 'gw_ledger_sec_2050'
-            },
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
               orderId: orderId,
               provider: provider,
@@ -3499,13 +3562,10 @@
         }
       }
 
-      // 2. Query Google Sheets PG_Transactions Cloud Vault (menerima hasil BackendURL webhook iPay88!)
-      if (typeof fetch !== 'undefined') {
+      // 2. Query Google Sheets PG_Transactions Cloud Vault via Secure Admin Proxy
+      if (typeof fetch !== 'undefined' && getSessionAuthToken()) {
         try {
-          const base = getDbCloudWebhookUrl();
-          const sep = base.includes('?') ? '&' : '?';
-          const r = await fetch(`${base}${sep}action=get_pg_transactions&key=gw_ledger_sec_2050&orderId=${encodeURIComponent(orderId)}&t=${Date.now()}`);
-          const res = await r.json();
+          const res = await this.adminProxyGet('get_pg_transactions', { orderId });
           if (res && res.status === 'success' && Array.isArray(res.transactions) && res.transactions.length > 0) {
             const cloudRec = res.transactions[0];
             const saved = this.upsertPgTransaction(cloudRec, false);
@@ -3592,10 +3652,7 @@
         try {
           await fetch(cbEndpoint, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-gw-api-key': 'gw_ledger_sec_2050'
-            },
+            headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(ipay88CallbackPayload)
           });
         } catch (e) {}
@@ -3641,11 +3698,8 @@
     },
 
     syncPgTransactionsFromCloud: function() {
-      if (typeof fetch === 'undefined') return Promise.resolve(false);
-      const base = getDbCloudWebhookUrl();
-      const sep = base.includes('?') ? '&' : '?';
-      return fetch(`${base}${sep}action=get_pg_transactions&key=gw_ledger_sec_2050&t=${Date.now()}`)
-        .then(r => r.json())
+      if (typeof fetch === 'undefined' || !getSessionAuthToken()) return Promise.resolve(false);
+      return this.adminProxyGet('get_pg_transactions')
         .then(res => {
           if (res && res.status === 'success' && Array.isArray(res.transactions) && res.transactions.length > 0) {
             res.transactions.forEach(t => this.upsertPgTransaction(t, false));
@@ -4194,13 +4248,10 @@
 
     pushBookingSessionToCloud: function(booking, eventType) {
       if (!booking || !booking.bookingCode || typeof fetch === 'undefined') return;
-      const webhookUrl = getDbCloudWebhookUrl();
       const action = (eventType === 'walkin') ? 'save_walkin_booking' : 'update_booking_session';
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const payload = {
-        action: action,
-        key: 'gw_ledger_sec_2050',
         eventType: eventType || 'update',
         bookingCode: booking.bookingCode,
         guestName: booking.guestName || 'Tamu',
@@ -4221,18 +4272,12 @@
         guestNotes: booking.guestNotes || ''
       };
       try {
-        fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+        this.adminProxyPost(action, payload).catch(() => {});
       } catch (e) {}
     },
 
     pushPosTransactionToCloud: function(txRecord) {
       if (!txRecord || typeof fetch === 'undefined') return;
-      const webhookUrl = getDbCloudWebhookUrl();
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       let notesWithSession = txRecord.notes || 'Kasir POS';
@@ -4241,7 +4286,6 @@
         notesWithSession = `${notesWithSession} [SESSION:${txRecord.linkedBookingCode}|ACT:${txRecord.actualDuration}|STD:${stdDur}]`.trim();
       }
       const payload = {
-        action: 'save_pos_transaction',
         isPosTransaction: true,
         bookingCode: txRecord.receiptNumber,
         receiptNumber: txRecord.receiptNumber,
@@ -4265,12 +4309,7 @@
         items: txRecord.items || []
       };
       try {
-        fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+        this.adminProxyPost('save_pos_transaction', payload).catch(() => {});
       } catch (e) {}
     },
 
@@ -4345,9 +4384,8 @@
         window.GreenwoodBookingStore.addBooking(record);
       }
 
-      // Sinkron ke Google Calendar + Master Vault + Email/WA Konfirmasi Otomatis
-      const webhookUrl = getDbCloudWebhookUrl();
-      if (webhookUrl && typeof fetch !== 'undefined') {
+      // Sinkron ke Google Calendar + Master Vault via anti-spam /api/public-booking
+      if (typeof fetch !== 'undefined') {
         const gcalPayload = {
           action: 'create_booking',
           lang: 'id',
@@ -4372,10 +4410,9 @@
           mapsLink: 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA'
         };
         try {
-          fetch(webhookUrl, {
+          fetch(`${getSecurityApiBaseUrl()}/api/public-booking`, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(gcalPayload)
           }).catch(() => {});
         } catch (e) {}

@@ -11,9 +11,18 @@
   'use strict';
 
   const STORAGE_KEY = 'greenwood_vouchers_v1';
-  const ADMIN_API_KEY = 'gw_ledger_sec_2050';
-  const DEFAULT_WEBHOOK =
-    'https://script.google.com/macros/s/AKfycbxjKdlml4XDliRE9Y6tIdSe0_ighyR9S82bf0e0K6B4rXJQOZTxTHXbwrSmI2pVpX1s/exec';
+  const DEFAULT_API_BASE = 'https://website-booking-barber.vercel.app';
+
+  function getApiBase() {
+    if (global.GREENWOOD_CONFIG && global.GREENWOOD_CONFIG.brand && global.GREENWOOD_CONFIG.brand.apiBaseUrl) {
+      return String(global.GREENWOOD_CONFIG.brand.apiBaseUrl).replace(/\/+$/, '');
+    }
+    return DEFAULT_API_BASE;
+  }
+
+  function getAuthToken() {
+    try { return (typeof sessionStorage !== 'undefined') ? (sessionStorage.getItem('greenwood_auth_token') || '') : ''; } catch (e) { return ''; }
+  }
 
   const SERVICE_CATALOG = [
     { id: 'pkg-cut', name: 'The Cut', price: 240000, aliases: ['pkg-cut', 'the-cut', 'srv-cut', 'svc-cut', 'the cut'] },
@@ -42,13 +51,6 @@
 
   function normalizeCode(raw) {
     return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  }
-
-  function getWebhookUrl() {
-    if (global.GREENWOOD_CONFIG && global.GREENWOOD_CONFIG.brand && global.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl) {
-      return global.GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl;
-    }
-    return DEFAULT_WEBHOOK;
   }
 
   function todayDateKey() {
@@ -156,13 +158,17 @@
 
   function pushToCloud(action, payload) {
     if (typeof fetch === 'undefined') return Promise.resolve(false);
+    const token = getAuthToken();
+    if (!token) return Promise.resolve(false);
     try {
-      return fetch(getWebhookUrl(), {
+      return fetch(`${getApiBase()}/api/admin-proxy`, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action, key: ADMIN_API_KEY }, payload || {}))
-      }).then(() => true).catch(() => false);
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
+      }).then(r => r.ok).catch(() => false);
     } catch (e) {
       return Promise.resolve(false);
     }
@@ -238,10 +244,12 @@
 
   async function syncFromCloud() {
     if (typeof fetch === 'undefined') return getAll();
+    const token = getAuthToken();
+    if (!token) return getAll();
     try {
-      const base = getWebhookUrl();
-      const sep = base.includes('?') ? '&' : '?';
-      const res = await fetch(`${base}${sep}action=get_vouchers&key=${encodeURIComponent(ADMIN_API_KEY)}&t=${Date.now()}`);
+      const res = await fetch(`${getApiBase()}/api/admin-proxy?action=get_vouchers&t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       const data = await res.json();
       if (data && data.status === 'success' && Array.isArray(data.vouchers)) {
         return mergeCloudVouchers(data.vouchers);
@@ -364,11 +372,9 @@
       return { valid: false, reason: isEn ? 'Please enter a voucher or gift card code.' : 'Silakan masukkan kode voucher atau gift card.' };
     }
 
-    // 1. Try Cloud GAS v15 endpoint first (multi-device truth)
+    // 1. Try PII-free Vercel public voucher validator (no admin key in browser!)
     if (typeof fetch !== 'undefined') {
       try {
-        const base = getWebhookUrl();
-        const sep = base.includes('?') ? '&' : '?';
         const q = [
           'action=validate_voucher',
           'code=' + encodeURIComponent(code),
@@ -376,7 +382,7 @@
           'subtotal=' + encodeURIComponent(String(Number(ctx && ctx.subtotal) || 0)),
           't=' + Date.now()
         ].join('&');
-        const res = await fetch(`${base}${sep}${q}`);
+        const res = await fetch(`${getApiBase()}/api/public-slots?${q}`);
         const data = await res.json();
         if (data && data.endpoint === 'validate_voucher') {
           if (data.voucher) upsertLocal(data.voucher);

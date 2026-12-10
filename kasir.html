@@ -13,10 +13,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261210_v29"></script>
+  <script src="assets/config.js?v=20261210_v31"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261210_v31"></script>
   <script src="assets/greenwood-guest-card.js?v=20261210_v30"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261210_v31"></script>
   <script src="assets/qrcode.min.js?v=20261209_v24"></script>
   <style>
     :root {
@@ -1605,40 +1605,62 @@
       applyTheme();
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       applyTheme();
       GreenwoodAdminDB.init();
-      const unlocked = sessionStorage.getItem(SESSION_KEY) === 'true';
-      const acc = GreenwoodAdminDB.getActiveAccount();
-      if (unlocked && acc) {
-        if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
-        enterKasirPortal(acc);
-      } else {
-        const inp = document.getElementById('loginUser');
-        if (inp) inp.focus();
+      const hasTok = Boolean(GreenwoodAdminDB.getAuthToken && GreenwoodAdminDB.getAuthToken());
+      if (hasTok) {
+        const check = await GreenwoodAdminDB.verifyServerSession();
+        if (check && check.ok && check.account) {
+          sessionStorage.setItem(SESSION_KEY, 'true');
+          sessionStorage.setItem('greenwood_authenticated_role', check.account.role);
+          if (check.account.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          enterKasirPortal(check.account);
+          return;
+        }
+      }
+      sessionStorage.removeItem(SESSION_KEY);
+      const inp = document.getElementById('loginUser');
+      if (inp) inp.focus();
+    });
+
+    window.addEventListener('greenwood:sessionExpired', () => {
+      logoutKasir();
+      const errEl = document.getElementById('loginErr');
+      if (errEl) {
+        errEl.textContent = 'Sesi login Anda telah berakhir. Silakan masuk kembali.';
+        errEl.style.display = 'block';
       }
     });
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
       GreenwoodAdminDB.init();
       const u = document.getElementById('loginUser').value.trim().toLowerCase();
       const p = document.getElementById('loginPin').value.trim();
-      const res = GreenwoodAdminDB.authenticateAccount(u, p);
       const errEl = document.getElementById('loginErr');
-      if (!res || !res.ok || !res.account) {
-        errEl.textContent = (res && res.error) || 'Username atau PIN tidak sesuai.';
-        errEl.style.display = 'block';
-        return;
-      }
-      sessionStorage.setItem(SESSION_KEY, 'true');
-      sessionStorage.setItem('greenwood_authenticated_role', res.account.role);
-      if (res.account.role === 'Barber') {
-        window.location.href = 'barber.html';
-        return;
-      }
+      const submitBtn = e.target && e.target.querySelector('button[type="submit"]');
+      const origTxt = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ Memverifikasi Server...'; }
       errEl.style.display = 'none';
-      enterKasirPortal(res.account);
+      try {
+        const res = await GreenwoodAdminDB.authenticateAccountServer(u, p);
+        if (!res || !res.ok || !res.account) {
+          errEl.textContent = (res && res.error) || 'Username atau PIN tidak sesuai.';
+          errEl.style.display = 'block';
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        sessionStorage.setItem('greenwood_authenticated_role', res.account.role);
+        if (res.account.role === 'Barber') {
+          window.location.href = 'barber.html';
+          return;
+        }
+        errEl.style.display = 'none';
+        enterKasirPortal(res.account);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origTxt; }
+      }
     }
 
     function logoutKasir() {

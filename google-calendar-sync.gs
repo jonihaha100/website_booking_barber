@@ -52,7 +52,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-09_v15";
+var GAS_ENGINE_VERSION     = "2026-12-10_v16";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -314,9 +314,13 @@ function doPost(e) {
       return handleWalkinBooking(data);
     }
 
-    // FITUR B.8: Reset Bersih Seluruh Data Uji Coba di Sheet Master (Khusus Owner + API Key)
+    // FITUR B.8: Reset massal DINONAKTIFKAN permanen demi keamanan produksi!
     if (data.action === "clear_all_bookings") {
-      return handleClearAllBookings(data);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        version: GAS_ENGINE_VERSION,
+        message: "Aksi clear_all_bookings dinonaktifkan permanen demi keamanan produksi."
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
     // FITUR B.9: Hybrid Cloud Sync - 9 Akun Staf (SHA-256 pinHash saja, tanpa PIN teks polos)
@@ -358,6 +362,24 @@ function doPost(e) {
         message: "Action tidak dikenali: " + String(data.action)
       })).setMimeType(ContentService.MimeType.JSON);
     }
+
+    // ANTI-SPAM RATE LIMITING (CacheService: maks 3 booking per nomor HP per 10 menit)
+    try {
+      var rlPhone = String(data.guestPhone || data.guestPhoneRaw || "").replace(/[^0-9]/g, "");
+      if (rlPhone.length >= 8) {
+        var cache = CacheService.getScriptCache();
+        var rlKey = "gw_rl_bk_" + rlPhone;
+        var prevHits = parseInt(cache.get(rlKey) || "0", 10) || 0;
+        if (prevHits >= 3) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: "error",
+            version: GAS_ENGINE_VERSION,
+            message: "Terlalu banyak permintaan reservasi dari nomor ini dalam 10 menit terakhir."
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
+        cache.put(rlKey, String(prevHits + 1), 600);
+      }
+    } catch (rlErr) {}
     
     // Ambil Kalender Utama akun Google ini
     var calendar = CalendarApp.getDefaultCalendar();
@@ -870,10 +892,62 @@ function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "";
   var clientKey = (e && e.parameter && e.parameter.key) ? e.parameter.key : "";
   
-  // Endpoint API untuk Website Admin (The Greenwood Ledger / estate-records.html)
+  // Endpoint PUBLIK bebas PII untuk booking.html — HANYA mengembalikan slot jam sibuk (TANPA nama/HP/email/catatan tamu!)
+  if (action === "get_busy_slots") {
+    try {
+      var pubSheet = getOrCreateShadowSheet();
+      if (!pubSheet || pubSheet.getLastRow() <= 1) {
+        return ContentService.createTextOutput(JSON.stringify({ status: "success", piiProtected: true, slots: [], count: 0 }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+      var pubCols = Math.max(14, Math.min(20, pubSheet.getLastColumn()));
+      var pubVals = pubSheet.getRange(2, 1, pubSheet.getLastRow() - 1, pubCols).getValues();
+      var pubSlots = [];
+      for (var pi = 0; pi < pubVals.length; pi++) {
+        var pr = pubVals[pi];
+        var pCode = String(pr[1] || "").trim();
+        var pCalSt = String(pr[11] || "").toLowerCase();
+        if (!pCode || pCode.indexOf("RCP-") === 0 || pCalSt.indexOf("pos walk-in") !== -1) continue;
+        var pStatus = String(pr[14] || "Confirmed").trim();
+        var pStLow = pStatus.toLowerCase();
+        if (pStLow === "cancelled" || pStLow === "no-show") continue;
+        var pDateRaw = pr[5];
+        var pDateKey = (pDateRaw instanceof Date)
+          ? Utilities.formatDate(pDateRaw, "Asia/Jakarta", "yyyy-MM-dd")
+          : String(pDateRaw || "").trim();
+        var pTimeRaw = pr[6];
+        var pTimeSlot = (pTimeRaw instanceof Date)
+          ? Utilities.formatDate(pTimeRaw, "Asia/Jakarta", "HH:mm")
+          : String(pTimeRaw || "").trim();
+        if (!pDateKey || !pTimeSlot || pDateKey === "-" || pTimeSlot === "-") continue;
+        pubSlots.push({
+          dateKey: pDateKey,
+          timeSlot: pTimeSlot,
+          barberName: String(pr[7] || "Jay").trim(),
+          totalDuration: Number(pr[17]) || 45,
+          status: pStatus,
+          startedAt: pr[15] ? Number(pr[15]) : null,
+          completedAt: pr[16] ? Number(pr[16]) : null,
+          actualDuration: pr[18] ? Number(pr[18]) : null
+        });
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        version: GAS_ENGINE_VERSION,
+        piiProtected: true,
+        slots: pubSlots,
+        count: pubSlots.length
+      })).setMimeType(ContentService.MimeType.JSON);
+    } catch (pubErr) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", slots: [], message: pubErr.toString() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  // Endpoint API untuk Website Admin (The Greenwood Ledger / estate-records.html) — WAJIB API KEY!
   if (action === "get_bookings" || action === "get_ledger") {
-    // Validasi otorisasi API key (OWASP API1: BOLA Prevention)
-    if (ADMIN_API_KEY && clientKey && clientKey !== ADMIN_API_KEY) {
+    // Validasi otorisasi API key KETAT (OWASP API1: BOLA Prevention — key WAJIB ada & cocok!)
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "error",
         message: "Akses ditolak: Autentikasi kunci API tidak valid.",
@@ -1019,9 +1093,9 @@ function doGet(e) {
     return handleReviewSubmission(queryData);
   }
 
-  // FITUR D.5: Trigger Manual / Otomatis Pengingat Pelanggan Pasif
+  // FITUR D.5: Trigger Manual / Otomatis Pengingat Pelanggan Pasif (WAJIB API KEY!)
   if (action === "trigger_passive_reminders") {
-    if (ADMIN_API_KEY && clientKey && clientKey !== ADMIN_API_KEY) {
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "error",
         message: "Akses ditolak: Autentikasi kunci API tidak valid."
@@ -1339,7 +1413,7 @@ function updateBookingSessionRow(data) {
 
 function handleBookingSessionUpdate(data) {
   try {
-    if (ADMIN_API_KEY && data.key && data.key !== ADMIN_API_KEY) {
+    if (!ADMIN_API_KEY || !data || !data.key || data.key !== ADMIN_API_KEY) {
       return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
         .setMimeType(ContentService.MimeType.JSON);
     }
@@ -1362,6 +1436,10 @@ function handleBookingSessionUpdate(data) {
 
 function handleWalkinBooking(data) {
   try {
+    if (!ADMIN_API_KEY || !data || !data.key || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     recordToShadowSheet(data, "Walk-In Kasir (" + (data.status || "Confirmed") + ")", "Direct Walk-In", "HEALTHY");
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
@@ -2114,6 +2192,10 @@ function testRunDirectly() {
 // =========================================================================
 function handlePosTransaction(data) {
   try {
+    if (!ADMIN_API_KEY || !data || !data.key || data.key !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var receiptNumber = data.bookingCode || data.receiptNumber || ("RCP-" + Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyyMMdd-HHmmss"));
     var guestName = data.guestName || data.name || "Walk-In Guest";
     var guestPhone = data.guestPhone || data.phone || "-";
