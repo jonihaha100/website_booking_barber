@@ -3353,10 +3353,24 @@
         );
       }
 
-      // 3. CENTRALIZED AUTO-STOP: Saat PG berstatus PAID, otomatis STOP & kunci sesi kursi berjalan (cross-portal & cloud!)
+      // 3. CENTRALIZED AUTO-STOP: Saat PG berstatus PAID, otomatis STOP & kunci sesi kursi berjalan HANYA jika
+      //    RefNo PG ini BENAR-BENAR tertaut langsung ke transaksi POS / Open Bill / bookingCode tersebut!
+      //    JANGAN PERNAH mencocokkan berdasarkan No HP / Nama Tamu agar transaksi PAID lama (hari/minggu lalu)
+      //    TIDAK PERNAH membunuh timer sesi potong rambut tamu baru/returning!
       if (normStatus === 'PAID') {
         const openBills = this.getOpenBills ? this.getOpenBills() : {};
         let chairIdsToClear = [];
+
+        // Cek apakah record PG itu sendiri membawa bookingCode eksplisit (hanya jika tidak berasal dari riwayat lama yang sudah selesai)
+        const explicitPgBookingCode = String(
+          merged.bookingCode ||
+          (merged.raw && merged.raw.bookingCode) ||
+          (String(merged.receiptId || '').toUpperCase().startsWith('GWB-') ? merged.receiptId : '')
+        ).trim();
+        if (!matchedBookingToStop && explicitPgBookingCode) {
+          matchedBookingToStop = explicitPgBookingCode;
+        }
+
         Object.keys(openBills).forEach(cid => {
           const ob = openBills[cid];
           if (!ob) return;
@@ -3368,33 +3382,21 @@
           }
         });
 
-        // Fallback cocokkan booking In-Progress berdasar No HP / Nama Tamu jika pendingBookingCode belum tersimpan di lokal
-        if (!matchedBookingToStop && typeof window !== 'undefined' && window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.getBookings === 'function') {
-          const allB = window.GreenwoodBookingStore.getBookings() || [];
-          const normPhone = this.normalizePhoneDigits(merged.customerPhone);
-          const normName = String(merged.customerName || '').trim().toLowerCase();
-          const runningMatch = allB.find(b => {
-            if (!b || !b.bookingCode || b.isPosReceipt) return false;
-            if (String(b.status || '').toLowerCase() !== 'in-progress') return false;
-            const bPhone = this.normalizePhoneDigits(b.guestPhone);
-            const bName = String(b.guestName || '').trim().toLowerCase();
-            return (normPhone && bPhone && bPhone === normPhone) || (normName && normName !== 'walk-in guest' && bName === normName);
-          });
-          if (runningMatch) {
-            matchedBookingToStop = runningMatch.bookingCode;
-            const cid = this.resolveChairIdForBooking ? this.resolveChairIdForBooking(runningMatch) : '';
-            if (cid && !chairIdsToClear.includes(cid)) chairIdsToClear.push(cid);
-          }
-        }
-
         if (matchedBookingToStop && typeof window !== 'undefined' && window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.completeBookingSession === 'function') {
-          const completed = window.GreenwoodBookingStore.completeBookingSession(matchedBookingToStop, matchedReceiptForStop);
-          if (completed) {
-            if (typeof this.pushBookingSessionToCloud === 'function') {
-              this.pushBookingSessionToCloud(completed, 'checkout');
+          const allLocalB = (typeof window.GreenwoodBookingStore.getBookings === 'function') ? (window.GreenwoodBookingStore.getBookings() || []) : [];
+          const targetLiveBooking = allLocalB.find(b => b && b.bookingCode === matchedBookingToStop);
+          // Hanya auto-stop bila sesi booking tersebut memang masih berjalan / belum Completed
+          if (targetLiveBooking && String(targetLiveBooking.status || '').toLowerCase() !== 'completed') {
+            const completed = window.GreenwoodBookingStore.completeBookingSession(matchedBookingToStop, matchedReceiptForStop);
+            if (completed) {
+              if (typeof this.pushBookingSessionToCloud === 'function') {
+                this.pushBookingSessionToCloud(completed, 'checkout');
+              }
+              const resolvedChair = this.resolveChairIdForBooking ? this.resolveChairIdForBooking(completed) : '';
+              if (resolvedChair && !chairIdsToClear.includes(resolvedChair)) chairIdsToClear.push(resolvedChair);
             }
-            const resolvedChair = this.resolveChairIdForBooking ? this.resolveChairIdForBooking(completed) : '';
-            if (resolvedChair && !chairIdsToClear.includes(resolvedChair)) chairIdsToClear.push(resolvedChair);
+          } else {
+            matchedBookingToStop = '';
           }
         }
         chairIdsToClear.forEach(cid => {
@@ -3417,8 +3419,9 @@
         } catch (e) {}
       }
 
-      // Broadcast event agar POS Receipt, CRM Table, CRM LTV, Guest Card Modal & Timekeeper langsung sinkron!
-      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
+      // Broadcast event HANYA saat status benar-benar berubah atau ada sesi/tx/CRM yang ikut diperbarui (cegah spam re-render saat cloud sync!)
+      const didMeaningfulChange = (prevStatus !== normStatus) || txChanged || custChanged || Boolean(matchedBookingToStop);
+      if (didMeaningfulChange && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
         try {
           window.dispatchEvent(new CustomEvent('greenwood:pgStatusChanged', {
             detail: {

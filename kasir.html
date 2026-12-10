@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v27"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261210_v29"></script>
   <script src="assets/greenwood-guest-card.js?v=20261209_v24"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261209_v24"></script>
@@ -1947,15 +1947,10 @@
         clk.textContent = formatElapsed(bill.startedAt || Date.now());
 
         const pgList = GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : [];
-        const bPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(bill.customerPhone) : '';
-        const bName = String(bill.customerName || '').trim().toLowerCase();
-        const pendingPg = pgList.find(p => {
-          if (!p || String(p.status || '').toUpperCase() !== 'PENDING') return false;
-          if (bill.pgOrderId && String(p.orderId || '').toLowerCase() === String(bill.pgOrderId).toLowerCase()) return true;
-          const pPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(p.customerPhone) : '';
-          const pName = String(p.customerName || '').trim().toLowerCase();
-          return (bPhone && pPhone && pPhone === bPhone) || (bName && bName !== 'walk-in guest' && pName === bName);
-        }) || null;
+        // HANYA tampilkan status Menunggu Pelunasan iPay88 jika Open Bill kursi ini memang punya pgOrderId aktif (jangan cocokkan dengan transaksi lama lewat HP/nama!)
+        const pendingPg = bill.pgOrderId
+          ? (pgList.find(p => p && String(p.status || '').toUpperCase() === 'PENDING' && String(p.orderId || '').toLowerCase() === String(bill.pgOrderId).toLowerCase()) || null)
+          : null;
 
         const safeCode = esc(bill.bookingCode).replace(/'/g, "\\'");
         const safeChair = esc(selectedChairId).replace(/'/g, "\\'");
