@@ -1534,6 +1534,22 @@
         <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline"
           style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
       </div>
+      <div id="receiptPrintFallbackBox"
+        style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(229,185,95,0.1); border:1px solid rgba(229,185,95,0.45); font-size:12px;">
+        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:6px;">
+          🖨️ Dialog print browser ini tidak terbuka otomatis (WebView / HP)
+        </div>
+        <div style="color:var(--muted); font-size:11.5px; margin-bottom:8px; line-height:1.45;">
+          Gunakan tombol di bawah untuk <strong>Simpan / Bagikan Struk PNG</strong> (bisa langsung dicetak ke Printer Bluetooth / RawBT / Galeri) atau buka halaman ini di Chrome/Safari utama.
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-gold" style="flex:1; min-width:140px; padding:8px 10px; font-size:12px;"
+            onclick="downloadOrShareReceiptPng()">⬇️ Simpan / Bagikan Struk PNG</button>
+          <button type="button" class="btn-outline" style="padding:8px 10px; font-size:12px;"
+            onclick="copyReceiptPlainText()">📋 Salin Teks</button>
+        </div>
+        <div id="receiptFallbackPreviewWrap" style="margin-top:8px; text-align:center;"></div>
+      </div>
     </div>
   </div>
 
@@ -2608,19 +2624,269 @@
       root.innerHTML = buildPrintableReceiptHtml(tx, qrDataUrl);
     }
 
+    function buildThermalReceiptPlainText(tx) {
+      if (!tx) return '';
+      const sep = '--------------------------------';
+      const cashier = tx.cashierName
+        ? `${tx.cashierName}${tx.cashierUsername ? ' (@' + tx.cashierUsername + ')' : ''}`
+        : 'Kasir Greenwood';
+      const lines = [
+        '       GREENWOOD BARBERS',
+        'Ruko PancaTengah No. 87, KBP',
+        'Telp/WA: +62 819-9115-3322',
+        sep,
+        `No. Nota : ${tx.receiptNumber || '-'}`,
+        `Tanggal  : ${tx.dateFormatted || ''} ${tx.timeFormatted || ''}`.trim(),
+        `Kasir    : ${cashier}`,
+        `Tamu     : ${tx.customerName || 'Walk-In Guest'}`,
+        `Barber   : ${tx.barberName || '-'}`,
+        `Metode   : ${tx.paymentMethod || '-'}`,
+        sep
+      ];
+      (tx.items || []).forEach(it => {
+        const qty = Number(it.qty || 1);
+        const lineTot = Number(it.price || 0) * qty;
+        lines.push(`${it.name || 'Layanan'} x${qty}`);
+        lines.push(`  ${rupiah(lineTot)}`);
+      });
+      lines.push(sep);
+      if (Number(tx.voucherDiscount || 0) > 0) {
+        lines.push(`Voucher (${tx.voucherCode || 'VOUCHER'}): -${rupiah(tx.voucherDiscount)}`);
+      }
+      if (Number(tx.discount || 0) > 0) lines.push(`Diskon   : -${rupiah(tx.discount)}`);
+      if (Number(tx.tip || 0) > 0) lines.push(`Tip      : +${rupiah(tx.tip)}`);
+      lines.push(`TOTAL    : ${rupiah(tx.total || 0)}`);
+      if (tx.paymentMethod === 'Cash') {
+        lines.push(`Tunai    : ${rupiah(tx.cashTendered || tx.total || 0)}`);
+        lines.push(`Kembali  : ${rupiah(tx.changeDue || 0)}`);
+      }
+      if (tx.pgOrderId) {
+        lines.push(sep);
+        lines.push(`RefNo PG : ${tx.pgOrderId}`);
+        lines.push(`Status PG: ${String(tx.pgStatus || 'PENDING').toUpperCase()}`);
+        if (tx.pgVaNumber) lines.push(`No. VA   : ${tx.pgVaNumber}`);
+      }
+      lines.push(sep);
+      lines.push('Terima kasih atas kunjungan Anda');
+      lines.push('          greenwood.id');
+      return lines.join('\n');
+    }
+
+    function renderThermalReceiptCanvas(tx) {
+      return new Promise((resolve) => {
+        const W = 576;
+        const pad = 28;
+        const qrDataUrl = captureReceiptQrDataUrl(tx);
+        const rows = [];
+        const addText = (left, right, opts) => rows.push(Object.assign({ type: 'row', left: String(left || ''), right: String(right || '') }, opts || {}));
+        const addCenter = (text, opts) => rows.push(Object.assign({ type: 'center', text: String(text || '') }, opts || {}));
+        const addRule = () => rows.push({ type: 'rule' });
+
+        addCenter('GREENWOOD BARBERS', { bold: true, size: 28, gap: 34 });
+        addCenter('Ruko PancaTengah, Jl. Parahyangan No. 87', { size: 16, gap: 22 });
+        addCenter('Kota Baru Parahyangan • +62 819-9115-3322', { size: 16, gap: 26 });
+        addRule();
+        const cashier = tx.cashierName
+          ? `${tx.cashierName}${tx.cashierUsername ? ' (@' + tx.cashierUsername + ')' : ''}`
+          : 'Kasir Greenwood';
+        addText('No. Nota', tx.receiptNumber || '-', { boldRight: true });
+        addText('Tanggal', `${tx.dateFormatted || ''} ${tx.timeFormatted || ''}`.trim());
+        addText('Kasir', cashier);
+        addText('Tamu', `${tx.customerName || 'Walk-In Guest'}${tx.customerPhone && tx.customerPhone !== '-' ? ' (' + tx.customerPhone + ')' : ''}`);
+        addText('Barber', tx.barberName || '-');
+        addText('Metode', tx.paymentMethod || '-', { boldRight: true });
+        addRule();
+        (tx.items || []).forEach(it => {
+          const qty = Number(it.qty || 1);
+          const lineTot = Number(it.price || 0) * qty;
+          addText(`${it.name || 'Layanan'} x${qty}`, rupiah(lineTot));
+        });
+        addRule();
+        if (Number(tx.voucherDiscount || 0) > 0) {
+          addText(`Voucher (${tx.voucherCode || 'VOUCHER'})`, `-${rupiah(tx.voucherDiscount)}`);
+        }
+        if (Number(tx.discount || 0) > 0) addText('Diskon', `-${rupiah(tx.discount)}`);
+        if (Number(tx.tip || 0) > 0) addText('Tip Barber', `+${rupiah(tx.tip)}`);
+        addText('TOTAL', rupiah(tx.total || 0), { bold: true, size: 22, gap: 32 });
+        if (tx.paymentMethod === 'Cash') {
+          addText('Tunai', rupiah(tx.cashTendered || tx.total || 0));
+          addText('Kembalian', rupiah(tx.changeDue || 0));
+        }
+        if (tx.pgOrderId) {
+          addRule();
+          const st = String(tx.pgStatus || 'PENDING').toUpperCase();
+          addCenter(st === 'PAID' ? '✓ PEMBAYARAN iPay88 LUNAS' : '⏳ MENUNGGU PEMBAYARAN iPay88', { bold: true, size: 19, gap: 26 });
+          addText('RefNo PG', tx.pgOrderId, { size: 16 });
+          if (tx.pgVaNumber) addCenter(`VA: ${tx.pgVaNumber}`, { bold: true, size: 24, gap: 34 });
+        }
+
+        const drawFinal = (qrImg) => {
+          let totalH = pad * 2 + (qrImg ? 250 : 0) + 70;
+          rows.forEach(r => { totalH += (r.type === 'rule' ? 18 : (r.gap || 24)); });
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = totalH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, W, totalH);
+          ctx.fillStyle = '#000000';
+          ctx.textBaseline = 'top';
+
+          let y = pad;
+          rows.forEach(r => {
+            if (r.type === 'rule') {
+              ctx.save();
+              ctx.setLineDash([6, 5]);
+              ctx.strokeStyle = '#333333';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(pad, y + 8);
+              ctx.lineTo(W - pad, y + 8);
+              ctx.stroke();
+              ctx.restore();
+              y += 18;
+            } else if (r.type === 'center') {
+              ctx.font = `${r.bold ? 'bold ' : ''}${r.size || 18}px "Courier New", monospace`;
+              ctx.textAlign = 'center';
+              ctx.fillText(r.text, W / 2, y, W - pad * 2);
+              y += (r.gap || 24);
+            } else {
+              const sz = r.size || 18;
+              ctx.font = `${r.bold ? 'bold ' : ''}${sz}px "Courier New", monospace`;
+              ctx.textAlign = 'left';
+              ctx.fillText(r.left, pad, y, (W - pad * 2) * 0.62);
+              ctx.font = `${(r.bold || r.boldRight) ? 'bold ' : ''}${sz}px "Courier New", monospace`;
+              ctx.textAlign = 'right';
+              ctx.fillText(r.right, W - pad, y, (W - pad * 2) * 0.55);
+              y += (r.gap || 24);
+            }
+          });
+
+          if (qrImg) {
+            const qrSize = 220;
+            ctx.drawImage(qrImg, (W - qrSize) / 2, y + 8, qrSize, qrSize);
+            y += qrSize + 24;
+          }
+
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = '#333333';
+          ctx.beginPath();
+          ctx.moveTo(pad, y + 6);
+          ctx.lineTo(W - pad, y + 6);
+          ctx.stroke();
+          ctx.restore();
+          y += 18;
+          ctx.textAlign = 'center';
+          ctx.font = '16px "Courier New", monospace';
+          ctx.fillText('Terima kasih atas kunjungan Anda.', W / 2, y);
+          ctx.font = 'bold 16px "Courier New", monospace';
+          ctx.fillText('greenwood.id', W / 2, y + 24);
+
+          resolve(canvas);
+        };
+
+        if (qrDataUrl && String(tx.pgStatus || '').toUpperCase() !== 'PAID') {
+          const img = new Image();
+          img.onload = () => drawFinal(img);
+          img.onerror = () => drawFinal(null);
+          img.src = qrDataUrl;
+        } else {
+          drawFinal(null);
+        }
+      });
+    }
+
+    async function downloadOrShareReceiptPng() {
+      if (!currentReceiptTx) return;
+      const canvas = await renderThermalReceiptCanvas(currentReceiptTx);
+      const fileName = `Struk-${currentReceiptTx.receiptNumber || 'Greenwood'}.png`;
+      const dataUrl = canvas.toDataURL('image/png');
+      const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
+      if (prevWrap) {
+        prevWrap.innerHTML = `<img src="${dataUrl}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
+      }
+      try {
+        if (navigator.share && typeof canvas.toBlob === 'function') {
+          const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+          if (blob) {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: `Nota ${currentReceiptTx.receiptNumber || 'Greenwood Barbers'}` });
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function copyReceiptPlainText() {
+      if (!currentReceiptTx) return;
+      const txt = buildThermalReceiptPlainText(currentReceiptTx);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => alert('✓ Teks struk berhasil disalin! Bisa langsung ditempel ke aplikasi printer Bluetooth / WhatsApp.')).catch(() => {
+          prompt('Salin teks struk di bawah:', txt);
+        });
+      } else {
+        prompt('Salin teks struk di bawah:', txt);
+      }
+    }
+
     function printDigitalReceipt() {
       if (!currentReceiptTx) return;
       renderPrintableReceipt(currentReceiptTx);
       document.body.classList.add('receipt-print-active');
       const prevTitle = document.title;
       document.title = `Struk ${currentReceiptTx.receiptNumber || 'Greenwood'} · Greenwood Barbers`;
-      const restoreTitle = () => {
+
+      let printDialogTriggered = false;
+      const onBeforePrint = () => { printDialogTriggered = true; };
+      const restoreAfterPrint = () => {
         document.title = prevTitle;
-        window.removeEventListener('afterprint', restoreTitle);
+        document.body.classList.remove('receipt-print-active');
+        window.removeEventListener('beforeprint', onBeforePrint);
+        window.removeEventListener('afterprint', restoreAfterPrint);
       };
-      window.addEventListener('afterprint', restoreTitle);
-      window.print();
-      setTimeout(() => { document.title = prevTitle; }, 1500);
+      window.addEventListener('beforeprint', onBeforePrint);
+      window.addEventListener('afterprint', restoreAfterPrint);
+
+      const t0 = Date.now();
+      try {
+        window.print();
+      } catch (e) {
+        printDialogTriggered = false;
+      }
+      const elapsed = Date.now() - t0;
+
+      // Deteksi otomatis bila browser HP / WebView (WhatsApp, Telegram, dll.) mengabaikan window.print() secara diam-diam
+      setTimeout(() => {
+        if (!printDialogTriggered && elapsed < 120) {
+          document.body.classList.remove('receipt-print-active');
+          document.title = prevTitle;
+          const fb = document.getElementById('receiptPrintFallbackBox');
+          if (fb) {
+            fb.style.display = 'block';
+            fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            renderThermalReceiptCanvas(currentReceiptTx).then(canvas => {
+              const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
+              if (prevWrap) {
+                prevWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
+              }
+            }).catch(() => {});
+          }
+        }
+      }, 450);
+
+      setTimeout(() => {
+        document.title = prevTitle;
+        document.body.classList.remove('receipt-print-active');
+      }, 3000);
     }
 
     function openReceiptModal(tx, completedSession, chairIdForPending) {
@@ -2633,6 +2899,10 @@
         tx.standardDuration = completedSession.totalDuration || 45;
       }
       currentReceiptTx = tx;
+      const fbBox = document.getElementById('receiptPrintFallbackBox');
+      if (fbBox) fbBox.style.display = 'none';
+      const fbPrev = document.getElementById('receiptFallbackPreviewWrap');
+      if (fbPrev) fbPrev.innerHTML = '';
       const body = document.getElementById('receiptBody');
       const itemsHtml = (tx.items || []).map(it =>
         `<div style="display:flex; justify-content:space-between;"><span>${esc(it.name)} x${it.qty || 1}</span><span>${rupiah((it.price || 0) * (it.qty || 1))}</span></div>`

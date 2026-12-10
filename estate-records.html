@@ -6252,7 +6252,30 @@
       color: #78350F !important;
     }
 
-</style>
+
+    /* GW_OWNER_PRINT_ENGINE */
+    #gwOwnerPrintRoot { display: none; }
+    @media print {
+      body.gw-owner-printing > *:not(#gwOwnerPrintRoot) { display: none !important; }
+      body.gw-owner-printing { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+      body.gw-owner-printing #gwOwnerPrintRoot {
+        display: block !important;
+        width: 78mm !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        padding: 6mm 4mm 8mm !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-family: "Courier New", Courier, monospace !important;
+        font-size: 11.5px !important;
+        line-height: 1.45 !important;
+      }
+      #gwOwnerPrintRoot .thermal-receipt-center { text-align: center !important; margin-bottom: 8px !important; }
+      #gwOwnerPrintRoot .thermal-receipt-divider { border-top: 1px dashed #000 !important; margin: 7px 0 !important; }
+      #gwOwnerPrintRoot .thermal-receipt-row { display: flex !important; justify-content: space-between !important; gap: 8px !important; margin-bottom: 3px !important; }
+      #gwOwnerPrintRoot button { display: none !important; }
+    }
+  </style>
 </head>
 
 <body>
@@ -8769,6 +8792,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <button type="button" class="btn-portal-action" onclick="closeReceiptModal()">Selesai</button>
         </div>
       </div>
+      <div id="ownerPrintFallbackBox" style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(229,185,95,0.1); border:1px solid rgba(229,185,95,0.45); font-size:12px;">
+        <div style="font-weight:700; color:#e5b95f; margin-bottom:5px;">🖨️ Dialog print browser tidak terbuka otomatis (WebView / HP)</div>
+        <div style="color:#93a89c; font-size:11.5px; margin-bottom:8px;">Simpan / bagikan struk sebagai gambar PNG (bisa langsung dicetak via Bluetooth Printer / Galeri) atau salin teks struk:</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-gold-action" style="flex:1; min-width:140px; padding:8px 10px; font-size:12px;" onclick="downloadOrShareOwnerReceiptPng()">⬇️ Simpan / Bagikan Struk PNG</button>
+          <button type="button" class="btn-portal-action" style="padding:8px 10px; font-size:12px;" onclick="copyOwnerReceiptText()">📋 Salin Teks</button>
+        </div>
+        <div id="ownerPrintFallbackPreview" style="margin-top:8px; text-align:center;"></div>
+      </div>
     </div>
   </div>
 
@@ -11259,46 +11291,117 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (isHidden && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
     }
 
-    function printReceipt() {
-      const el = document.getElementById('thermalReceiptContent');
-      if (!el) return;
-      const content = el.innerHTML;
-      const receiptNo = (typeof lastCompletedTransaction !== 'undefined' && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
-        ? lastCompletedTransaction.receiptNumber
-        : 'Greenwood';
+    function buildOwnerReceiptCanvas() {
+      const el = document.getElementById("thermalReceiptContent");
+      const rawText = el ? el.innerText : "";
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const W = 576, pad = 28, lineH = 24;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = Math.max(360, pad * 2 + lines.length * lineH + 40);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, canvas.height);
+      ctx.fillStyle = "#000000";
+      ctx.textBaseline = "top";
+      let y = pad;
+      lines.forEach((ln, idx) => {
+        const isTitle = idx === 0 || ln.startsWith("TOTAL");
+        ctx.font = (isTitle ? "bold 20px" : "17px") + " \"Courier New\", monospace";
+        ctx.textAlign = idx < 4 ? "center" : "left";
+        ctx.fillText(ln, idx < 4 ? W / 2 : pad, y, W - pad * 2);
+        y += lineH;
+      });
+      return canvas;
+    }
 
-      // Gunakan hidden iframe agar TIDAK PERNAH diblokir popup blocker (Chrome/Safari/HP)
-      let frame = document.getElementById('gwReceiptPrintFrame');
-      if (frame) frame.remove();
-      frame = document.createElement('iframe');
-      frame.id = 'gwReceiptPrintFrame';
-      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
-      document.body.appendChild(frame);
+    async function downloadOrShareOwnerReceiptPng() {
+      const canvas = buildOwnerReceiptCanvas();
+      const receiptNo = (typeof lastCompletedTransaction !== "undefined" && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
+        ? lastCompletedTransaction.receiptNumber : "Greenwood";
+      const fileName = "Struk-" + receiptNo + ".png";
+      const dataUrl = canvas.toDataURL("image/png");
+      const prev = document.getElementById("ownerPrintFallbackPreview");
+      if (prev) prev.innerHTML = "<img src=\"" + dataUrl + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
+      try {
+        if (navigator.share && typeof canvas.toBlob === "function") {
+          const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+          if (blob) {
+            const file = new File([blob], fileName, { type: "image/png" });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: "Nota " + receiptNo + " · Greenwood Barbers" });
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
 
-      const fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
-      if (!fdoc || !frame.contentWindow) {
-        window.print();
-        return;
+    function copyOwnerReceiptText() {
+      const el = document.getElementById("thermalReceiptContent");
+      const txt = el ? el.innerText.trim() : "";
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => alert("✓ Teks struk berhasil disalin!")).catch(() => prompt("Salin teks struk:", txt));
+      } else {
+        prompt("Salin teks struk:", txt);
       }
-      fdoc.open();
-      fdoc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nota ${receiptNo} · Greenwood Barbers</title><style>
-        @page { margin: 8mm; }
-        body { font-family: "Courier New", Courier, monospace; font-size: 12px; padding: 12px; line-height: 1.45; color: #000; background: #fff; max-width: 320px; margin: 0 auto; }
-        .thermal-receipt-center { text-align: center; margin-bottom: 10px; }
-        .thermal-receipt-divider { border-top: 1px dashed #333; margin: 8px 0; }
-        .thermal-receipt-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
-        button { display: none !important; }
-      </style></head><body>${content}</body></html>`);
-      fdoc.close();
+    }
+
+    function printReceipt() {
+      const el = document.getElementById("thermalReceiptContent");
+      const root = document.getElementById("gwOwnerPrintRoot");
+      if (!el || !root) { window.print(); return; }
+      const receiptNo = (typeof lastCompletedTransaction !== "undefined" && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
+        ? lastCompletedTransaction.receiptNumber : "Greenwood";
+
+      root.innerHTML = el.innerHTML;
+      document.body.classList.add("gw-owner-printing");
+      const prevTitle = document.title;
+      document.title = "Struk " + receiptNo + " · Greenwood Barbers";
+
+      let printDialogTriggered = false;
+      const onBeforePrint = () => { printDialogTriggered = true; };
+      const restoreAfterPrint = () => {
+        document.title = prevTitle;
+        document.body.classList.remove("gw-owner-printing");
+        window.removeEventListener("beforeprint", onBeforePrint);
+        window.removeEventListener("afterprint", restoreAfterPrint);
+      };
+      window.addEventListener("beforeprint", onBeforePrint);
+      window.addEventListener("afterprint", restoreAfterPrint);
+
+      const t0 = Date.now();
+      try { window.print(); } catch (e) { printDialogTriggered = false; }
+      const elapsed = Date.now() - t0;
 
       setTimeout(() => {
-        try {
-          frame.contentWindow.focus();
-          frame.contentWindow.print();
-        } catch (err) {
-          window.print();
+        if (!printDialogTriggered && elapsed < 120) {
+          document.body.classList.remove("gw-owner-printing");
+          document.title = prevTitle;
+          const fb = document.getElementById("ownerPrintFallbackBox");
+          if (fb) {
+            fb.style.display = "block";
+            fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            const prev = document.getElementById("ownerPrintFallbackPreview");
+            if (prev) {
+              const c = buildOwnerReceiptCanvas();
+              prev.innerHTML = "<img src=\"" + c.toDataURL("image/png") + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
+            }
+          }
         }
-      }, 200);
+      }, 450);
+
+      setTimeout(() => {
+        document.title = prevTitle;
+        document.body.classList.remove("gw-owner-printing");
+      }, 3000);
     }
 
     function sendReceiptWhatsapp() {
@@ -15929,6 +16032,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
 
   </script>
+
+  <div id="gwOwnerPrintRoot" aria-hidden="true"></div>
 </body>
 
 </html>
