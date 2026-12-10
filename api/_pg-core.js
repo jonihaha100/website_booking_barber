@@ -1236,11 +1236,11 @@ function computeAuthoritativeBookingAmount(packageId, addonIds) {
   };
 }
 
-async function resolvePublicVoucherDiscount(voucherCode, pricing, clientVoucherDiscount) {
+async function resolvePublicVoucherDiscount(voucherCode, pricing) {
   const cleanCode = String(voucherCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  if (!cleanCode) return 0;
+  if (!cleanCode) return { ok: true, discount: 0 };
 
-  // Try authoritative Cloud GAS v15 validate_voucher first
+  // Authoritative Cloud GAS v15 validate_voucher — NEVER trust client-supplied voucherDiscount!
   const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
   try {
     const sep = gasUrl.includes('?') ? '&' : '?';
@@ -1250,26 +1250,37 @@ async function resolvePublicVoucherDiscount(voucherCode, pricing, clientVoucherD
     ]);
     const data = await res.json().catch(() => null);
     if (data && data.endpoint === 'validate_voucher') {
-      if (!data.valid || !data.voucher) return 0;
+      if (!data.valid || !data.voucher) {
+        return {
+          ok: false,
+          statusCode: 400,
+          error: String(data.error || 'Kode voucher tidak valid atau sudah habis digunakan.')
+        };
+      }
       const v = data.voucher;
       if (v.type === 'free_service') {
         const target = String(v.targetPackageId || 'pkg-cut').toLowerCase();
-        if (target !== 'any' && target !== pricing.packageId) return 0;
-        return Math.min(pricing.grossAmount, pricing.packagePrice);
+        if (target !== 'any' && target !== pricing.packageId) {
+          return { ok: false, statusCode: 400, error: 'Voucher ini tidak berlaku untuk paket layanan yang dipilih.' };
+        }
+        return { ok: true, discount: Math.min(pricing.grossAmount, pricing.packagePrice) };
       }
       if (v.type === 'percent_discount') {
         const pct = Math.max(0, Math.min(100, Number(v.value) || 0));
-        return Math.min(pricing.grossAmount, Math.round(pricing.grossAmount * (pct / 100)));
+        return { ok: true, discount: Math.min(pricing.grossAmount, Math.round(pricing.grossAmount * (pct / 100))) };
       }
       if (v.type === 'gift_card') {
-        return Math.min(pricing.grossAmount, Math.max(0, Number(v.remainingBalance) || 0));
+        return { ok: true, discount: Math.min(pricing.grossAmount, Math.max(0, Number(v.remainingBalance) || 0)) };
       }
-      return Math.min(pricing.grossAmount, Math.max(0, Number(v.value) || 0));
+      return { ok: true, discount: Math.min(pricing.grossAmount, Math.max(0, Number(v.value) || 0)) };
     }
   } catch (e) {}
 
-  // Fallback when GAS is still on v14 (bounded strictly to [0, grossAmount])
-  return Math.min(pricing.grossAmount, Math.max(0, Math.round(Number(clientVoucherDiscount) || 0)));
+  return {
+    ok: false,
+    statusCode: 400,
+    error: 'Verifikasi voucher online membutuhkan Cloud Voucher aktif. Gunakan Bayar di Tempat agar kasir memotong voucher Anda, atau hapus kode voucher untuk bayar online.'
+  };
 }
 
 async function handlePublicBookingCheckout(rawBody, rawHeaders) {
@@ -1282,7 +1293,11 @@ async function handlePublicBookingCheckout(rawBody, rawHeaders) {
   }
 
   const voucherCode = String(body.voucherCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const voucherDisc = await resolvePublicVoucherDiscount(voucherCode, pricing, body.voucherDiscount);
+  const voucherRes = await resolvePublicVoucherDiscount(voucherCode, pricing);
+  if (!voucherRes.ok) {
+    return { statusCode: voucherRes.statusCode || 400, body: { ok: false, error: voucherRes.error } };
+  }
+  const voucherDisc = voucherRes.discount || 0;
   const finalAmount = Math.max(0, pricing.grossAmount - voucherDisc);
   if (finalAmount <= 0) {
     return {
