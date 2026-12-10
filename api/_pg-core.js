@@ -725,18 +725,8 @@ async function handleIpay88Response(rawBody, queryParams, rawHeaders) {
   }
 
   const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const isPublicBooking = String(refNo || '').toUpperCase().startsWith('GWBOOK');
   const badgeColor = resolvedStatus === 'PAID' ? '#22c55e' : (resolvedStatus === 'FAILED' ? '#ef4444' : '#f59e0b');
   const badgeLabel = resolvedStatus === 'PAID' ? '✓ PEMBAYARAN BERHASIL (PAID)' : (resolvedStatus === 'FAILED' ? '✕ PEMBAYARAN GAGAL' : '⏳ MENUNGGU KONFIRMASI (PENDING)');
-  const actionButtonsHtml = isPublicBooking
-    ? `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
-         <a class="btn" style="margin-top:0;" href="https://greenwood.id/booking.html">Kembali ke Greenwood Barbers &rarr;</a>
-         <button type="button" class="btn" style="margin-top:0;background:transparent;color:#e5b95f;border:1px solid rgba(197,155,72,.55);cursor:pointer;" onclick="window.close()">Tutup Tab Ini</button>
-       </div>`
-    : `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
-         <a class="btn" style="margin-top:0;" href="https://greenwood.id/kasir.html">Kembali ke Terminal Kasir &rarr;</a>
-         <a class="btn" style="margin-top:0;background:transparent;color:#e5b95f;border:1px solid rgba(197,155,72,.55);" href="https://greenwood.id/estate-records.html">Dashboard Owner</a>
-       </div>`;
   const html = `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Status Pembayaran iPay88 · Greenwood Barbers</title>
@@ -754,7 +744,10 @@ async function handleIpay88Response(rawBody, queryParams, rawHeaders) {
   <div class="row"><span>Merchant Code</span><strong>${esc(merchantCode)}</strong></div>
   ${payload.transId ? `<div class="row"><span>Trans ID</span><strong>${esc(payload.transId)}</strong></div>` : ''}
   <p style="font-size:12.5px;color:#cbd5e1;margin-top:16px;line-height:1.5;">${esc(payload.message)}</p>
-  ${actionButtonsHtml}
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+    <a class="btn" style="margin-top:0;" href="https://greenwood.id/kasir.html">Kembali ke Terminal Kasir &rarr;</a>
+    <a class="btn" style="margin-top:0;background:transparent;color:#e5b95f;border:1px solid rgba(197,155,72,.55);" href="https://greenwood.id/estate-records.html">Dashboard Owner</a>
+  </div>
 </div></body></html>`;
 
   return { statusCode: 200, contentType: 'text/html; charset=utf-8', body: html };
@@ -1191,202 +1184,6 @@ async function handlePgCheckStatus(params, rawHeaders) {
   };
 }
 
-// =========================================================================
-// 6. PUBLIC BOOKING ONLINE CHECKOUT & STATUS (POLA A — TAMPER-PROOF PRICING)
-//    Digunakan oleh https://greenwood.id/booking.html TANPA mengekspos admin key.
-//    Harga layanan & add-on dihitung & dikunci penuh di server!
-// =========================================================================
-const PUBLIC_BOOKING_PACKAGES = {
-  'pkg-cut': { id: 'pkg-cut', name: 'The Cut', price: 240000 },
-  'pkg-shave-trim': { id: 'pkg-shave-trim', name: 'The Shave / Trim', price: 180000 },
-  'pkg-cut-shave-trim': { id: 'pkg-cut-shave-trim', name: 'The Cut & Shave / Trim', price: 420000 },
-  'pkg-ritual': { id: 'pkg-ritual', name: 'The Ritual', price: 590000 }
-};
-
-const PUBLIC_BOOKING_ADDONS = {
-  'addon-massage': { id: 'addon-massage', name: 'Back & Shoulder Massage', price: 60000 },
-  'addon-mask': { id: 'addon-mask', name: 'Black Mask', price: 90000 },
-  'addon-spa': { id: 'addon-spa', name: 'Hair Spa', price: 90000 }
-};
-
-function computeAuthoritativeBookingAmount(packageId, addonIds) {
-  const pkg = PUBLIC_BOOKING_PACKAGES[String(packageId || '').trim()];
-  if (!pkg) return null;
-  const cleanAddons = Array.isArray(addonIds)
-    ? Array.from(new Set(addonIds.map(id => String(id || '').trim()).filter(id => Boolean(PUBLIC_BOOKING_ADDONS[id]))))
-    : [];
-
-  // Smart Ritual auto-upgrade safeguard matching booking.html & GAS
-  if (pkg.id === 'pkg-cut-shave-trim' && cleanAddons.includes('addon-mask') && cleanAddons.includes('addon-spa')) {
-    return {
-      packageId: 'pkg-ritual',
-      serviceDesc: 'The Ritual',
-      grossAmount: 590000,
-      packagePrice: 590000
-    };
-  }
-
-  const addonsTotal = cleanAddons.reduce((sum, id) => sum + PUBLIC_BOOKING_ADDONS[id].price, 0);
-  const addonNames = cleanAddons.map(id => PUBLIC_BOOKING_ADDONS[id].name);
-  return {
-    packageId: pkg.id,
-    serviceDesc: addonNames.length > 0 ? `${pkg.name} + ${addonNames.join(', ')}` : pkg.name,
-    grossAmount: pkg.price + addonsTotal,
-    packagePrice: pkg.price
-  };
-}
-
-async function resolvePublicVoucherDiscount(voucherCode, pricing) {
-  const cleanCode = String(voucherCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  if (!cleanCode) return { ok: true, discount: 0 };
-
-  // Authoritative Cloud GAS v15 validate_voucher — NEVER trust client-supplied voucherDiscount!
-  const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
-  try {
-    const sep = gasUrl.includes('?') ? '&' : '?';
-    const res = await Promise.race([
-      fetch(`${gasUrl}${sep}action=validate_voucher&code=${encodeURIComponent(cleanCode)}&packageId=${encodeURIComponent(pricing.packageId)}&subtotal=${pricing.grossAmount}`),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))
-    ]);
-    const data = await res.json().catch(() => null);
-    if (data && data.endpoint === 'validate_voucher') {
-      if (!data.valid || !data.voucher) {
-        return {
-          ok: false,
-          statusCode: 400,
-          error: String(data.error || 'Kode voucher tidak valid atau sudah habis digunakan.')
-        };
-      }
-      const v = data.voucher;
-      if (v.type === 'free_service') {
-        const target = String(v.targetPackageId || 'pkg-cut').toLowerCase();
-        if (target !== 'any' && target !== pricing.packageId) {
-          return { ok: false, statusCode: 400, error: 'Voucher ini tidak berlaku untuk paket layanan yang dipilih.' };
-        }
-        return { ok: true, discount: Math.min(pricing.grossAmount, pricing.packagePrice) };
-      }
-      if (v.type === 'percent_discount') {
-        const pct = Math.max(0, Math.min(100, Number(v.value) || 0));
-        return { ok: true, discount: Math.min(pricing.grossAmount, Math.round(pricing.grossAmount * (pct / 100))) };
-      }
-      if (v.type === 'gift_card') {
-        return { ok: true, discount: Math.min(pricing.grossAmount, Math.max(0, Number(v.remainingBalance) || 0)) };
-      }
-      return { ok: true, discount: Math.min(pricing.grossAmount, Math.max(0, Number(v.value) || 0)) };
-    }
-  } catch (e) {}
-
-  return {
-    ok: false,
-    statusCode: 400,
-    error: 'Verifikasi voucher online membutuhkan Cloud Voucher aktif. Gunakan Bayar di Tempat agar kasir memotong voucher Anda, atau hapus kode voucher untuk bayar online.'
-  };
-}
-
-async function handlePublicBookingCheckout(rawBody, rawHeaders) {
-  const headers = normalizeHeaderMap(rawHeaders);
-  const body = parseIncomingBody(rawBody, headers);
-
-  const pricing = computeAuthoritativeBookingAmount(body.packageId, body.addonIds);
-  if (!pricing) {
-    return { statusCode: 400, body: { ok: false, error: 'Paket layanan tidak valid.' } };
-  }
-
-  const voucherCode = String(body.voucherCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const voucherRes = await resolvePublicVoucherDiscount(voucherCode, pricing);
-  if (!voucherRes.ok) {
-    return { statusCode: voucherRes.statusCode || 400, body: { ok: false, error: voucherRes.error } };
-  }
-  const voucherDisc = voucherRes.discount || 0;
-  const finalAmount = Math.max(0, pricing.grossAmount - voucherDisc);
-  if (finalAmount <= 0) {
-    return {
-      statusCode: 200,
-      body: {
-        ok: true,
-        freeCovered: true,
-        amount: 0,
-        status: 'PAID',
-        message: 'Tagihan Rp 0 tertutup penuh oleh Voucher / Gift Card.'
-      }
-    };
-  }
-
-  const rawChannel = String(body.channel || 'qris').trim().toLowerCase();
-  const channel = ['qris', 'va', 'credit'].includes(rawChannel) ? rawChannel : 'qris';
-  const allowedPaymentIds = {
-    qris: ['120', '141'],
-    va: ['140', '61', '119', '9', '112'],
-    credit: ['35', '52']
-  };
-  const reqPid = String(body.paymentId || '').trim();
-  const paymentId = allowedPaymentIds[channel].includes(reqPid) ? reqPid : IPAY88_CHANNELS[channel].paymentId;
-
-  const cleanBookingCode = String(body.bookingCode || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24) || ('GWB' + Date.now().toString().slice(-8));
-  const refDigits = cleanBookingCode.replace(/[^A-Z0-9]/g, '').slice(-12);
-  const refNo = ('GWBOOK' + refDigits + String(Date.now()).slice(-4)).slice(0, 24);
-  const prodDesc = `Greenwood ${pricing.serviceDesc} (${cleanBookingCode})`.slice(0, 100);
-  const remark = `BOOKING:${cleanBookingCode}${voucherCode ? `|V:${voucherCode}` : ''}`.slice(0, 100);
-
-  // Inject server-side admin key internally — NEVER exposed to public browser!
-  const internalHeaders = Object.assign({}, headers, {
-    'x-gw-api-key': getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050')
-  });
-
-  const checkoutPayload = {
-    channel: channel,
-    paymentId: paymentId,
-    amount: finalAmount,
-    refNo: refNo,
-    prodDesc: prodDesc,
-    remark: remark,
-    receiptId: cleanBookingCode,
-    customerName: String(body.guestName || 'Online Guest').trim().slice(0, 80),
-    customerEmail: String(body.guestEmail || 'salretailventures@gmail.com').trim().slice(0, 100),
-    customerPhone: String(body.guestPhone || '081991153322').replace(/[^0-9+]/g, '').slice(0, 20) || '081991153322'
-  };
-
-  const res = await handleIpay88Checkout(checkoutPayload, internalHeaders);
-  if (res && res.body) {
-    res.body.bookingCode = cleanBookingCode;
-    res.body.grossAmount = pricing.grossAmount;
-    res.body.voucherDiscount = voucherDisc;
-    res.body.publicBooking = true;
-  }
-  return res;
-}
-
-async function handlePublicBookingStatus(params, rawHeaders) {
-  const headers = normalizeHeaderMap(rawHeaders);
-  const orderId = String((params && (params.orderId || params.refNo || params.RefNo)) || '').trim().toUpperCase();
-  if (!orderId || !orderId.startsWith('GWBOOK')) {
-    return { statusCode: 400, body: { ok: false, error: 'RefNo booking online tidak valid.' } };
-  }
-  const amount = Math.max(0, Math.round(Number((params && params.amount) || 0)));
-  const internalHeaders = Object.assign({}, headers, {
-    'x-gw-api-key': getEnv('GW_ADMIN_API_KEY', 'gw_ledger_sec_2050')
-  });
-  const res = await handlePgCheckStatus({
-    orderId: orderId,
-    provider: 'ipay88',
-    amount: amount
-  }, internalHeaders);
-  const b = (res && res.body) || {};
-  // Strip any PII — return ONLY public non-sensitive payment status
-  return {
-    statusCode: 200,
-    body: {
-      ok: Boolean(b.ok),
-      orderId: orderId,
-      status: String(b.status || 'PENDING').toUpperCase(),
-      channel: b.channel || '',
-      pgReference: b.pgReference || '',
-      paidAt: b.paidAt || '',
-      source: b.source || 'ipay88'
-    }
-  };
-}
-
 module.exports = {
   IPAY88_CHANNELS,
   IPAY88_PAYMENT_ID_LABELS,
@@ -1408,7 +1205,5 @@ module.exports = {
   handleIpay88Response,
   handleIpay88BackendCallback,
   handlePgCallback,
-  handlePgCheckStatus,
-  handlePublicBookingCheckout,
-  handlePublicBookingStatus
+  handlePgCheckStatus
 };
