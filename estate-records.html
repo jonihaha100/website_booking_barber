@@ -6712,11 +6712,16 @@
                 <span id="posIpay88EnvBadge" style="font-size: 10px; color: #fde68a; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); padding: 1px 6px; border-radius: 999px;">SANDBOX</span>
               </div>
               <div id="posIpay88CcWrap" style="display: none; margin-bottom: 7px;">
+                <label for="posCcEmailInput" style="display: block; font-size: 10.5px; color: #fde68a; margin-bottom: 3px;">Email Tamu <span style="color:#f87171;">*</span> (Wajib untuk Kartu Kredit):</label>
+                <input type="email" id="posCcEmailInput" class="form-control" style="padding: 6px 8px; font-size: 12px; margin-bottom: 6px;" placeholder="contoh: tamu@email.com">
                 <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Channel Credit Card (PaymentId):</label>
                 <select id="posIpay88CcType" class="form-control" style="padding: 5px 8px; font-size: 12px;">
                   <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif di ID02395)</option>
                   <option value="52">Credit Card Seamless Alt (PaymentId: 52)</option>
                 </select>
+                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 5px; line-height: 1.4;">
+                  📱 <strong>Alur Tablet:</strong> Setelah klik Selesaikan Pembayaran, buka halaman Kartu Kredit lalu <strong>putar tablet ke tamu</strong> untuk input Nomor Kartu, CVV &amp; OTP 3DS.
+                </div>
               </div>
               <div id="posIpay88VaBankWrap" style="display: none; margin-bottom: 7px;">
                 <label style="display: block; font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px;">Pilih Bank Virtual Account (PaymentId):</label>
@@ -10633,13 +10638,16 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const banner = document.getElementById('posInternalNotesBanner');
       const notesEl = document.getElementById('posInternalNotesText');
 
+      const ccEmailInput = document.getElementById('posCcEmailInput');
       if (!customerId) {
         banner.style.display = 'none';
+        if (ccEmailInput) ccEmailInput.value = '';
         return;
       }
 
       const cust = GreenwoodAdminDB.getCustomerById(customerId);
       if (cust) {
+        if (ccEmailInput) ccEmailInput.value = cust.email || '';
         // Client Spec Page 4: Auto-suggest & default to last / preferred barber
         const prefBarber = (cust.hospitality && cust.hospitality.preferredBarber) || cust.lastBarber;
         if (prefBarber) {
@@ -10826,7 +10834,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       let custName = "Walk-In Guest";
       let custPhone = "-";
-      let custEmail = "salretailventures@gmail.com";
+      let custEmail = "";
       if (currentSelectedCustomerId) {
         const cust = GreenwoodAdminDB.getCustomerById(currentSelectedCustomerId);
         if (cust) {
@@ -10835,6 +10843,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           if (cust.email) custEmail = cust.email;
         }
       }
+      const posCcEmailInput = document.getElementById('posCcEmailInput');
+      if (posCcEmailInput && posCcEmailInput.value.trim()) {
+        custEmail = posCcEmailInput.value.trim();
+      }
 
       const tendered = Number(document.getElementById('posCashTendered').value) || total;
       const change = tendered >= total ? tendered - total : 0;
@@ -10842,6 +10854,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const pgOrderInput = document.getElementById('posPgOrderIdInput');
       const manualPgOrderId = pgOrderInput ? pgOrderInput.value.trim() : '';
       const ipay88ChannelKey = getIpay88ChannelKeyFromMethod(posPaymentMethod);
+      if (ipay88ChannelKey === 'credit') {
+        if (!custEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custEmail)) {
+          alert("Email tamu wajib diisi dengan format yang valid untuk pembayaran Kartu Kredit.");
+          if (posCcEmailInput) posCcEmailInput.focus();
+          return;
+        }
+      } else if (!custEmail) {
+        custEmail = "salretailventures@gmail.com";
+      }
       const checkoutBtn = document.getElementById('btnPosExecuteCheckout');
 
       // Deteksi sesi booking aktif (Opsi 1 Timekeeper Auto-Stop Lock)
@@ -11114,13 +11135,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ipay88ReceiptBlock = `
             <div class="thermal-receipt-divider"></div>
             <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
-              <div style="font-weight:800; font-size:12px;">CREDIT CARD · iPay88 SEAMLESS</div>
-              <div style="font-size:10px; color:#475569;">${escapeHtml(tx.pgApiTitle || 'Payment Request - Credit Card (Seamless)')}</div>
+              <div style="font-weight:800; font-size:12px;">CREDIT CARD · SEAMLESS</div>
               <div style="font-size:11px; margin-top:5px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
               ${tx.pgCheckoutId ? `<div style="font-size:10px; word-break:break-all;">CheckoutID: <strong>${escapeHtml(tx.pgCheckoutId)}</strong></div>` : ''}
               <div style="font-size:12px; font-weight:800; margin-top:4px;">${formatRupiah(tx.total)}</div>
               ${tx.pgError ? `<div style="font-size:10.5px; color:#dc2626; margin-top:4px;">⚠️ ${escapeHtml(tx.pgError)}</div>` : ''}
-              ${tx.pgCheckoutId && tx.pgSignature ? `<button type="button" onclick="openIpay88HostedRedirect('${safeCid}', '${safeSig}', '${safeRedir}')" style="display:inline-block; margin-top:6px; padding:6px 12px; background:#0f172a; color:#fff; border:none; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">💳 Buka Halaman Bayar Kartu iPay88</button>` : ''}
+              ${tx.pgCheckoutId && tx.pgSignature ? `<button type="button" onclick="openIpay88HostedRedirect('${safeCid}', '${safeSig}', '${safeRedir}')" style="display:inline-block; margin-top:6px; padding:6px 12px; background:#0f172a; color:#fff; border:none; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">💳 Buka Halaman Kartu Kredit (Putar Tablet ke Tamu)</button>` : ''}
               <div style="font-size:10px; font-weight:700; color:#b45309; margin-top:4px;">⏳ MENUNGGU OTORISASI KARTU (PENDING)</div>
             </div>`;
         }

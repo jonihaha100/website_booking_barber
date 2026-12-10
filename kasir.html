@@ -1274,17 +1274,24 @@
                 onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS</button>
             </div>
 
-            <!-- iPay88 OPTIONS -->
+            <!-- PAYMENT GATEWAY OPTIONS -->
             <div class="pg-box" id="pgOptionsBox">
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                <strong id="pgApiLabel" style="color:#7dd3fc;">iPay88 Seamless</strong>
+                <strong id="pgApiLabel" style="color:#7dd3fc;">Payment Gateway</strong>
                 <span id="pgEnvLabel" style="font-size:10px; color:#fde68a;">SANDBOX</span>
               </div>
-              <div id="pgCcWrap" style="display:none; margin-bottom:6px;">
+              <div id="pgCcWrap" style="display:none; margin-bottom:8px;">
+                <label class="field-label" for="pgCcEmailInput" style="margin-top:2px; margin-bottom:4px; color:#fde68a;">Email Tamu <span style="color:#f87171;">*</span> (Wajib untuk Kartu Kredit)</label>
+                <input type="email" id="pgCcEmailInput" class="input-ctrl" style="padding:6px 8px; font-size:12px; margin-bottom:6px;"
+                  placeholder="contoh: tamu@email.com"
+                  oninput="onBillCcEmailInput(this.value)">
                 <select id="pgCcChannel" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
                   <option value="35">Credit Card Seamless (PaymentId: 35 • Aktif)</option>
                   <option value="52">Credit Card Alt (PaymentId: 52)</option>
                 </select>
+                <div style="font-size:11px; color:var(--muted); margin-top:5px; line-height:1.4;">
+                  📱 <strong>Alur Tablet:</strong> Setelah klik Bayar, buka halaman Kartu Kredit lalu <strong>putar tablet ke tamu</strong> untuk input Nomor Kartu, CVV &amp; OTP 3DS.
+                </div>
               </div>
               <div id="pgVaWrap" style="display:none; margin-bottom:6px;">
                 <select id="pgVaBank" class="input-ctrl" style="padding:5px 8px; font-size:12px;">
@@ -2127,9 +2134,13 @@
       const pgCfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
       document.getElementById('pgEnvLabel').textContent = String(pgCfg.environment || 'sandbox').toUpperCase();
       document.getElementById('pgApiLabel').textContent = pm.includes('Credit')
-        ? 'Payment Request - Credit Card (Seamless)'
-        : (pm.includes('Virtual Account') ? 'Payment Request - Virtual Account (Seamless)' : 'Payment Request - QRIS (Seamless)');
+        ? 'Credit Card (Seamless)'
+        : (pm.includes('Virtual Account') ? 'Virtual Account (Seamless)' : 'QRIS (Seamless)');
       document.getElementById('pgRefInput').value = bill.pgOrderId || '';
+      const ccEmailEl = document.getElementById('pgCcEmailInput');
+      if (ccEmailEl && document.activeElement !== ccEmailEl) {
+        ccEmailEl.value = bill.customerEmail || '';
+      }
 
       document.getElementById('btnExecutePay').textContent = bill.bookingCode
         ? `✓ Bayar ${rupiah(total)} & Stop Timer ${slot ? slot.barberName : ''}`
@@ -2148,6 +2159,12 @@
       });
       renderChairsStrip();
       renderSelectedBill();
+    }
+
+    function onBillCcEmailInput(val) {
+      GreenwoodAdminDB.saveOpenBill(selectedChairId, {
+        customerEmail: String(val || '').trim()
+      });
     }
 
     function onBillBarberChange(barberId) {
@@ -2344,8 +2361,20 @@
 
       try {
         let pgRes = null;
+        let resolvedEmail = (document.getElementById('pgCcEmailInput')?.value || bill.customerEmail || '').trim();
+        if (isIpay && pm.includes('Credit')) {
+          if (!resolvedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail)) {
+            alert('Email tamu wajib diisi dengan format yang valid untuk pembayaran Kartu Kredit.');
+            const ccEl = document.getElementById('pgCcEmailInput');
+            if (ccEl) ccEl.focus();
+            btn.disabled = false;
+            btn.textContent = origText;
+            return;
+          }
+          GreenwoodAdminDB.saveOpenBill(selectedChairId, { customerEmail: resolvedEmail });
+        }
         if (isIpay) {
-          btn.textContent = '⏳ Menghubungi iPay88...';
+          btn.textContent = '⏳ Memproses Pembayaran...';
           const channelKey = pm.includes('Credit') ? 'credit' : (pm.includes('Virtual Account') ? 'va' : 'qris');
           const paymentId = channelKey === 'credit'
             ? document.getElementById('pgCcChannel').value
@@ -2358,7 +2387,7 @@
             refNo: customRef || undefined,
             customerName: bill.customerName || 'Walk-In Guest',
             customerPhone: bill.customerPhone || '081991153322',
-            customerEmail: bill.customerEmail || 'guest@greenwood.id',
+            customerEmail: resolvedEmail || 'salretailventures@gmail.com',
             items: items
           });
         }
@@ -2387,7 +2416,7 @@
           customerId: bill.customerId || null,
           customerName: bill.customerName || 'Walk-In Guest',
           customerPhone: bill.customerPhone || '-',
-          customerEmail: bill.customerEmail || '',
+          customerEmail: resolvedEmail || bill.customerEmail || '',
           barberId: bill.barberId || selectedChairId,
           barberName: bill.barberName || 'Jay',
           items: items,
@@ -2944,6 +2973,7 @@
         ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Durasi Kursi STOP &amp; Terkunci: <strong>${tx.actualDuration || completedSession.actualDuration} mnt</strong> (Est. ${tx.standardDuration || (completedSession && completedSession.totalDuration) || 45} mnt)</div>`
         : '';
 
+      const displayMethod = String(tx.paymentMethod || 'Cash').replace(/\s*\(iPay88\)/gi, '');
       body.innerHTML = `
         <div style="text-align:center; border-bottom:1px dashed var(--border); padding-bottom:10px; margin-bottom:10px;">
           <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:16px;">GREENWOOD BARBERS</strong><br>
@@ -2952,7 +2982,7 @@
         </div>
         <div>Kasir: <strong>${esc(tx.cashierName || 'Kasir Greenwood')}</strong>${tx.cashierUsername ? ` <span style="color:var(--muted); font-size:11px;">(@${esc(tx.cashierUsername)})</span>` : ''}</div>
         <div>Tamu: <strong>${esc(tx.customerName)}</strong> (${esc(tx.customerPhone || '-')})</div>
-        <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
+        <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(displayMethod)}</strong></div>
         <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
         ${Number(tx.voucherDiscount) > 0 ? `<div style="display:flex; justify-content:space-between; color:#86efac;"><span>🎟️ Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
         ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon / Potongan</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
@@ -2966,18 +2996,18 @@
 
       // WA Receipt Link
       const cleanPhone = GreenwoodAdminDB.normalizePhoneDigits(tx.customerPhone);
-      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nKasir: ${tx.cashierName || 'Kasir Greenwood'}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${tx.paymentMethod})${tx.rebookScheduleLabel ? `\n\n📅 Jadwal Kunjungan Berikutnya:\n${tx.rebookScheduleLabel}\nKode: ${tx.rebookBookingCode || '-'}` : ''}\n\nSampai jumpa kembali di Greenwood Barbers.`;
+      const waMsg = `Halo ${tx.customerName}, terima kasih telah berkunjung ke Greenwood Barbers!\n\nNota: ${tx.receiptNumber}\nKasir: ${tx.cashierName || 'Kasir Greenwood'}\nBarber: ${tx.barberName}\nTotal: ${rupiah(tx.total)} (${displayMethod})${tx.rebookScheduleLabel ? `\n\n📅 Jadwal Kunjungan Berikutnya:\n${tx.rebookScheduleLabel}\nKode: ${tx.rebookBookingCode || '-'}` : ''}\n\nSampai jumpa kembali di Greenwood Barbers.`;
       const waBtn = document.getElementById('receiptWaBtn');
       waBtn.href = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}` : '#';
       waBtn.style.display = cleanPhone ? 'inline-flex' : 'none';
 
-      // iPay88 Preview Section (QRIS / VA / Credit Card)
+      // Payment Gateway Preview Section (QRIS / Credit Card)
       const pgSec = document.getElementById('receiptPgSection');
       if (tx.pgOrderId) {
         pgSec.style.display = 'block';
         const isPaid = String(tx.pgStatus || '').toUpperCase() === 'PAID';
-        let inner = `<div style="font-weight:700; color:${isPaid ? '#4ade80' : '#fde68a'}; margin-bottom:6px;" id="receiptPgStatusBadge">${isPaid ? '✓ PEMBAYARAN LUNAS (iPay88)' : '⏳ MENUNGGU PEMBAYARAN iPay88'}</div>`;
-        inner += `<div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">RefNo: <code>${esc(tx.pgOrderId)}</code> &bull; ${esc(tx.pgApiTitle || tx.paymentMethod)}</div>`;
+        let inner = `<div style="font-weight:700; color:${isPaid ? '#4ade80' : '#fde68a'}; margin-bottom:6px;" id="receiptPgStatusBadge">${isPaid ? '✓ PEMBAYARAN LUNAS' : '⏳ MENUNGGU PEMBAYARAN'}</div>`;
+        inner += `<div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">RefNo: <code>${esc(tx.pgOrderId)}</code> &bull; ${esc(displayMethod)}</div>`;
         if (tx.pgQrString) {
           inner += `<div id="receiptQrCanvasWrap" style="display:inline-block; background:#fff; padding:10px; border-radius:8px; margin:6px 0;"></div>`;
         }
@@ -2985,7 +3015,7 @@
           inner += `<div style="font-size:18px; font-weight:700; letter-spacing:1.5px; color:#fff; background:rgba(0,0,0,0.35); padding:8px; border-radius:6px; margin:6px 0;">VA: ${esc(tx.pgVaNumber)}</div>`;
         }
         if (tx.pgCheckoutId && tx.pgSignature && tx.pgCheckoutUrl && !tx.pgQrString && !tx.pgVaNumber) {
-          inner += `<button type="button" class="btn-gold" style="margin:6px 0;" onclick="submitIpay88CcRedirect('${esc(tx.pgCheckoutUrl)}','${esc(tx.pgCheckoutId)}','${esc(tx.pgSignature)}')">💳 Lanjut Halaman Kartu Kredit iPay88</button>`;
+          inner += `<button type="button" class="btn-gold" style="margin:6px 0;" onclick="submitIpay88CcRedirect('${esc(tx.pgCheckoutUrl)}','${esc(tx.pgCheckoutId)}','${esc(tx.pgSignature)}')">💳 Buka Halaman Kartu Kredit (Putar Tablet ke Tamu)</button>`;
         }
         if (tx.pgError) {
           inner += `<div style="color:#fca5a5; font-size:11.5px; margin-top:4px;">Catatan Gateway: ${esc(tx.pgError)}</div>`;
@@ -2998,8 +3028,8 @@
           const safeChair = esc(chairIdForPending || '').replace(/'/g, "\\'");
           inner += `<div id="receiptPgStatusNote" style="font-size:11px; color:var(--muted); margin-top:6px;">⏱ Timer kursi otomatis berhenti &amp; terkunci saat status berubah LUNAS.</div>`;
           inner += `<div id="receiptPgPendingActions" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
-            <button type="button" class="btn-outline" style="justify-content:center;" onclick="checkReceiptPgNow('${safeRef}', '${safeBCode}', '${safeChair}', true)">🔄 Cek Status Pembayaran iPay88</button>
-            ${isSandbox ? `<button type="button" class="btn-outline" style="justify-content:center; border-color:#38bdf8; color:#7dd3fc;" onclick="simulateReceiptPgPaid('${safeRef}', '${safeBCode}', '${safeChair}', ${Number(tx.total) || 0})">⚡ Simulasi Lunas (iPay88 Sandbox)</button>` : ''}
+            <button type="button" class="btn-outline" style="justify-content:center;" onclick="checkReceiptPgNow('${safeRef}', '${safeBCode}', '${safeChair}', true)">🔄 Cek Status Pembayaran</button>
+            ${isSandbox ? `<button type="button" class="btn-outline" style="justify-content:center; border-color:#38bdf8; color:#7dd3fc;" onclick="simulateReceiptPgPaid('${safeRef}', '${safeBCode}', '${safeChair}', ${Number(tx.total) || 0})">⚡ Simulasi Lunas (Sandbox)</button>` : ''}
             <button type="button" class="btn-start" style="width:100%;" onclick="confirmReceiptPgPaidManual('${safeRef}', '${safeBCode}', '${safeChair}', ${Number(tx.total) || 0})">✓ Konfirmasi Sudah Bayar &amp; Stop Timer Kursi</button>
           </div>`;
         }
