@@ -14803,6 +14803,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function filterLedger() {
+      if (typeof ensureLiveStopwatchTicker === "function") ensureLiveStopwatchTicker(); // auto-ensure on filterLedger
       const activeRole = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
       const isBarber = activeRole === 'Barber';
 
@@ -14968,6 +14969,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function renderChairMatrix() {
+      if (typeof ensureLiveStopwatchTicker === "function") ensureLiveStopwatchTicker(); // auto-ensure on matrix
       const container = document.getElementById('chairMatrixContent');
       if (!container) return;
       ensureLiveStopwatchTicker();

@@ -2242,7 +2242,15 @@
         `${activeBooking.guestName} (${activeBooking.bookingCode}) check-in ke ${activeBooking.assignedBarberName || activeBooking.barberName}. Timer dimulai.`
       );
 
-      // 3. Arahkan ke kursi tersebut agar Kasir bisa langsung memantau/menambah item
+      // 3. Pastikan stopwatch ticker aktif & arahkan ke kursi tersebut agar Kasir bisa langsung memantau/menambah item
+      if (!stopwatchIntervalId) {
+        stopwatchIntervalId = setInterval(() => {
+          document.querySelectorAll('[data-started-at]').forEach(el => {
+            const ts = Number(el.getAttribute('data-started-at'));
+            if (ts > 0) el.textContent = formatElapsed(ts);
+          });
+        }, 1000);
+      }
       selectedChairId = chairId;
       switchView('pos');
     }
