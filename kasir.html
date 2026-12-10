@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261209_v27"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261209_v28"></script>
   <script src="assets/greenwood-guest-card.js?v=20261209_v24"></script>
   <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
   <script src="assets/qrcode.min.js?v=20261209_v24"></script>
@@ -1259,6 +1259,7 @@
                 <span class="tip-chip" onclick="setTip(0)">Reset</span>
               </div>
             </div>
+            <div id="billPrepaidOnlineBanner" style="display:none; margin:8px 0; padding:8px 10px; border-radius:7px; font-size:11.5px; line-height:1.45;"></div>
             <div class="sum-row sum-total">
               <span>TOTAL AKHIR</span>
               <span id="billTotal" style="color:var(--gold-bright);">Rp 0</span>
@@ -1326,12 +1327,16 @@
               </div>
             </div>
 
-            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-bright); margin:12px 0 6px; cursor:pointer;">
-              <input type="checkbox" id="billRebooked" style="accent-color:var(--gold);" onchange="toggleBillRebookPanel()">
+            <label
+              style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gold-bright); margin:12px 0 6px; cursor:pointer;">
+              <input type="checkbox" id="billRebooked" style="accent-color:var(--gold);"
+                onchange="toggleBillRebookPanel()">
               <span>📅 Tamu menjadwalkan kunjungan berikutnya (Rebooking)</span>
             </label>
-            <div id="billRebookPanel" style="display:none; background:rgba(197,155,72,0.08); border:1px dashed var(--gold); border-radius:8px; padding:10px; margin-bottom:12px; font-size:12px;">
-              <div style="font-weight:700; color:var(--gold-bright); margin-bottom:6px;">🗓️ Jadwal Kunjungan Berikutnya (Auto-Sync Kalender)</div>
+            <div id="billRebookPanel"
+              style="display:none; background:rgba(197,155,72,0.08); border:1px dashed var(--gold); border-radius:8px; padding:10px; margin-bottom:12px; font-size:12px;">
+              <div style="font-weight:700; color:var(--gold-bright); margin-bottom:6px;">🗓️ Jadwal Kunjungan Berikutnya
+                (Auto-Sync Kalender)</div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
                 <div>
                   <label style="font-size:10px; color:var(--muted); display:block;">Tanggal (Hindari Selasa)</label>
@@ -2071,7 +2076,44 @@
 
       const disc = Math.max(0, Number(bill.discount) || 0);
       const tip = Math.max(0, Number(bill.tip) || 0);
-      const total = Math.max(0, subtotal - voucherDisc - disc + tip);
+      // Cek apakah tamu sudah bayar online via booking.html (Pola A)
+      const prepaidBanner = document.getElementById('billPrepaidOnlineBanner');
+      let prepaidPaidAmt = 0;
+      if (bill.prepaidPgRef) {
+        const pgRec = (GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : []).find(
+          t => String(t.orderId || '').toLowerCase() === String(bill.prepaidPgRef).toLowerCase()
+        );
+        const effSt = (pgRec && String(pgRec.status || '').toUpperCase() === 'PAID')
+          ? 'PAID'
+          : String(bill.prepaidPgStatus || 'PENDING').toUpperCase();
+        const safeRef = esc(bill.prepaidPgRef).replace(/'/g, "\\'");
+        const safeAmt = Math.max(0, Number(bill.prepaidPgAmount) || 0);
+        if (effSt === 'PAID') {
+          prepaidPaidAmt = Math.min(Math.max(0, subtotal - voucherDisc - disc), safeAmt || subtotal);
+          if (prepaidBanner) {
+            prepaidBanner.style.display = 'block';
+            prepaidBanner.style.background = 'rgba(34, 197, 94, 0.14)';
+            prepaidBanner.style.border = '1px solid rgba(34, 197, 94, 0.45)';
+            prepaidBanner.style.color = '#86efac';
+            prepaidBanner.innerHTML = `<strong>✓ SUDAH BAYAR ONLINE (iPay88 ${esc(bill.prepaidPgChannel || '')})</strong><br>RefNo: <code>${esc(bill.prepaidPgRef)}</code> &bull; Terbayar: <strong>-${rupiah(prepaidPaidAmt)}</strong>`;
+          }
+        } else {
+          if (prepaidBanner) {
+            prepaidBanner.style.display = 'block';
+            prepaidBanner.style.background = 'rgba(245, 158, 11, 0.12)';
+            prepaidBanner.style.border = '1px solid rgba(245, 158, 11, 0.45)';
+            prepaidBanner.style.color = '#fde68a';
+            prepaidBanner.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span>⏳ <strong>Bayar Online Pending</strong> (<code>${esc(bill.prepaidPgRef)}</code>)</span>
+              <button type="button" class="btn-outline" style="padding:3px 8px; font-size:10.5px;" onclick="checkBillPrepaidPgNow('${safeRef}', ${safeAmt})">🔄 Cek PG</button>
+            </div>`;
+          }
+        }
+      } else if (prepaidBanner) {
+        prepaidBanner.style.display = 'none';
+        prepaidBanner.innerHTML = '';
+      }
+      const total = Math.max(0, subtotal - voucherDisc - disc - prepaidPaidAmt + tip);
       document.getElementById('billDiscount').value = disc;
       document.getElementById('billTip').value = tip;
       document.getElementById('billSubtotal').textContent = rupiah(subtotal);
@@ -2273,9 +2315,25 @@
       const voucherLabel = bill.voucherLabel || '';
       const discount = Math.max(0, Number(bill.discount) || 0);
       const tip = Math.max(0, Number(bill.tip) || 0);
-      const total = Math.max(0, subtotal - voucherDiscount - discount + tip);
-      const pm = (total === 0 && voucherCode) ? 'Voucher / Gift Card' : (bill.paymentMethod || 'Cash');
-      const isIpay = total > 0 && pm.includes('(iPay88)');
+      const pgRecPre = bill.prepaidPgRef
+        ? (GreenwoodAdminDB.getPgTransactions ? GreenwoodAdminDB.getPgTransactions() : []).find(
+            t => String(t.orderId || '').toLowerCase() === String(bill.prepaidPgRef).toLowerCase()
+          )
+        : null;
+      const isPrepaidOnlinePaid = Boolean(
+        bill.prepaidPgRef && (
+          String(bill.prepaidPgStatus || '').toUpperCase() === 'PAID' ||
+          (pgRecPre && String(pgRecPre.status || '').toUpperCase() === 'PAID')
+        )
+      );
+      const prepaidPgAmount = isPrepaidOnlinePaid
+        ? Math.min(Math.max(0, subtotal - voucherDiscount - discount), Number(bill.prepaidPgAmount) || subtotal)
+        : 0;
+      const total = Math.max(0, subtotal - voucherDiscount - discount - prepaidPgAmount + tip);
+      const pm = (total === 0 && isPrepaidOnlinePaid)
+        ? `Sudah Bayar Online (iPay88 ${bill.prepaidPgChannel || ''})`.trim()
+        : ((total === 0 && voucherCode) ? 'Voucher / Gift Card' : (bill.paymentMethod || 'Cash'));
+      const isIpay = total > 0 && pm.includes('(iPay88)') && !pm.startsWith('Sudah Bayar Online');
       const rebooked = Boolean(document.getElementById('billRebooked')?.checked);
       const cashTendered = (pm === 'Cash') ? (Number(document.getElementById('cashTendered')?.value) || total) : total;
       const changeDue = (pm === 'Cash' && cashTendered >= total) ? (cashTendered - total) : 0;
@@ -2352,6 +2410,8 @@
           voucherCode: voucherCode,
           voucherDiscount: voucherDiscount,
           voucherLabel: voucherLabel,
+          prepaidPgRef: isPrepaidOnlinePaid ? bill.prepaidPgRef : '',
+          prepaidPgAmount: prepaidPgAmount,
           discount: discount,
           tip: tip,
           total: total,
@@ -2578,6 +2638,7 @@
         <hr class="pr-rule">
         <div class="pr-sum-row"><span>Subtotal</span><span>${rupiah(subtotal)}</span></div>
         ${Number(tx.voucherDiscount) > 0 ? `<div class="pr-sum-row"><span>Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
+        ${Number(tx.prepaidPgAmount) > 0 ? `<div class="pr-sum-row"><span>Bayar Online (${esc(tx.prepaidPgRef || 'iPay88')})</span><span>-${rupiah(tx.prepaidPgAmount)}</span></div>` : ''}
         ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon / Potongan</span><span>-${rupiah(discount)}</span></div>` : ''}
         ${tip > 0 ? `<div class="pr-sum-row"><span>Tip Barber</span><span>${rupiah(tip)}</span></div>` : ''}
         <div class="pr-total-row"><span>TOTAL</span><span>${rupiah(total)}</span></div>
@@ -2658,6 +2719,7 @@
         <div style="margin-bottom:8px;">Barber: <strong>${esc(tx.barberName)}</strong> &bull; Metode: <strong>${esc(tx.paymentMethod)}</strong></div>
         <div style="border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); padding:8px 0; margin:8px 0;">${itemsHtml}</div>
         ${Number(tx.voucherDiscount) > 0 ? `<div style="display:flex; justify-content:space-between; color:#86efac;"><span>🎟️ Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
+        ${Number(tx.prepaidPgAmount) > 0 ? `<div style="display:flex; justify-content:space-between; color:#86efac;"><span>⚡ Sudah Bayar Online (${esc(tx.prepaidPgRef || 'iPay88')})</span><span>-${rupiah(tx.prepaidPgAmount)}</span></div>` : ''}
         ${tx.discount ? `<div style="display:flex; justify-content:space-between;"><span>Diskon / Potongan</span><span>-${rupiah(tx.discount)}</span></div>` : ''}
         ${tx.tip ? `<div style="display:flex; justify-content:space-between;"><span>Tip Barber</span><span>${rupiah(tx.tip)}</span></div>` : ''}
         <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px; color:var(--gold-bright); margin-top:4px;"><span>TOTAL</span><span>${rupiah(tx.total)}</span></div>
@@ -2867,7 +2929,19 @@
         const chairId = GreenwoodAdminDB.resolveChairIdForBooking(b);
         const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === chairId);
         const safeCodeJs = String(b.bookingCode).replace(/'/g, "\\'");
-        const noteStr = (b.guestNotes && b.guestNotes !== '-' && b.guestNotes.toLowerCase() !== 'none') ? b.guestNotes : '';
+        const onlinePg = GreenwoodAdminDB.parseOnlinePaymentFromBooking ? GreenwoodAdminDB.parseOnlinePaymentFromBooking(b) : null;
+        let cleanGuestNote = (b.guestNotes && b.guestNotes !== '-' && b.guestNotes.toLowerCase() !== 'none') ? b.guestNotes : '';
+        if (cleanGuestNote && window.GreenwoodVouchers && GreenwoodVouchers.stripVoucherTag) cleanGuestNote = GreenwoodVouchers.stripVoucherTag(cleanGuestNote);
+        if (cleanGuestNote && GreenwoodAdminDB.stripOnlinePaymentTag) cleanGuestNote = GreenwoodAdminDB.stripOnlinePaymentTag(cleanGuestNote);
+        const noteStr = cleanGuestNote;
+        const onlineBadgeHtml = onlinePg
+          ? (onlinePg.status === 'PAID'
+            ? `<div style="margin-top:6px; display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.45); color:#86efac;">✓ LUNAS ONLINE (iPay88 ${esc(onlinePg.channel)}) · ${esc(onlinePg.refNo)}</div>`
+            : `<div style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                 <span style="padding:3px 8px; border-radius:999px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); color:#fde68a;">⏳ PG Online Pending (${esc(onlinePg.refNo)})</span>
+                 <button type="button" class="btn-outline" style="padding:2px 7px; font-size:10.5px;" onclick="checkQueueBookingPg('${esc(onlinePg.refNo).replace(/'/g, "\\'")}', ${Number(onlinePg.amount) || 0})">🔄 Cek PG</button>
+               </div>`)
+          : '';
 
         return `
           <div class="queue-card ${isInProg ? 'inprogress' : ''}">
@@ -2886,6 +2960,7 @@
                 ✂️ ${esc(b.serviceName || b.packageName || 'The Cut')} &bull; <strong>${rupiah(b.totalPrice || b.total || 0)}</strong><br>
                 <code>${esc(b.bookingCode)}</code> &bull; ${esc(b.guestPhone || '-')}
               </div>
+              ${onlineBadgeHtml}
               ${noteStr ? `<div style="margin-top:6px; font-size:11.5px; color:var(--gold-bright); font-style:italic;">"${esc(noteStr)}"</div>` : ''}
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -2897,6 +2972,30 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function checkQueueBookingPg(refNo, amount) {
+      if (!refNo || !GreenwoodAdminDB.checkPgTransactionStatus) return;
+      const res = await GreenwoodAdminDB.checkPgTransactionStatus({ orderId: refNo, amount: Number(amount) || 0 });
+      const st = String((res && res.record && res.record.status) || 'PENDING').toUpperCase();
+      loadLocalState();
+      renderAll();
+      alert(st === 'PAID'
+        ? `✓ Pembayaran Online ${refNo} sudah LUNAS (PAID)! Saat check-in, tagihan kursi otomatis terpotong.`
+        : `⏳ Pembayaran Online ${refNo} masih berstatus ${st}.`);
+    }
+
+    async function checkBillPrepaidPgNow(refNo, amount) {
+      if (!refNo || !GreenwoodAdminDB.checkPgTransactionStatus) return;
+      const res = await GreenwoodAdminDB.checkPgTransactionStatus({ orderId: refNo, amount: Number(amount) || 0 });
+      const st = String((res && res.record && res.record.status) || 'PENDING').toUpperCase();
+      if (st === 'PAID') {
+        GreenwoodAdminDB.saveOpenBill(selectedChairId, { prepaidPgStatus: 'PAID' });
+      }
+      renderAll();
+      alert(st === 'PAID'
+        ? `✓ Pembayaran Online ${refNo} terverifikasi LUNAS! Total tagihan kursi otomatis terpotong.`
+        : `⏳ Status pembayaran online ${refNo} masih ${st}.`);
     }
 
     // =========================================================================

@@ -937,6 +937,8 @@
         voucherCode: txData.voucherCode || '',
         voucherDiscount: Number(txData.voucherDiscount || 0),
         voucherLabel: txData.voucherLabel || '',
+        prepaidPgRef: txData.prepaidPgRef || '',
+        prepaidPgAmount: Number(txData.prepaidPgAmount || 0),
         discount: txData.discount || 0,
         tip: tipAmount,
         total: txData.total || 0,
@@ -4108,6 +4110,45 @@
       return this.getOpenBill(cid);
     },
 
+    stripOnlinePaymentTag: function(rawNote) {
+      return String(rawNote || '').replace(/\s*\[PG_ONLINE:[^\]]+\]\s*/g, ' ').trim();
+    },
+
+    parseOnlinePaymentFromBooking: function(booking) {
+      if (!booking) return null;
+      let refNo = String(booking.pgOrderId || '').trim();
+      let channel = String(booking.pgChannel || '').trim();
+      let status = String(booking.pgStatus || '').trim().toUpperCase();
+      let amount = Math.max(0, Number(booking.pgAmount || 0));
+
+      const rawNote = String(booking.guestNotes || booking.notes || '');
+      const m = rawNote.match(/\[PG_ONLINE:([^|\]]+)(?:\|([^|\]]*))?(?:\|([^|\]]*))?(?:\|AMT:(\d+))?\]/);
+      if (m) {
+        if (!refNo) refNo = String(m[1] || '').trim();
+        if (!channel) channel = String(m[2] || '').trim();
+        if (!status) status = String(m[3] || 'PENDING').trim().toUpperCase();
+        if (!amount && m[4]) amount = Math.max(0, Number(m[4]) || 0);
+      }
+      if (!refNo) return null;
+
+      // Cross-check PG_Transactions vault so PAID from webhook ALWAYS reflects immediately!
+      const pgRec = (this.getPgTransactions ? this.getPgTransactions() : []).find(
+        t => String(t.orderId || '').toLowerCase() === refNo.toLowerCase()
+      );
+      if (pgRec) {
+        if (String(pgRec.status || '').toUpperCase() === 'PAID') status = 'PAID';
+        if (!channel && pgRec.channel) channel = pgRec.channel;
+        if (!amount && Number(pgRec.amount) > 0) amount = Number(pgRec.amount);
+      }
+      if (!amount) amount = Math.max(0, Number(booking.totalPrice || booking.total || 0));
+      return {
+        refNo: refNo,
+        channel: channel || 'iPay88',
+        status: status || 'PENDING',
+        amount: amount
+      };
+    },
+
     openChairBillFromBooking: function(booking) {
       if (!booking) return null;
       const chairId = this.resolveChairIdForBooking(booking);
@@ -4125,9 +4166,11 @@
       const parsedVoucher = (typeof window !== 'undefined' && window.GreenwoodVouchers && typeof window.GreenwoodVouchers.parseVoucherFromBooking === 'function')
         ? window.GreenwoodVouchers.parseVoucherFromBooking(booking)
         : null;
-      const cleanNote = (typeof window !== 'undefined' && window.GreenwoodVouchers && typeof window.GreenwoodVouchers.stripVoucherTag === 'function')
+      const parsedOnlinePg = this.parseOnlinePaymentFromBooking(booking);
+      let cleanNote = (typeof window !== 'undefined' && window.GreenwoodVouchers && typeof window.GreenwoodVouchers.stripVoucherTag === 'function')
         ? window.GreenwoodVouchers.stripVoucherTag(rawNote)
         : rawNote;
+      cleanNote = this.stripOnlinePaymentTag(cleanNote);
       const keepExisting = existingBill && existingBill.bookingCode === booking.bookingCode;
 
       return this.saveOpenBill(chairId, {
@@ -4148,6 +4191,10 @@
         voucherCode: (keepExisting && existingBill.voucherCode) ? existingBill.voucherCode : (parsedVoucher ? parsedVoucher.code : ''),
         voucherDiscount: (keepExisting && existingBill.voucherCode) ? (Number(existingBill.voucherDiscount) || 0) : (parsedVoucher ? parsedVoucher.discount : 0),
         voucherLabel: (keepExisting && existingBill.voucherCode) ? (existingBill.voucherLabel || '') : (parsedVoucher ? parsedVoucher.label : ''),
+        prepaidPgRef: parsedOnlinePg ? parsedOnlinePg.refNo : (keepExisting ? (existingBill.prepaidPgRef || '') : ''),
+        prepaidPgChannel: parsedOnlinePg ? parsedOnlinePg.channel : (keepExisting ? (existingBill.prepaidPgChannel || '') : ''),
+        prepaidPgStatus: parsedOnlinePg ? parsedOnlinePg.status : (keepExisting ? (existingBill.prepaidPgStatus || '') : ''),
+        prepaidPgAmount: parsedOnlinePg ? parsedOnlinePg.amount : (keepExisting ? (Number(existingBill.prepaidPgAmount) || 0) : 0),
         discount: keepExisting ? (Number(existingBill.discount) || 0) : 0,
         tip: keepExisting ? (Number(existingBill.tip) || 0) : 0,
         paymentMethod: keepExisting ? (existingBill.paymentMethod || 'Cash') : 'Cash',

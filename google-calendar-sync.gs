@@ -404,7 +404,10 @@ function doPost(e) {
     }
 
     var rawNotes = String(data.notes || data.guestNotes || "").trim();
-    var displayNotes = rawNotes.replace(/\s*\[VOUCHER:[^\]]+\]\s*/g, " ").trim() || "None";
+    var displayNotes = rawNotes
+      .replace(/\s*\[VOUCHER:[^\]]+\]\s*/g, " ")
+      .replace(/\s*\[PG_ONLINE:[^\]]+\]\s*/g, " ")
+      .trim() || "None";
     var voucherCode = String(data.voucherCode || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
     var voucherDiscount = Math.max(0, Number(data.voucherDiscount) || 0);
     var voucherLabel = String(data.voucherLabel || "").trim();

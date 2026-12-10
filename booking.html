@@ -14,8 +14,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261025_v3fixed">
-  <script src="assets/config.js?v=20261209_v24"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261209_v24"></script>
+  <script src="assets/config.js?v=20261209_v28"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261209_v28"></script>
+  <script src="assets/qrcode.min.js?v=20261209_v28"></script>
   <script src="assets/greenwood-i18n.js?v=20261207_v13" defer></script>
 
   <style>
@@ -887,7 +888,156 @@
       margin-right: 6px;
       font-weight: 400;
     }
+    /* ONLINE PAYMENT SELECTOR (POLA A: FLEKSIBEL BAYAR ONLINE iPay88 VS BAYAR DI TEMPAT) */
+    .online-pay-wrap {
+      margin: 18px 0 20px;
+      padding: 16px 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(197, 155, 72, 0.35);
+      background: rgba(9, 28, 19, 0.85);
+    }
+    .online-pay-heading {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--accent-gold-bright);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .online-pay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .online-pay-option {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(197, 155, 72, 0.25);
+      background: rgba(3, 12, 8, 0.65);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+    .online-pay-option:hover {
+      border-color: rgba(197, 155, 72, 0.6);
+    }
+    .online-pay-option.active {
+      border-color: var(--accent-gold-bright);
+      background: rgba(197, 155, 72, 0.14);
+      box-shadow: 0 0 0 1px rgba(229, 185, 95, 0.35);
+    }
+    .online-pay-opt-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f5f4ef;
+      margin-bottom: 3px;
+    }
+    .online-pay-opt-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .online-channels-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(197, 155, 72, 0.3);
+      display: none;
+    }
+    .online-channels-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .online-ch-btn {
+      padding: 10px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(197, 155, 72, 0.3);
+      background: rgba(3, 12, 8, 0.72);
+      color: #e7e5e0;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .online-ch-btn.active {
+      background: linear-gradient(135deg, rgba(197, 155, 72, 0.28), rgba(197, 155, 72, 0.14));
+      border-color: var(--accent-gold-bright);
+      color: var(--accent-gold-bright);
+    }
+    .pass-pg-card {
+      margin-top: 18px;
+      padding: 18px 16px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(229, 185, 95, 0.55);
+      background: rgba(3, 12, 8, 0.85);
+      text-align: center;
+    }
+    .pass-pg-card.is-paid {
+      border-color: #22c55e;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .pass-pg-qr-box {
+      display: inline-block;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 10px auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    .pass-pg-va-box {
+      display: inline-block;
+      background: rgba(14, 43, 29, 0.95);
+      border: 1px solid var(--accent-gold);
+      border-radius: 8px;
+      padding: 10px 18px;
+      margin: 10px auto;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      color: #ffffff;
+      word-break: break-all;
+    }
+    .pass-pg-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .pass-pg-btn {
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid rgba(197, 155, 72, 0.55);
+      background: rgba(197, 155, 72, 0.14);
+      color: var(--accent-gold-bright);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pass-pg-btn.primary {
+      background: linear-gradient(135deg, #d6b05e 0%, #b48a34 100%);
+      color: #030c08;
+      border-color: #e5b95f;
+      padding: 12px 20px;
+      font-size: 14px;
+    }
     @media (max-width: 600px) {
+      .online-pay-grid,
+      .online-channels-row {
+        grid-template-columns: 1fr;
+      }
       .summary-card-header {
         flex-direction: column;
         align-items: flex-start;
@@ -1619,6 +1769,45 @@
             <textarea id="guestNotes" class="form-input" rows="2" data-i18n-placeholder="formNotesPlaceholder" placeholder="Referensi gaya rambut, kulit sensitif, atau preferensi lainnya…"></textarea>
           </div>
 
+          <!-- FLEXIBLE PAYMENT OPTION (POLA A: BAYAR DI TEMPAT OR BAYAR ONLINE VIA iPay88) -->
+          <div class="online-pay-wrap" id="bookingPaymentSelectorWrap">
+            <div class="online-pay-heading">
+              <span id="bookingPayHeading">💳 Pilihan Pembayaran</span>
+              <span style="font-size: 10.5px; color: #93a89c; font-weight: 600; text-transform: none; letter-spacing: 0;" id="bookingPaySecuredBadge">🔒 Aman via iPay88</span>
+            </div>
+            <div class="online-pay-grid">
+              <button type="button" class="online-pay-option active" id="payModeParlourBtn" onclick="setBookingPaymentMode('parlour')">
+                <div class="online-pay-opt-title" id="payModeParlourTitle">🏛️ Bayar di Tempat (Parlour)</div>
+                <div class="online-pay-opt-sub" id="payModeParlourSub">Bayar setelah sesi selesai di kasir (Tunai, QRIS, VA, EDC)</div>
+              </button>
+              <button type="button" class="online-pay-option" id="payModeOnlineBtn" onclick="setBookingPaymentMode('online')">
+                <div class="online-pay-opt-title" id="payModeOnlineTitle">⚡ Bayar Online Sekarang (iPay88)</div>
+                <div class="online-pay-opt-sub" id="payModeOnlineSub">QRIS · Virtual Account · Kartu Kredit — langsung lunas di HP Anda</div>
+              </button>
+            </div>
+            <div class="online-channels-panel" id="bookingOnlineChannelsPanel">
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px;" id="bookingOnlineChannelHint">Pilih metode pembayaran online iPay88:</div>
+              <div class="online-channels-row">
+                <button type="button" class="online-ch-btn active" id="onlineChQris" onclick="setBookingOnlineChannel('qris')">📱 QRIS</button>
+                <button type="button" class="online-ch-btn" id="onlineChVa" onclick="setBookingOnlineChannel('va')">🏦 Virtual Account</button>
+                <button type="button" class="online-ch-btn" id="onlineChCredit" onclick="setBookingOnlineChannel('credit')">💳 Kartu Kredit</button>
+              </div>
+              <div id="bookingVaBankWrap" style="display: none; margin-top: 10px;">
+                <label class="form-label" for="bookingVaBankSelect" style="font-size: 11.5px; margin-bottom: 5px;" id="bookingVaBankLabel">Pilih Bank Virtual Account:</label>
+                <select id="bookingVaBankSelect" class="form-input" style="padding: 9px 12px; font-size: 13px;">
+                  <option value="140">BCA Virtual Account</option>
+                  <option value="61">BRI Virtual Account</option>
+                  <option value="112">Permata Virtual Account</option>
+                  <option value="9">Maybank Virtual Account</option>
+                  <option value="119">Mandiri Virtual Account</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="bookingFreeVoucherNotice" style="display: none; margin: 14px 0 18px; padding: 11px 14px; border-radius: 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4); color: #86efac; font-size: 12.5px; font-weight: 600;">
+            ✓ Tagihan Rp 0 — tertutup penuh oleh Voucher / Gift Card Anda. Langsung konfirmasi kursi tanpa perlu pembayaran.
+          </div>
+
           <!-- Submit Buttons -->
           <div class="step-actions-row">
             <button type="button" class="btn-step-back" onclick="navigateToStep(3)" data-i18n-html="step4BackBtn">
@@ -1686,6 +1875,9 @@
               <div class="pass-item-val" style="color: var(--accent-gold-bright); font-size: 18px;" id="passTotalPrice">-</div>
             </div>
           </div>
+
+          <!-- LIVE ONLINE PAYMENT CARD (SHOWN WHEN GUEST CHOOSES ONLINE iPay88 PAYMENT) -->
+          <div class="pass-pg-card" id="passOnlinePaymentCard" style="display: none;"></div>
 
           <!-- LIVE DISPATCH STATUS (Calendar & WhatsApp Gateway) -->
           <div id="passDispatchStatusBar" style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;">
@@ -1854,6 +2046,290 @@
       if (inp) inp.placeholder = isEn ? 'Enter code (e.g. GWCUT-XXXXXX / GIFT-XXXXXX)' : 'Masukkan kode (cth: GWCUT-XXXXXX / GIFT-XXXXXX)';
       if (applyBtn) applyBtn.textContent = isEn ? 'Apply' : 'Terapkan';
       if (remBtn) remBtn.textContent = isEn ? 'Remove' : 'Hapus';
+
+      // Bilingual & Free-Voucher visibility sync for Online Payment Selector (Pola A)
+      const net = getNetTotalPrice();
+      const payWrap = document.getElementById('bookingPaymentSelectorWrap');
+      const freeNotice = document.getElementById('bookingFreeVoucherNotice');
+      if (payWrap && freeNotice) {
+        const isFree = net <= 0;
+        payWrap.style.display = isFree ? 'none' : 'block';
+        freeNotice.style.display = isFree ? 'block' : 'none';
+        freeNotice.textContent = isEn
+          ? '✓ Total Rp 0 — fully covered by your Voucher / Gift Card. Confirm your chair directly with no payment needed.'
+          : '✓ Tagihan Rp 0 — tertutup penuh oleh Voucher / Gift Card Anda. Langsung konfirmasi kursi tanpa perlu pembayaran.';
+      }
+      const pHead = document.getElementById('bookingPayHeading');
+      const pSec = document.getElementById('bookingPaySecuredBadge');
+      const pParTitle = document.getElementById('payModeParlourTitle');
+      const pParSub = document.getElementById('payModeParlourSub');
+      const pOnTitle = document.getElementById('payModeOnlineTitle');
+      const pOnSub = document.getElementById('payModeOnlineSub');
+      const pHint = document.getElementById('bookingOnlineChannelHint');
+      const pChCc = document.getElementById('onlineChCredit');
+      const pVaLbl = document.getElementById('bookingVaBankLabel');
+      const submitBtn = document.getElementById('btnSubmitBooking');
+      if (pHead) pHead.textContent = isEn ? '💳 Payment Option' : '💳 Pilihan Pembayaran';
+      if (pSec) pSec.textContent = isEn ? '🔒 Secured by iPay88' : '🔒 Aman via iPay88';
+      if (pParTitle) pParTitle.textContent = isEn ? '🏛️ Pay at the Parlour' : '🏛️ Bayar di Tempat (Parlour)';
+      if (pParSub) pParSub.textContent = isEn ? 'Pay after your session at reception (Cash, QRIS, VA, EDC)' : 'Bayar setelah sesi selesai di kasir (Tunai, QRIS, VA, EDC)';
+      if (pOnTitle) pOnTitle.textContent = isEn ? '⚡ Pay Online Now (iPay88)' : '⚡ Bayar Online Sekarang (iPay88)';
+      if (pOnSub) pOnSub.textContent = isEn ? 'QRIS · Virtual Account · Credit Card — instant confirmation' : 'QRIS · Virtual Account · Kartu Kredit — langsung lunas di HP Anda';
+      if (pHint) pHint.textContent = isEn ? 'Choose your online iPay88 payment channel:' : 'Pilih metode pembayaran online iPay88:';
+      if (pChCc) pChCc.textContent = isEn ? '💳 Credit Card' : '💳 Kartu Kredit';
+      if (pVaLbl) pVaLbl.textContent = isEn ? 'Select Virtual Account Bank:' : 'Pilih Bank Virtual Account:';
+      if (submitBtn && !submitBtn.disabled) {
+        if (selectedPaymentMode === 'online' && net > 0) {
+          submitBtn.innerHTML = isEn ? 'Confirm &amp; Pay Online Now &rarr;' : 'Konfirmasi &amp; Bayar Online Sekarang &rarr;';
+        } else {
+          submitBtn.innerHTML = isEn ? 'Confirm My Chair &rarr;' : 'Konfirmasi Kursi Saya &rarr;';
+        }
+      }
+    }
+
+    // =========================================================================
+    // POLA A: PUBLIC ONLINE PAYMENT (iPay88 QRIS / VA / CREDIT CARD)
+    // =========================================================================
+    const PUBLIC_PG_API_BASE = 'https://website-booking-barber.vercel.app';
+    let selectedPaymentMode = 'parlour'; // 'parlour' | 'online'
+    let selectedOnlineChannel = 'qris';  // 'qris' | 'va' | 'credit'
+    let activePublicPgPollTimer = null;
+
+    function escHtmlBooking(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function setBookingPaymentMode(mode) {
+      selectedPaymentMode = mode === 'online' ? 'online' : 'parlour';
+      const parBtn = document.getElementById('payModeParlourBtn');
+      const onBtn = document.getElementById('payModeOnlineBtn');
+      const chPanel = document.getElementById('bookingOnlineChannelsPanel');
+      if (parBtn) parBtn.classList.toggle('active', selectedPaymentMode === 'parlour');
+      if (onBtn) onBtn.classList.toggle('active', selectedPaymentMode === 'online');
+      if (chPanel) chPanel.style.display = selectedPaymentMode === 'online' ? 'block' : 'none';
+      updateVoucherUiLabels();
+    }
+
+    function setBookingOnlineChannel(channel) {
+      selectedOnlineChannel = ['qris', 'va', 'credit'].includes(channel) ? channel : 'qris';
+      ['qris', 'va', 'credit'].forEach(c => {
+        const el = document.getElementById(c === 'qris' ? 'onlineChQris' : (c === 'va' ? 'onlineChVa' : 'onlineChCredit'));
+        if (el) el.classList.toggle('active', c === selectedOnlineChannel);
+      });
+      const vaWrap = document.getElementById('bookingVaBankWrap');
+      if (vaWrap) vaWrap.style.display = selectedOnlineChannel === 'va' ? 'block' : 'none';
+    }
+
+    function generateBookingQrDataUrl(qrString) {
+      if (!qrString || typeof qrcode === 'undefined') return '';
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(String(qrString));
+        qr.make();
+        return qr.createDataURL(6, 4);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function copyBookingPgText(text, btn) {
+      if (!text) return;
+      const done = () => {
+        if (!btn) return;
+        const prev = btn.textContent;
+        btn.textContent = '✓ Tersalin!';
+        setTimeout(() => { btn.textContent = prev; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        ta.remove();
+      }
+    }
+
+    function downloadBookingQrisImage(dataUrl, refNo) {
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `QRIS-Greenwood-${refNo || 'Booking'}.gif`;
+      a.click();
+    }
+
+    function submitPublicIpay88CcRedirect(url, checkoutId, signature) {
+      if (!url || !checkoutId || !signature) return;
+      const f = document.createElement('form');
+      f.method = 'POST';
+      f.action = url;
+      f.target = '_blank';
+      f.style.display = 'none';
+      const i1 = document.createElement('input');
+      i1.type = 'hidden'; i1.name = 'CheckoutID'; i1.value = checkoutId;
+      const i2 = document.createElement('input');
+      i2.type = 'hidden'; i2.name = 'Signature'; i2.value = signature;
+      f.appendChild(i1);
+      f.appendChild(i2);
+      document.body.appendChild(f);
+      f.submit();
+      setTimeout(() => f.remove(), 500);
+    }
+
+    function stopPublicPgPoll() {
+      if (activePublicPgPollTimer) {
+        clearInterval(activePublicPgPollTimer);
+        activePublicPgPollTimer = null;
+      }
+    }
+
+    function markBookingOnlinePaidUi(refNo, bookingCode, pgReference, isEn) {
+      stopPublicPgPoll();
+      const card = document.getElementById('passOnlinePaymentCard');
+      if (card) {
+        card.classList.add('is-paid');
+        card.innerHTML = `
+          <div style="font-size: 28px; margin-bottom: 6px;">✅</div>
+          <div style="font-weight: 800; font-size: 16px; color: #4ade80; letter-spacing: 0.4px;">
+            ${isEn ? 'ONLINE PAYMENT CONFIRMED (PAID)' : 'PEMBAYARAN ONLINE LUNAS (iPay88)'}
+          </div>
+          <div style="font-size: 12.5px; color: #d1fae5; margin-top: 6px; line-height: 1.55;">
+            ${isEn
+              ? `RefNo: <strong>${escHtmlBooking(refNo)}</strong>${pgReference ? ` &bull; TransId: ${escHtmlBooking(pgReference)}` : ''}<br>Your session is fully paid! Simply show this booking pass upon arrival.`
+              : `RefNo: <strong>${escHtmlBooking(refNo)}</strong>${pgReference ? ` &bull; TransId: ${escHtmlBooking(pgReference)}` : ''}<br>Sesi Anda sudah lunas dibayar online! Saat tiba di Greenwood, cukup tunjukkan tiket ini ke resepsionis.`}
+          </div>
+        `;
+      }
+      // Update local booking record status so Kasir on same device reflects PAID immediately
+      try {
+        if (bookingCode && typeof GreenwoodBookingStore !== 'undefined') {
+          const all = GreenwoodBookingStore.getBookings();
+          const hit = all.find(b => b.bookingCode === bookingCode);
+          if (hit) {
+            hit.pgStatus = 'PAID';
+            hit.pgOrderId = refNo;
+            hit.pgReference = pgReference || hit.pgReference || '';
+            localStorage.setItem(GreenwoodBookingStore.STORAGE_KEY, JSON.stringify(all));
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function checkPublicBookingPgStatus(refNo, amount, bookingCode, isManualClick) {
+      const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
+      const note = document.getElementById('passOnlinePgStatusNote');
+      if (isManualClick && note) {
+        note.style.color = '#fde68a';
+        note.textContent = isEn ? '⏳ Checking live payment status with iPay88...' : '⏳ Mengecek status pembayaran ke server iPay88...';
+      }
+      try {
+        const res = await fetch(`${PUBLIC_PG_API_BASE}/api/public-booking-status?orderId=${encodeURIComponent(refNo)}&amount=${encodeURIComponent(String(amount || 0))}&t=${Date.now()}`);
+        const data = await res.json().catch(() => null);
+        const st = String((data && data.status) || 'PENDING').toUpperCase();
+        if (st === 'PAID') {
+          markBookingOnlinePaidUi(refNo, bookingCode, data.pgReference || '', isEn);
+        } else if (isManualClick && note) {
+          note.style.color = '#fde68a';
+          note.textContent = isEn
+            ? '⏳ Payment is still pending. Once you complete payment, status updates automatically within seconds.'
+            : '⏳ Pembayaran masih menunggu. Setelah Anda menyelesaikan pembayaran, status otomatis berubah LUNAS dalam beberapa detik.';
+        }
+      } catch (e) {
+        if (isManualClick && note) {
+          note.style.color = '#fca5a5';
+          note.textContent = isEn ? 'Unable to check status right now. Please try again.' : 'Belum dapat memeriksa status saat ini. Silakan coba sesaat lagi.';
+        }
+      }
+    }
+
+    function renderPassOnlinePaymentCard(pgData, bookingCode, totalPrc, isEn) {
+      const card = document.getElementById('passOnlinePaymentCard');
+      if (!card) return;
+      if (!pgData || !pgData.ok || !pgData.refNo) {
+        card.style.display = 'none';
+        return;
+      }
+      const chk = pgData.checkout || {};
+      const refNo = pgData.refNo || chk.refNo || '';
+      const ch = String(chk.channel || selectedOnlineChannel || 'qris').toLowerCase();
+      const safeRef = escHtmlBooking(refNo).replace(/'/g, "\\'");
+      const safeCode = escHtmlBooking(bookingCode).replace(/'/g, "\\'");
+      const envBadge = String(pgData.environment || 'sandbox').toLowerCase() === 'production' ? 'iPay88 OFFICIAL' : 'iPay88 SANDBOX';
+
+      let bodyHtml = `
+        <div style="display:inline-block; padding:3px 10px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:1px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); color:#fde68a; margin-bottom:8px;">
+          ⏳ ${isEn ? 'COMPLETE ONLINE PAYMENT' : 'SELESAIKAN PEMBAYARAN ONLINE'} &bull; ${envBadge}
+        </div>
+        <div style="font-size:13px; color:#f5f4ef; font-weight:700; margin-bottom:4px;">
+          ${escHtmlBooking(chk.paymentLabel || ch.toUpperCase())} &bull; <span style="color:var(--accent-gold-bright);">${formatRupiah(totalPrc)}</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">RefNo: <code style="color:#f5f4ef;">${escHtmlBooking(refNo)}</code></div>
+      `;
+
+      if (chk.qrString) {
+        const qrUrl = generateBookingQrDataUrl(chk.qrString);
+        const safeQrStr = escHtmlBooking(chk.qrString).replace(/'/g, "\\'");
+        const safeQrUrl = escHtmlBooking(qrUrl).replace(/'/g, "\\'");
+        bodyHtml += `
+          ${qrUrl ? `<div class="pass-pg-qr-box"><img src="${qrUrl}" alt="QRIS Greenwood" style="display:block; width:210px; height:210px;"></div>` : ''}
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">
+            ${isEn ? 'Scan this QRIS code using GoPay, OVO, Dana, ShopeePay, or any Indonesian Mobile Banking app.' : 'Scan kode QRIS di atas dengan m-Banking, GoPay, OVO, Dana, atau ShopeePay Anda.'}
+          </div>
+          <div class="pass-pg-actions">
+            ${qrUrl ? `<button type="button" class="pass-pg-btn" onclick="downloadBookingQrisImage('${safeQrUrl}', '${safeRef}')">📥 ${isEn ? 'Save QRIS Image' : 'Simpan Gambar QRIS'}</button>` : ''}
+            <button type="button" class="pass-pg-btn" onclick="copyBookingPgText('${safeQrStr}', this)">📋 ${isEn ? 'Copy QRIS String' : 'Salin Kode QRIS'}</button>
+          </div>
+        `;
+      } else if (chk.vaNumber) {
+        const safeVa = escHtmlBooking(chk.vaNumber).replace(/'/g, "\\'");
+        bodyHtml += `
+          <div style="font-size:11.5px; color:var(--accent-gold); font-weight:700; margin-top:4px;">${isEn ? 'VIRTUAL ACCOUNT NUMBER' : 'NOMOR VIRTUAL ACCOUNT'} (${escHtmlBooking(chk.paymentLabel || 'VA')})</div>
+          <div class="pass-pg-va-box">${escHtmlBooking(chk.vaNumber)}</div>
+          ${chk.expiredDate ? `<div style="font-size:11.5px; color:#fde68a;">${isEn ? 'Valid until' : 'Batas Bayar'}: ${escHtmlBooking(chk.expiredDate)} WIB</div>` : ''}
+          <div class="pass-pg-actions">
+            <button type="button" class="pass-pg-btn" onclick="copyBookingPgText('${safeVa}', this)">📋 ${isEn ? 'Copy VA Number' : 'Salin Nomor VA'}</button>
+          </div>
+        `;
+      } else if (chk.checkoutId && chk.signature) {
+        const redirUrl = chk.checkoutUrl || chk.pgRedirectUrl || 'https://sandbox.ipay88.co.id/PG/';
+        const safeRedir = escHtmlBooking(redirUrl).replace(/'/g, "\\'");
+        const safeCid = escHtmlBooking(chk.checkoutId).replace(/'/g, "\\'");
+        const safeSig = escHtmlBooking(chk.signature).replace(/'/g, "\\'");
+        bodyHtml += `
+          <div style="font-size:12.5px; color:#cbd5e1; margin:8px auto 12px; max-width:440px; line-height:1.5;">
+            ${isEn
+              ? 'Tap the button below to enter your Visa / Mastercard details securely on iPay88’s encrypted 3D-Secure page.'
+              : 'Klik tombol di bawah untuk memasukkan detail kartu Visa / Mastercard Anda secara aman di halaman 3D-Secure resmi iPay88.'}
+          </div>
+          <button type="button" class="pass-pg-btn primary" onclick="submitPublicIpay88CcRedirect('${safeRedir}', '${safeCid}', '${safeSig}')">
+            💳 ${isEn ? 'Proceed to iPay88 Credit Card Page →' : 'Lanjut ke Halaman Kartu Kredit iPay88 →'}
+          </button>
+        `;
+      }
+
+      bodyHtml += `
+        <div id="passOnlinePgStatusNote" style="font-size:11.5px; color:#93a89c; margin-top:12px;">
+          ${isEn ? '⏱ Status updates automatically every 5 seconds once payment succeeds.' : '⏱ Status diperbarui otomatis tiap 5 detik setelah pembayaran berhasil.'}
+        </div>
+        <div class="pass-pg-actions" style="margin-top:8px;">
+          <button type="button" class="pass-pg-btn" id="btnCheckPublicPgStatus" onclick="checkPublicBookingPgStatus('${safeRef}', ${Number(totalPrc) || 0}, '${safeCode}', true)">
+            🔄 ${isEn ? 'Check Payment Status' : 'Cek Status Pembayaran'}
+          </button>
+        </div>
+      `;
+
+      card.classList.remove('is-paid');
+      card.innerHTML = bodyHtml;
+      card.style.display = 'block';
+
+      stopPublicPgPoll();
+      activePublicPgPollTimer = setInterval(() => {
+        checkPublicBookingPgStatus(refNo, totalPrc, bookingCode, false);
+      }, 5000);
     }
 
     async function applyBookingVoucher() {
@@ -2455,8 +2931,8 @@
       }
     }
 
-    // 6. Handle Booking Submission & Real Persistence
-    function handleBookingSubmission(e) {
+    // 6. Handle Booking Submission & Real Persistence (supports Flexible Online Payment via iPay88)
+    async function handleBookingSubmission(e) {
       e.preventDefault();
 
       const name = document.getElementById('guestName').value.trim();
@@ -2524,12 +3000,82 @@
         ? ((notes ? notes + ' ' : '') + `[VOUCHER:${voucherCodeApplied}|DISC:${voucherDiscountApplied}|LABEL:${voucherLabelApplied.replace(/[\]|]/g, '')}]`)
         : notes;
 
+      // POLA A: Jika tamu memilih "Bayar Online Sekarang (iPay88)" dan total > Rp 0, buat transaksi iPay88 aman di server!
+      let publicPgData = null;
+      const wantsOnlinePay = selectedPaymentMode === 'online' && totalPrc > 0;
+      const submitBtnEl = document.getElementById('btnSubmitBooking');
+      if (wantsOnlinePay) {
+        if (submitBtnEl) {
+          submitBtnEl.disabled = true;
+          submitBtnEl.textContent = isEn ? '⏳ Connecting to iPay88...' : '⏳ Menyiapkan Pembayaran iPay88...';
+        }
+        try {
+          const chosenPid = selectedOnlineChannel === 'va'
+            ? (document.getElementById('bookingVaBankSelect')?.value || '140')
+            : (selectedOnlineChannel === 'credit' ? '35' : '120');
+          const pgResp = await fetch(`${PUBLIC_PG_API_BASE}/api/public-booking-checkout`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              packageId: selectedPackage.id,
+              addonIds: selectedAddons.map(a => a.id),
+              voucherCode: voucherCodeApplied,
+              voucherDiscount: voucherDiscountApplied,
+              channel: selectedOnlineChannel,
+              paymentId: chosenPid,
+              bookingCode: bookingCode,
+              guestName: name,
+              guestPhone: phone,
+              guestEmail: email,
+              barberName: assignedBarber ? assignedBarber.name : defaultBarberTitle,
+              dateKey: selectedDateObj.dateKey,
+              timeSlot: selectedTimeSlot
+            })
+          });
+          publicPgData = await pgResp.json().catch(() => null);
+          if (!publicPgData || !publicPgData.ok) {
+            const errTxt = (publicPgData && publicPgData.error) || (isEn ? 'Unable to reach iPay88 right now.' : 'Gagal menghubungi server iPay88.');
+            const proceedParlour = confirm(
+              (isEn
+                ? `Online payment gateway notice: ${errTxt}\n\nClick OK to confirm your seat with Pay at Parlour instead, or Cancel to try again.`
+                : `Kendala pembayaran online: ${errTxt}\n\nKlik OK untuk tetap konfirmasi kursi dengan Bayar di Tempat, atau Batal untuk mencoba lagi.`)
+            );
+            if (!proceedParlour) {
+              if (submitBtnEl) { submitBtnEl.disabled = false; updateVoucherUiLabels(); }
+              return;
+            }
+            publicPgData = null;
+          }
+        } catch (pgErr) {
+          const proceedParlour = confirm(
+            (isEn
+              ? 'Connection to iPay88 is temporarily unavailable.\n\nClick OK to confirm your seat with Pay at Parlour instead, or Cancel to retry.'
+              : 'Koneksi ke server pembayaran online sedang terganggu.\n\nKlik OK untuk tetap konfirmasi kursi dengan Bayar di Tempat, atau Batal untuk mencoba lagi.')
+          );
+          if (!proceedParlour) {
+            if (submitBtnEl) { submitBtnEl.disabled = false; updateVoucherUiLabels(); }
+            return;
+          }
+          publicPgData = null;
+        } finally {
+          if (submitBtnEl) { submitBtnEl.disabled = false; updateVoucherUiLabels(); }
+        }
+      }
+
+      const pgChannelLbl = (publicPgData && publicPgData.checkout && publicPgData.checkout.paymentLabel)
+        ? publicPgData.checkout.paymentLabel
+        : (wantsOnlinePay ? selectedOnlineChannel.toUpperCase() : '');
+      const pgRefAssigned = (publicPgData && publicPgData.refNo) ? publicPgData.refNo : '';
+      const finalNotesWithTags = pgRefAssigned
+        ? ((cleanNotesWithVoucher ? cleanNotesWithVoucher + ' ' : '') + `[PG_ONLINE:${pgRefAssigned}|${pgChannelLbl}|PENDING|AMT:${totalPrc}]`)
+        : cleanNotesWithVoucher;
+
       const bookingRecord = {
         bookingCode: bookingCode,
         guestName: name,
         guestPhone: phone,
         guestEmail: email,
-        guestNotes: cleanNotesWithVoucher,
+        guestNotes: finalNotesWithTags,
         dateKey: selectedDateObj.dateKey,
         dayFull: dayFullFormatted,
         timeSlot: selectedTimeSlot,
@@ -2539,6 +3085,11 @@
         voucherType: voucherTypeApplied,
         voucherDiscount: voucherDiscountApplied,
         voucherLabel: voucherLabelApplied,
+        pgOrderId: pgRefAssigned,
+        pgChannel: pgChannelLbl,
+        pgStatus: pgRefAssigned ? 'PENDING' : '',
+        pgAmount: pgRefAssigned ? totalPrc : 0,
+        paymentMode: pgRefAssigned ? 'online' : 'parlour',
         totalPrice: totalPrc,
         packageId: selectedPackage.id,
         packageName: selectedPackage.name,
@@ -2578,7 +3129,9 @@
       document.getElementById('passServicesList').textContent = servicesListDisplay;
       document.getElementById('passTotalPrice').textContent = voucherCodeApplied
         ? `${formatRupiah(totalPrc)} (${voucherCodeApplied} -${formatRupiah(voucherDiscountApplied)})`
-        : formatRupiah(totalPrc);
+        : (pgRefAssigned ? `${formatRupiah(totalPrc)} (iPay88 ${pgChannelLbl})` : formatRupiah(totalPrc));
+
+      renderPassOnlinePaymentCard(publicPgData, bookingCode, totalPrc, isEn);
 
       lastConfirmedSnapshot = {
         bookingCode: bookingCode,
@@ -2643,6 +3196,7 @@
               `• Barber: ${bName}`,
               `• Schedule: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
               voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
+              pgRefAssigned ? `• Online Payment (iPay88 ${pgChannelLbl}): RefNo ${pgRefAssigned}` : null,
               `• Total: Rp ${totalFmt}`,
               notes ? `• Note: ${notes}` : null
             ]
@@ -2654,6 +3208,7 @@
               `• Barber: ${bName}`,
               `• Jadwal: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
               voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
+              pgRefAssigned ? `• Online Payment (iPay88 ${pgChannelLbl}): RefNo ${pgRefAssigned}` : null,
               `• Total: Rp ${totalFmt}`,
               notes ? `• Catatan: ${notes}` : null
             ];
@@ -2753,8 +3308,11 @@
           guestPhone: normalizedGuestPhone || phone,
           guestPhoneRaw: phone,
           guestEmail: email,
-          guestNotes: cleanNotesWithVoucher,
-          notes: cleanNotesWithVoucher,
+          guestNotes: finalNotesWithTags,
+          notes: finalNotesWithTags,
+          pgOrderId: pgRefAssigned,
+          pgChannel: pgChannelLbl,
+          paymentMode: pgRefAssigned ? 'online' : 'parlour',
           voucherCode: voucherCodeApplied,
           voucherType: voucherTypeApplied,
           voucherDiscount: voucherDiscountApplied,
