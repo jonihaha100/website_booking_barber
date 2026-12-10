@@ -1687,20 +1687,13 @@
             </div>
           </div>
 
-          <!-- LIVE DISPATCH STATUS (Calendar & WhatsApp Gateway) -->
+          <!-- LIVE DISPATCH STATUS (Calendar & Email) -->
           <div id="passDispatchStatusBar" style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;">
             <span id="passGcalStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Menyinkronkan kalender...</span>
-            <span id="passWaStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Mengirim konfirmasi WA...</span>
           </div>
 
-          <!-- PROMINENT ACTIONS: WHATSAPP US & OPEN IN MAPS -->
+          <!-- PROMINENT ACTION: OPEN IN MAPS -->
           <div style="display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap;">
-            <a id="passWaActionBtn" href="https://wa.me/6281991153322" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: #25D366; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); transition: transform 0.2s ease, opacity 0.2s ease;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.435 5.178L2 22l4.981-1.399C8.423 21.498 10.155 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>
-              </svg>
-              <span data-i18n="passBtnWa">Hubungi Kami di WhatsApp</span>
-            </a>
             <a href="https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: rgba(197, 155, 72, 0.15); border: 1.5px solid var(--accent-gold); color: var(--accent-gold-bright); text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.2s ease, border-color 0.2s ease;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -2628,54 +2621,6 @@
         ? GREENWOOD_CONFIG.brand.mapsUrl 
         : 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA';
       const totalAmountNumber = Number(totalPrc || 0).toLocaleString(isEn ? 'en-US' : 'id-ID');
-      const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
-        ? GREENWOOD_CONFIG.brand.whatsappNumber
-        : '6281991153322';
-
-      const buildGuestToAdminWaText = (useEn, dName, dFmt, sDisplay, bName, totalFmt) => {
-        const lines = useEn
-          ? [
-              `Hello Greenwood Barbers, I would like to confirm my online booking:`,
-              `• Pass Code: ${bookingCode}`,
-              `• Name: ${name}`,
-              `• Service: ${sDisplay}`,
-              `• Barber: ${bName}`,
-              `• Schedule: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
-              voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
-              `• Total: Rp ${totalFmt}`,
-              notes ? `• Note: ${notes}` : null
-            ]
-          : [
-              `Halo Greenwood Barbers, saya ingin konfirmasi reservasi online saya:`,
-              `• Kode Booking: ${bookingCode}`,
-              `• Nama: ${name}`,
-              `• Layanan: ${sDisplay}`,
-              `• Barber: ${bName}`,
-              `• Jadwal: ${dName}, ${dFmt} · ${selectedTimeSlot}–${endSlot} WIB`,
-              voucherCodeApplied ? `• Voucher / Gift Card: ${voucherCodeApplied} (-${formatRupiah(voucherDiscountApplied)})` : null,
-              `• Total: Rp ${totalFmt}`,
-              notes ? `• Catatan: ${notes}` : null
-            ];
-        return lines.filter(Boolean).join('\n');
-      };
-
-      const passWaActionBtn = document.getElementById('passWaActionBtn');
-      if (passWaActionBtn) {
-        const prefillText = buildGuestToAdminWaText(
-          isEn,
-          dayName,
-          dateFormatted,
-          servicesListDisplay,
-          barberDisplayName,
-          Number(totalPrc || 0).toLocaleString('id-ID')
-        );
-        passWaActionBtn.href = `https://wa.me/${officialWaNum}?text=${encodeURIComponent(prefillText)}`;
-      }
-      const waFallbackHint = document.getElementById('passWaFallbackHint');
-      if (waFallbackHint) {
-        waFallbackHint.style.display = 'none';
-        waFallbackHint.textContent = '';
-      }
 
       const cleanGuestDigits = String(phone || '').replace(/[^0-9]/g, '');
       const normalizedGuestPhone = cleanGuestDigits.startsWith('0')
@@ -2718,21 +2663,14 @@
       const waReminderText = waLines.join('\n');
 
       // ======================================================================
-      // BACKEND AUTOMATED SYNC (GOOGLE APPS SCRIPT WEBHOOK + FONNTE WA)
+      // BACKEND AUTOMATED SYNC (GOOGLE APPS SCRIPT WEBHOOK)
       // ======================================================================
       const statusGcalBadge = document.getElementById('passGcalStatusBadge');
-      const statusWaBadge = document.getElementById('passWaStatusBadge');
       if (statusGcalBadge) {
         statusGcalBadge.textContent = isEn ? 'Syncing...' : 'Menyinkronkan...';
         statusGcalBadge.style.color = '#e5b95f';
         statusGcalBadge.style.background = 'rgba(229, 185, 95, 0.12)';
         statusGcalBadge.style.borderColor = 'rgba(229, 185, 95, 0.3)';
-      }
-      if (statusWaBadge) {
-        statusWaBadge.textContent = isEn ? 'Sending WA...' : 'Mengirim WA...';
-        statusWaBadge.style.color = '#e5b95f';
-        statusWaBadge.style.background = 'rgba(229, 185, 95, 0.12)';
-        statusWaBadge.style.borderColor = 'rgba(229, 185, 95, 0.3)';
       }
 
       try {
@@ -2808,21 +2746,6 @@
                 statusGcalBadge.style.borderColor = 'rgba(251, 191, 36, 0.35)';
               }
             }
-            var waStatusStr = String((resJson && resJson.whatsappStatus) || '');
-            var waActuallySent = waStatusStr.indexOf('WhatsApp Sent') !== -1;
-            if (statusWaBadge) {
-              if (waActuallySent) {
-                statusWaBadge.textContent = isEn ? '✓ WhatsApp Confirmation Sent' : '✓ Konfirmasi WA Terkirim';
-                statusWaBadge.style.color = '#25d366';
-                statusWaBadge.style.background = 'rgba(37, 211, 102, 0.12)';
-                statusWaBadge.style.borderColor = 'rgba(37, 211, 102, 0.3)';
-              } else {
-                statusWaBadge.textContent = isEn ? '⚠ Auto-WA Delayed · Tap WhatsApp Below' : '⚠ WA Otomatis Tertunda · Klik Tombol WA';
-                statusWaBadge.style.color = '#fbbf24';
-                statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
-                statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
-              }
-            }
           } catch(e) {
             console.log('Google Calendar Sync output:', txt);
           }
@@ -2830,12 +2753,6 @@
           console.warn('GCal fetch warning:', err);
           if (statusGcalBadge) {
             statusGcalBadge.textContent = isEn ? '✓ Saved in System' : '✓ Tersimpan di Sistem';
-          }
-          if (statusWaBadge) {
-            statusWaBadge.textContent = isEn ? '⚠ Tap WhatsApp Below to Confirm' : '⚠ Klik Tombol WA untuk Konfirmasi';
-            statusWaBadge.style.color = '#fbbf24';
-            statusWaBadge.style.background = 'rgba(245, 158, 11, 0.12)';
-            statusWaBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
           }
         });
 
@@ -3042,43 +2959,6 @@
         }
         document.getElementById('passServicesList').textContent = disp;
         document.getElementById('passTotalPrice').textContent = formatRupiah(snap.totalPrice);
-        const waBtn = document.getElementById('passWaActionBtn');
-        if (waBtn) {
-          const waLabelSpan = waBtn.querySelector('[data-i18n="passBtnWa"]');
-          if (waLabelSpan) waLabelSpan.textContent = isEn ? 'WhatsApp Us' : 'Hubungi Kami di WhatsApp';
-        }
-        if (waBtn && snap.bookingCode) {
-          const officialWaNum = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
-            ? GREENWOOD_CONFIG.brand.whatsappNumber
-            : '6281991153322';
-          const dLabel = matchedDay
-            ? (isEn ? `${matchedDay.dayName}, ${matchedDay.monthName} ${matchedDay.dayNum}` : `${matchedDay.dayName}, ${matchedDay.dayNum} ${matchedDay.monthName}`)
-            : snap.dateKey;
-          const bLabel = snap.barber ? snap.barber.name : defaultBarberTitle;
-          const tFmt = Number(snap.totalPrice || 0).toLocaleString('id-ID');
-          const msgLines = isEn
-            ? [
-                `Hello Greenwood Barbers, I would like to confirm my online booking:`,
-                `• Pass Code: ${snap.bookingCode}`,
-                `• Name: ${snap.guestName || '-'}`,
-                `• Service: ${disp}`,
-                `• Barber: ${bLabel}`,
-                `• Schedule: ${dLabel} · ${snap.timeSlot} WIB`,
-                `• Total: Rp ${tFmt}`,
-                snap.guestNotes ? `• Note: ${snap.guestNotes}` : null
-              ]
-            : [
-                `Halo Greenwood Barbers, saya ingin konfirmasi reservasi online saya:`,
-                `• Kode Booking: ${snap.bookingCode}`,
-                `• Nama: ${snap.guestName || '-'}`,
-                `• Layanan: ${disp}`,
-                `• Barber: ${bLabel}`,
-                `• Jadwal: ${dLabel} · ${snap.timeSlot} WIB`,
-                `• Total: Rp ${tFmt}`,
-                snap.guestNotes ? `• Catatan: ${snap.guestNotes}` : null
-              ];
-          waBtn.href = `https://wa.me/${officialWaNum}?text=${encodeURIComponent(msgLines.filter(Boolean).join('\n'))}`;
-        }
       }
     });
 
