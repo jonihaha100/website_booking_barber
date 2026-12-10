@@ -11487,14 +11487,6 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.pushPosTransactionToCloud) {
         GreenwoodAdminDB.pushPosTransactionToCloud(txRecord);
       }
-    }).then(() => {
-          console.log('POS transaction successfully dispatched to Cloud Master Vault:', txRecord.receiptNumber);
-        }).catch(err => {
-          console.warn('Background POS cloud push failed/queued:', err);
-        });
-      } catch(err) {
-        console.warn('POS fetch exception:', err);
-      }
     }
 
     // Multi-Device Cloud Sync: Import POS Transactions from Cloud to Local DB
