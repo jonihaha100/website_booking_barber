@@ -25,7 +25,7 @@ function toPiiFreeSlot(raw) {
 
   const dateKey = String(raw.dateKey || '').trim();
   const timeSlot = String(raw.timeSlot || '').trim();
-  if (!dateKey || !timeSlot || dateKey === '-' || timeSlot === '-') return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !/^\d{2}:\d{2}$/.test(timeSlot)) return null;
 
   const st = String(raw.status || 'Confirmed').trim();
   const stLower = st.toLowerCase();
@@ -113,23 +113,24 @@ module.exports = async function handler(req, res) {
     }
 
     // Default: PII-FREE busy slots for booking.html calendar availability
+    // Uses server-side authenticated get_bookings (exact Sheet columns) and strips 100% of PII on Vercel!
     const sep = gasUrl.includes('?') ? '&' : '?';
-    // Try GAS v16 native get_busy_slots first; if still on v14, fallback server-side to get_bookings & strip ALL PII!
     let rawList = null;
-    try {
-      const r1 = await fetch(`${gasUrl}${sep}action=get_busy_slots&t=${Date.now()}`, { redirect: 'follow' });
-      const j1 = await r1.json().catch(() => null);
-      if (j1 && j1.status === 'success' && Array.isArray(j1.slots)) {
-        rawList = j1.slots;
-      }
-    } catch (e) {}
-
-    if (!rawList && adminKey) {
+    if (adminKey) {
       const r2 = await fetch(`${gasUrl}${sep}action=get_bookings&key=${encodeURIComponent(adminKey)}&t=${Date.now()}`, { redirect: 'follow' });
       const j2 = await r2.json().catch(() => null);
       if (j2 && j2.status === 'success' && Array.isArray(j2.bookings)) {
         rawList = j2.bookings;
       }
+    }
+    if (!rawList) {
+      try {
+        const r1 = await fetch(`${gasUrl}${sep}action=get_busy_slots&t=${Date.now()}`, { redirect: 'follow' });
+        const j1 = await r1.json().catch(() => null);
+        if (j1 && j1.status === 'success' && Array.isArray(j1.slots)) {
+          rawList = j1.slots;
+        }
+      } catch (e) {}
     }
 
     const slots = Array.isArray(rawList) ? rawList.map(toPiiFreeSlot).filter(Boolean) : [];

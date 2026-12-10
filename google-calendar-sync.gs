@@ -911,11 +911,11 @@ function doGet(e) {
         var pStatus = String(pr[14] || "Confirmed").trim();
         var pStLow = pStatus.toLowerCase();
         if (pStLow === "cancelled" || pStLow === "no-show") continue;
-        var pDateRaw = pr[5];
+        var pDateRaw = pr[6];
         var pDateKey = (pDateRaw instanceof Date)
           ? Utilities.formatDate(pDateRaw, "Asia/Jakarta", "yyyy-MM-dd")
           : String(pDateRaw || "").trim();
-        var pTimeRaw = pr[6];
+        var pTimeRaw = pr[7];
         var pTimeSlot = (pTimeRaw instanceof Date)
           ? Utilities.formatDate(pTimeRaw, "Asia/Jakarta", "HH:mm")
           : String(pTimeRaw || "").trim();
@@ -923,7 +923,7 @@ function doGet(e) {
         pubSlots.push({
           dateKey: pDateKey,
           timeSlot: pTimeSlot,
-          barberName: String(pr[7] || "Jay").trim(),
+          barberName: String(pr[5] || "Jay").trim(),
           totalDuration: Number(pr[17]) || 45,
           status: pStatus,
           startedAt: pr[15] ? Number(pr[15]) : null,
