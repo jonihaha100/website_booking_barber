@@ -2,19 +2,31 @@
 User-agent: *
 Allow: /
 Allow: /index.html
-Allow: /services.html
-Allow: /barbers.html
-Allow: /experience.html
-Allow: /apothecary.html
-Allow: /contact.html
 Allow: /booking.html
+Allow: /barbers.html
+Allow: /about.html
+Allow: /contact.html
 
-# Block indexing of private estate records and internal files
+# Block indexing of private staff portals, legacy pages, and internal files
 Disallow: /estate-records.html
 Disallow: /estate-records
+Disallow: /kasir.html
+Disallow: /kasir
+Disallow: /barber.html
+Disallow: /barber
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /login
+Disallow: /portal
+Disallow: /services.html
+Disallow: /apothecary.html
+Disallow: /experience.html
+Disallow: /review.html
 Disallow: /google-calendar-sync.gs
 Disallow: /docs/
 Disallow: /CLIENT_REVIEW_GUIDE.html
 Disallow: /LAPORAN_*
 Disallow: /*.md$
 Disallow: /*.gs$
+
+Sitemap: https://greenwood.id/sitemap.xml

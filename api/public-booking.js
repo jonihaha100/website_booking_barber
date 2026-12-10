@@ -12,6 +12,7 @@ const {
   DEFAULT_GAS_WEBHOOK,
   getEnv,
   getStrictCorsHeaders,
+  requireStaffSession,
   checkRateLimit,
   getClientIp,
   parseJsonBody
@@ -65,20 +66,39 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    // Dual rate-limit: per-IP AND per-phone (max 3 bookings per 10 minutes)
+    // Smart rate-limit:
+    // - Authenticated staff (e.g. Cashier rebooking at desk): 60 / 10 min safety cap
+    // - Public guest: max 3 / 10 min per phone number AND 15 / 10 min per shared IP (shop/office Wi-Fi safe)
+    const staffAuth = requireStaffSession(req.headers);
+    const isAuthenticatedStaff = Boolean(staffAuth && staffAuth.ok);
     const ip = getClientIp(req);
     const phoneDigits = guestPhone.replace(/[^0-9]/g, '');
-    const rlIp = checkRateLimit('booking_ip', ip, 3, 10 * 60 * 1000);
-    const rlPhone = checkRateLimit('booking_phone', phoneDigits, 3, 10 * 60 * 1000);
-    if (!rlIp.allowed || !rlPhone.allowed) {
-      const wait = Math.max(rlIp.retryAfterSec, rlPhone.retryAfterSec);
-      res.status(429).json({
-        status: 'error',
-        error: `Terlalu banyak permintaan reservasi dalam waktu singkat. Coba lagi dalam ${wait} detik.`,
-        retryAfterSec: wait
-      });
-      return;
+    if (isAuthenticatedStaff) {
+      const rlStaff = checkRateLimit('booking_staff', staffAuth.session.u || ip, 60, 10 * 60 * 1000);
+      if (!rlStaff.allowed) {
+        res.status(429).json({
+          status: 'error',
+          error: `Batas keamanan sementara tercapai. Coba lagi dalam ${rlStaff.retryAfterSec} detik.`,
+          retryAfterSec: rlStaff.retryAfterSec
+        });
+        return;
+      }
+    } else {
+      const rlIp = checkRateLimit('booking_ip', ip, 15, 10 * 60 * 1000);
+      const rlPhone = checkRateLimit('booking_phone', phoneDigits, 3, 10 * 60 * 1000);
+      if (!rlIp.allowed || !rlPhone.allowed) {
+        const wait = Math.max(rlIp.retryAfterSec, rlPhone.retryAfterSec);
+        res.status(429).json({
+          status: 'error',
+          error: `Terlalu banyak permintaan reservasi dalam waktu singkat. Coba lagi dalam ${wait} detik.`,
+          retryAfterSec: wait
+        });
+        return;
+      }
     }
+
+    const voucherCode = cleanStr(body.voucherCode, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const voucherDiscount = Math.max(0, Math.round(Number(body.voucherDiscount) || 0));
 
     // Force safe action 'create_booking' — NEVER allow callers to inject admin actions via public endpoint!
     const safePayload = Object.assign({}, body, {
@@ -91,13 +111,16 @@ module.exports = async function handler(req, res) {
       start: timeSlot,
       guestEmail: cleanStr(body.guestEmail, 100),
       guestNotes: cleanStr(body.guestNotes || body.notes, 300),
-      notes: cleanStr(body.notes || body.guestNotes, 300)
+      notes: cleanStr(body.notes || body.guestNotes, 300),
+      voucherCode,
+      voucherDiscount
     });
     delete safePayload.key;
     delete safePayload._hp;
     delete safePayload.website_hp;
 
     const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
+    const adminKey = getEnv('GW_ADMIN_API_KEY', '');
     const upstream = await fetch(gasUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -107,6 +130,34 @@ module.exports = async function handler(req, res) {
     const text = await upstream.text();
     let data = null;
     try { data = JSON.parse(text); } catch (e) { data = { status: upstream.ok ? 'success' : 'error', raw: text.slice(0, 300) }; }
+
+    // Server-side single-use voucher reservation in Cloud Vault (guests have no staff token)
+    if (voucherCode && adminKey && data && data.status === 'success') {
+      try {
+        const reservePayload = {
+          action: 'redeem_voucher',
+          key: adminKey,
+          mode: 'reserve',
+          code: voucherCode,
+          bookingCode: cleanStr(safePayload.bookingCode || safePayload.pass_code || '', 60),
+          customerName: guestName,
+          amountUsed: voucherDiscount
+        };
+        const rRes = await Promise.race([
+          fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(reservePayload),
+            redirect: 'follow'
+          }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('reserve_timeout')), 4000))
+        ]);
+        const rJson = await rRes.json().catch(() => null);
+        data.voucherReservedCloud = Boolean(rJson && rJson.status === 'success');
+      } catch (e) {
+        data.voucherReservedCloud = false;
+      }
+    }
 
     res.status(200).json(data);
   } catch (err) {

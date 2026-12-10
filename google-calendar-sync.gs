@@ -967,11 +967,15 @@ function doGet(e) {
       
       var lastRow = sheet.getLastRow();
 
+      var sheetUrlStr = "";
+      try { sheetUrlStr = sheet.getParent().getUrl(); } catch (suErr) {}
+
       if (lastRow <= 1) {
         return ContentService.createTextOutput(JSON.stringify({
           status: "success",
           bookings: [],
-          count: 0
+          count: 0,
+          sheetUrl: sheetUrlStr
         })).setMimeType(ContentService.MimeType.JSON);
       }
       
@@ -1066,6 +1070,7 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
         count: bookings.length,
+        sheetUrl: sheetUrlStr,
         bookings: bookings
       })).setMimeType(ContentService.MimeType.JSON);
       
@@ -1537,7 +1542,11 @@ function handleSyncAccounts(data) {
       for (var i = 0; i < existingVals.length; i++) {
         var uKey = String(existingVals[i][0] || "").replace(/^'/, "").trim().toLowerCase();
         if (uKey) {
-          existingMap[uKey] = { rowIdx: i + 2, updatedAt: String(existingVals[i][9] || "") };
+          existingMap[uKey] = {
+            rowIdx: i + 2,
+            updatedAt: String(existingVals[i][9] || ""),
+            pinHash: String(existingVals[i][7] || "").trim()
+          };
         }
       }
     }
@@ -1545,9 +1554,14 @@ function handleSyncAccounts(data) {
     var upserted = 0;
     for (var j = 0; j < accounts.length; j++) {
       var a = accounts[j];
-      if (!a || !a.username || !a.pinHash) continue;
+      if (!a || !a.username) continue;
       var cleanUser = String(a.username).trim().toLowerCase();
-      var cleanHash = String(a.pinHash).trim();
+      var ex = existingMap[cleanUser];
+      var cleanHash = String(a.pinHash || "").trim();
+      // Jika update nama/shift/status aktif tanpa ganti PIN, pertahankan hash PIN lama di row
+      if (!/^[a-f0-9]{64}$/i.test(cleanHash) && ex && /^[a-f0-9]{64}$/i.test(ex.pinHash)) {
+        cleanHash = ex.pinHash;
+      }
       // Pastikan hanya hash SHA-256 hex (64 karakter) yang diterima — tolak PIN teks polos
       if (!/^[a-f0-9]{64}$/i.test(cleanHash)) continue;
 
@@ -1565,7 +1579,6 @@ function handleSyncAccounts(data) {
         sanitizeSpreadsheetCell(a.updatedBy || "Owner")
       ];
 
-      var ex = existingMap[cleanUser];
       if (ex) {
         var exTime = ex.updatedAt ? new Date(ex.updatedAt).getTime() : 0;
         var inTime = a.updatedAt ? new Date(a.updatedAt).getTime() : Date.now();

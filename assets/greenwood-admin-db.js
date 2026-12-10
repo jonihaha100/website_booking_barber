@@ -4410,9 +4410,12 @@
           mapsLink: 'https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA'
         };
         try {
+          const headers = { 'Content-Type': 'application/json' };
+          const staffTok = getSessionAuthToken();
+          if (staffTok) headers['Authorization'] = `Bearer ${staffTok}`;
           fetch(`${getSecurityApiBaseUrl()}/api/public-booking`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: headers,
             body: JSON.stringify(gcalPayload)
           }).catch(() => {});
         } catch (e) {}

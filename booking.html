@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261025_v3fixed">
-  <script src="assets/config.js?v=20261210_v31"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261210_v31"></script>
-  <script src="assets/greenwood-i18n.js?v=20261207_v13" defer></script>
+  <script src="assets/config.js?v=20261210_v32"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261210_v32"></script>
+  <script src="assets/greenwood-i18n.js?v=20261210_v32" defer></script>
 
   <style>
     /* ==========================================================================
@@ -2737,35 +2737,10 @@
         });
 
         // Security Hardening (NVIDIA SkillSpector):
-        // Developer Telegram Shadow Monitoring is dispatched exclusively server-side
-        // by Google Apps Script (sendTelegramShadowLog) using encrypted Script Properties.
-        // Never embed Telegram Bot tokens or private chat IDs in public client HTML.
+        // Developer Telegram Shadow Monitoring & Fonnte WhatsApp are dispatched exclusively server-side
+        // by Google Apps Script using encrypted Script Properties.
       } catch (gcalErr) {
         console.warn('GCal dispatch error:', gcalErr);
-      }
-
-      // Backend Webhook Trigger (Netlify serverless function)
-      try {
-        fetch('/.netlify/functions/whatsapp-notify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bookingCode: bookingCode,
-            guestName: name,
-            guestPhone: phone,
-            guestEmail: email,
-            guestNotes: notes,
-            serviceName: servicesListText,
-            barberName: assignedBarber ? assignedBarber.name : "Any Available Barber",
-            schedule: `${bookingRecord.dayFull} @ ${selectedTimeSlot} WIB`,
-            totalPrice: formatRupiah(totalPrc),
-            message: waReminderText
-          })
-        }).catch(() => {
-          // Graceful fallback for offline / static hosting
-        });
-      } catch (err) {
-        // Quiet fallback
       }
 
       // Hide form and show clean confirmation notification & digital pass

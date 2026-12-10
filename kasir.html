@@ -13,11 +13,11 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261210_v31"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261210_v31"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261210_v30"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261210_v31"></script>
-  <script src="assets/qrcode.min.js?v=20261209_v24"></script>
+  <script src="assets/config.js?v=20261210_v32"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261210_v32"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261210_v32"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261210_v32"></script>
+  <script src="assets/qrcode.min.js?v=20261210_v32"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -1782,6 +1782,14 @@
         GreenwoodAdminDB.syncPgTransactionsFromCloud().then(() => {
           loadLocalState();
           renderAll();
+        }).catch(() => { });
+      }
+      if (GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
+        GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
+          if (syncRes && (syncRes.cards || syncRes.accounts)) {
+            if (syncRes.accounts) populateBarberSelectors();
+            renderAll();
+          }
         }).catch(() => { });
       }
       if (window.GreenwoodVouchers && GreenwoodVouchers.syncFromCloud) {

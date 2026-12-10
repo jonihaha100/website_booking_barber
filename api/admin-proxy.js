@@ -13,6 +13,7 @@ const {
   getEnv,
   getStrictCorsHeaders,
   requireStaffSession,
+  loadAuthoritativeAccounts,
   invalidateAccountsCache,
   sanitizeAccountForClient,
   parseJsonBody
@@ -125,8 +126,31 @@ module.exports = async function handler(req, res) {
         return;
       }
 
+      // Preserve authoritative server-side pinHash when Owner updates displayName/shift/active status without rotating PIN
+      let safeBody = body;
+      if (action === 'sync_accounts' && Array.isArray(body.accounts)) {
+        const existingList = await loadAuthoritativeAccounts(false).catch(() => []);
+        const existingByUser = new Map();
+        existingList.forEach(a => {
+          if (a && a.username) existingByUser.set(String(a.username).toLowerCase(), a);
+        });
+        safeBody = Object.assign({}, body, {
+          accounts: body.accounts.map(raw => {
+            if (!raw || !raw.username) return raw;
+            const u = String(raw.username).trim().toLowerCase();
+            const cleanHash = String(raw.pinHash || '').trim();
+            if (/^[a-f0-9]{64}$/i.test(cleanHash)) return raw;
+            const prev = existingByUser.get(u);
+            if (prev && prev.pinHash && /^[a-f0-9]{64}$/i.test(prev.pinHash)) {
+              return Object.assign({}, raw, { pinHash: prev.pinHash });
+            }
+            return raw;
+          })
+        });
+      }
+
       // Inject server-side admin key & authenticated actor stamp
-      const forwardPayload = Object.assign({}, body, {
+      const forwardPayload = Object.assign({}, safeBody, {
         action,
         key: adminKey,
         _verifiedActor: `${auth.session.name} (@${auth.session.u} · ${auth.session.role})`
