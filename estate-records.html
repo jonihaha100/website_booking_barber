@@ -11260,16 +11260,45 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function printReceipt() {
-      const content = document.getElementById('thermalReceiptContent').innerHTML;
-      const win = window.open('', '', 'height=600,width=400');
-      if (!win) return;
-      win.document.title = 'Cetak Nota Greenwood';
-      const styleEl = win.document.createElement('style');
-      styleEl.textContent = 'body{font-family:monospace;font-size:12px;padding:15px;line-height:1.4;color:#000}.thermal-receipt-center{text-align:center;margin-bottom:10px}.thermal-receipt-divider{border-top:1px dashed #333;margin:8px 0}.thermal-receipt-row{display:flex;justify-content:space-between;margin-bottom:3px}button{display:none!important}';
-      win.document.head.appendChild(styleEl);
-      win.document.body.innerHTML = content;
-      win.focus();
-      setTimeout(() => { win.print(); win.close(); }, 250);
+      const el = document.getElementById('thermalReceiptContent');
+      if (!el) return;
+      const content = el.innerHTML;
+      const receiptNo = (typeof lastCompletedTransaction !== 'undefined' && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
+        ? lastCompletedTransaction.receiptNumber
+        : 'Greenwood';
+
+      // Gunakan hidden iframe agar TIDAK PERNAH diblokir popup blocker (Chrome/Safari/HP)
+      let frame = document.getElementById('gwReceiptPrintFrame');
+      if (frame) frame.remove();
+      frame = document.createElement('iframe');
+      frame.id = 'gwReceiptPrintFrame';
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(frame);
+
+      const fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+      if (!fdoc || !frame.contentWindow) {
+        window.print();
+        return;
+      }
+      fdoc.open();
+      fdoc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nota ${receiptNo} · Greenwood Barbers</title><style>
+        @page { margin: 8mm; }
+        body { font-family: "Courier New", Courier, monospace; font-size: 12px; padding: 12px; line-height: 1.45; color: #000; background: #fff; max-width: 320px; margin: 0 auto; }
+        .thermal-receipt-center { text-align: center; margin-bottom: 10px; }
+        .thermal-receipt-divider { border-top: 1px dashed #333; margin: 8px 0; }
+        .thermal-receipt-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+        button { display: none !important; }
+      </style></head><body>${content}</body></html>`);
+      fdoc.close();
+
+      setTimeout(() => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (err) {
+          window.print();
+        }
+      }, 200);
     }
 
     function sendReceiptWhatsapp() {
