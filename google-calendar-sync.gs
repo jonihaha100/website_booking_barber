@@ -2980,7 +2980,15 @@ function handleDeleteVoucher_(data) {
 // =========================================================================
 // FITUR B.15: ABSENSI HARIAN BARBER (CLOCK-IN / CLOCK-OUT REAL-TIME CLOUD)
 // =========================================================================
-function getOrCreateAttendanceSheet_(ss) {
+function safeAttCell_(val) {
+  var s = String(val == null ? "" : val);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
+function getOrCreateAttendanceSheet_() {
+  var mainSheet = getOrCreateShadowSheet();
+  if (!mainSheet) return null;
+  var ss = mainSheet.getParent();
   var sheet = ss.getSheetByName("Staff_Attendance");
   if (!sheet) {
     sheet = ss.insertSheet("Staff_Attendance");
@@ -2996,15 +3004,20 @@ function getOrCreateAttendanceSheet_(ss) {
 function handleLogAttendance_(data) {
   try {
     var apiKey = data.apiKey || data.key || "";
-    if (!isValidAdminApiKey(apiKey)) {
+    if (!ADMIN_API_KEY || !apiKey || apiKey !== ADMIN_API_KEY) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "error",
         message: "Unauthorized: Invalid Admin API Key"
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    var ss = getOrCreateMasterSpreadsheet();
-    var sheet = getOrCreateAttendanceSheet_(ss);
+    var sheet = getOrCreateAttendanceSheet_();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "Master Spreadsheet belum tersedia."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
 
     var ts = Number(data.timestamp) || Date.now();
     var dateStr = String(data.date || Utilities.formatDate(new Date(ts), "Asia/Jakarta", "yyyy-MM-dd")).trim();
@@ -3026,15 +3039,15 @@ function handleLogAttendance_(data) {
 
     sheet.appendRow([
       ts,
-      sanitizeSheetCell(dateStr),
-      sanitizeSheetCell(staffId),
-      sanitizeSheetCell(staffName),
-      sanitizeSheetCell(role),
-      sanitizeSheetCell(act),
-      sanitizeSheetCell(timeStr),
+      safeAttCell_(dateStr),
+      safeAttCell_(staffId),
+      safeAttCell_(staffName),
+      safeAttCell_(role),
+      safeAttCell_(act),
+      safeAttCell_(timeStr),
       clockInTs,
       durationMin,
-      sanitizeSheetCell(branchId)
+      safeAttCell_(branchId)
     ]);
 
     return ContentService.createTextOutput(JSON.stringify({
@@ -3062,15 +3075,22 @@ function handleLogAttendance_(data) {
 
 function handleGetAttendance_(clientKey) {
   try {
-    if (!isValidAdminApiKey(clientKey)) {
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "error",
         message: "Unauthorized: Invalid Admin API Key"
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    var ss = getOrCreateMasterSpreadsheet();
-    var sheet = getOrCreateAttendanceSheet_(ss);
+    var sheet = getOrCreateAttendanceSheet_();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        count: 0,
+        records: []
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     var values = sheet.getDataRange().getValues();
     var records = [];
 
@@ -3091,7 +3111,6 @@ function handleGetAttendance_(clientKey) {
       });
     }
 
-    // Sort newest first, limit 200
     records.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
     if (records.length > 200) records = records.slice(0, 200);
 
