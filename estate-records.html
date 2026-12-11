@@ -7170,6 +7170,32 @@
           <!-- Dynamically populated -->
         </div>
 
+        <!-- REAL-TIME CLOUD ATTENDANCE LOG -->
+        <div style="margin-top: 22px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h4 style="color: #fff; font-size: 15.5px; margin: 0; font-family: 'Lora', serif;">⏱️ Log Absensi &amp; Jam Kerja Real-Time (Cloud)</h4>
+            <button type="button" class="btn-portal-action" id="btnSyncAttendanceCloud" onclick="syncStaffAttendanceNow(true)" style="font-size:11.5px; padding:5px 12px;">
+              🔄 Sinkron Absensi Cloud
+            </button>
+          </div>
+          <div class="crm-table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Nama Barber</th>
+                  <th>Status / Aksi</th>
+                  <th>Waktu (WIB)</th>
+                  <th>Durasi Kerja</th>
+                </tr>
+              </thead>
+              <tbody id="staffAttendanceTableBody">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">Memuat data absensi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- COMMISSION SUMMARY TABLE FOR ACCOUNTANT -->
         <div style="margin-top: 24px;">
           <h4 style="color: #fff; font-size: 16px; margin: 0 0 12px; font-family: 'Lora', serif;">Tabel Ringkasan Komisi
@@ -10344,7 +10370,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       // Refresh specific tab data
       if (tabId === 'crm') renderCrmTable();
-      if (tabId === 'staff') { renderStaffCards(); renderStaffCommissionTable(); }
+      if (tabId === 'staff') { renderStaffCards(); renderStaffAttendanceTable(); renderStaffCommissionTable(); syncStaffAttendanceNow(false); }
       if (tabId === 'analytics') renderAnalyticsDashboard();
       if (tabId === 'pos') { refreshPosCustomerDropdown(); if (typeof renderPosIncomingBookings === 'function') renderPosIncomingBookings(); }
       if (tabId === 'reservations') { filterLedger(); updateMetrics(); }
@@ -14296,17 +14322,103 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Shift: <strong>${s.shift}</strong></div>
             <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">Komisi: Jasa <strong>${s.serviceCommissionRate}%</strong> &bull; Produk <strong>${s.productCommissionRate}%</strong></div>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--card-border); padding-top:10px;">
-            <span class="staff-clock-status ${s.isClockedIn ? 'clocked-in' : ''}" style="font-size:11.5px; color:${s.isClockedIn ? '#4ade80' : 'var(--text-muted)'}; font-weight:600;">
-              ${s.isClockedIn ? `Masuk: ${s.clockInTime}` : (s.lastClockOutTime ? `Keluar: ${s.lastClockOutTime}` : 'Belum Absen')}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--card-border); padding-top:10px;">
+            <span class="staff-clock-status ${s.isClockedIn ? 'clocked-in' : ''}" style="font-size:11.5px; color:${s.isClockedIn ? '#4ade80' : 'var(--text-muted)'}; font-weight:600; line-height:1.35;">
+              ${s.isClockedIn
+                ? `Masuk: ${s.clockInTime || '-'}<br><span class="live-shift-elapsed" data-clockin-ts="${s.clockInTimestamp || ''}" style="color:#fde68a; font-size:11px;">⏱ ${formatLiveShiftDuration(s.clockInTimestamp)}</span>`
+                : (s.lastClockOutTime
+                    ? `Keluar: ${s.lastClockOutTime}${s.lastDurationMinutes ? ` (${Math.floor(s.lastDurationMinutes / 60)}j ${s.lastDurationMinutes % 60}m)` : ''}`
+                    : 'Belum Absen')}
             </span>
-            <button type="button" class="btn-portal-action" onclick="toggleStaffClock('${s.id}')" style="font-size:11px; padding:4px 10px;">
+            <button type="button" class="btn-portal-action" onclick="toggleStaffClock('${s.id}')" style="font-size:11px; padding:4px 10px; white-space:nowrap;">
               ${s.isClockedIn ? 'Absen Keluar' : 'Absen Masuk'}
             </button>
           </div>
         </div>
       `).join('');
     }
+
+    function formatLiveShiftDuration(clockInTs) {
+      const ts = Number(clockInTs) || 0;
+      if (!ts) return 'Berjalan';
+      const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}j ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}d`;
+    }
+
+    function renderStaffAttendanceTable() {
+      const tbody = document.getElementById('staffAttendanceTableBody');
+      if (!tbody || typeof GreenwoodAdminDB === 'undefined') return;
+      const activeRole = GreenwoodAdminDB.getActiveRole();
+      if (activeRole === 'Cashier') {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ef4444; padding:14px;">🔒 Data absensi dilindungi dari peran Kasir.</td></tr>`;
+        return;
+      }
+      let logs = GreenwoodAdminDB.getAttendanceLogs ? GreenwoodAdminDB.getAttendanceLogs() : [];
+      if (activeRole === 'Barber') {
+        const myId = GreenwoodAdminDB.getActiveBarberId();
+        const myName = (GreenwoodAdminDB.getActiveBarberName() || '').toLowerCase();
+        logs = logs.filter(r => r.staffId === myId || String(r.staffName || '').toLowerCase().includes(myName));
+      }
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada riwayat absensi Clock-In / Clock-Out.</td></tr>`;
+        return;
+      }
+      const staffList = GreenwoodAdminDB.getStaff() || [];
+      tbody.innerHTML = logs.slice(0, 50).map(r => {
+        const isIn = String(r.action || '').toLowerCase() === 'clock-in';
+        const staffObj = staffList.find(s => s.id === r.staffId);
+        const isStillActive = isIn && staffObj && staffObj.isClockedIn && Number(staffObj.clockInTimestamp) === Number(r.clockInTimestamp);
+        let durHtml = '-';
+        if (isStillActive) {
+          durHtml = `<span class="live-shift-elapsed" data-clockin-ts="${r.clockInTimestamp || r.timestamp}" style="color:#fde68a; font-weight:700;">⏱ ${formatLiveShiftDuration(r.clockInTimestamp || r.timestamp)}</span>`;
+        } else if (!isIn && Number(r.durationMinutes) > 0) {
+          const dm = Number(r.durationMinutes);
+          durHtml = `<strong style="color:#4ade80;">${Math.floor(dm / 60)}j ${dm % 60}m</strong>`;
+        }
+        return `
+          <tr>
+            <td>${escapeHtml(r.date || '-')}</td>
+            <td><strong>${escapeHtml(r.staffName || '-')}</strong></td>
+            <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:${isIn ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.16)'}; color:${isIn ? '#4ade80' : '#cbd5e1'};">${isIn ? '🟢 Clock-In' : '⚪ Clock-Out'}</span></td>
+            <td>${escapeHtml(r.time || '-')}</td>
+            <td>${durHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function syncStaffAttendanceNow(showFeedback) {
+      const btn = document.getElementById('btnSyncAttendanceCloud');
+      if (btn && showFeedback) { btn.disabled = true; btn.textContent = '⏳ Menyinkronkan...'; }
+      try {
+        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
+          await GreenwoodAdminDB.syncAttendanceFromCloud();
+        }
+        renderStaffCards();
+        renderStaffAttendanceTable();
+      } finally {
+        if (btn && showFeedback) { btn.disabled = false; btn.textContent = '🔄 Sinkron Absensi Cloud'; }
+      }
+    }
+
+    // Live 1-second ticker for real-time shift hours in Admin Dashboard
+    setInterval(() => {
+      document.querySelectorAll('.live-shift-elapsed[data-clockin-ts]').forEach(el => {
+        const ts = Number(el.getAttribute('data-clockin-ts')) || 0;
+        if (ts) el.textContent = '⏱ ' + formatLiveShiftDuration(ts);
+      });
+    }, 1000);
+
+    // Auto-sync cloud attendance every 30s when Staff tab is visible
+    setInterval(() => {
+      const staffTab = document.getElementById('tab-staff');
+      if (staffTab && staffTab.classList.contains('active')) {
+        syncStaffAttendanceNow(false);
+      }
+    }, 30000);
 
     function toggleStaffClock(staffId) {
       const activeRole = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
@@ -14321,6 +14433,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
       GreenwoodAdminDB.toggleClockIn(staffId);
       renderStaffCards();
+      renderStaffAttendanceTable();
     }
 
     function renderStaffCommissionTable() {

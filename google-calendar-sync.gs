@@ -343,6 +343,11 @@ function doPost(e) {
       return handlePgCallbackSync(data);
     }
 
+    // FITUR B.15: Absensi Harian Barber (Clock-In / Clock-Out Real-Time Cloud)
+    if (data.action === "log_attendance") {
+      return handleLogAttendance_(data);
+    }
+
     // FITUR B.14: Voucher Marketing & Gift Card Cloud Vault (Save / Reserve / Redeem / Disable)
     if (data.action === "save_voucher") {
       return handleSaveVoucher_(data);
@@ -1131,6 +1136,9 @@ function doGet(e) {
   if (action === "get_vouchers") {
     return handleGetVouchers_(clientKey);
   }
+  if (action === "get_attendance") {
+    return handleGetAttendance_(clientKey);
+  }
   if (action === "validate_voucher") {
     return handleValidateVoucher_(e);
   }
@@ -1227,11 +1235,11 @@ function handleHealthCheck(clientKey) {
       fonnteDevice: fonnteDevice,
       endpoints: [
         "get_bookings", "get_accounts", "get_guest_cards", "get_pg_transactions",
-        "get_vouchers", "validate_voucher", "health",
+        "get_vouchers", "get_attendance", "validate_voucher", "health",
         "save_pos_transaction", "update_booking_session", "save_walkin_booking",
         "clear_all_bookings", "sync_accounts", "save_guest_card",
         "log_moderation_event", "pg_callback_sync", "submit_review",
-        "save_voucher", "redeem_voucher", "delete_voucher"
+        "save_voucher", "redeem_voucher", "delete_voucher", "log_attendance"
       ]
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -2965,5 +2973,137 @@ function handleDeleteVoucher_(data) {
       .setMimeType(ContentService.MimeType.JSON);
   } finally {
     try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+
+// =========================================================================
+// FITUR B.15: ABSENSI HARIAN BARBER (CLOCK-IN / CLOCK-OUT REAL-TIME CLOUD)
+// =========================================================================
+function getOrCreateAttendanceSheet_(ss) {
+  var sheet = ss.getSheetByName("Staff_Attendance");
+  if (!sheet) {
+    sheet = ss.insertSheet("Staff_Attendance");
+    sheet.appendRow([
+      "Timestamp", "Date", "Staff_ID", "Staff_Name", "Role",
+      "Action", "Time_WIB", "Clock_In_TS", "Duration_Minutes", "Branch_ID"
+    ]);
+    sheet.getRange(1, 1, 1, 10).setFontWeight("bold");
+  }
+  return sheet;
+}
+
+function handleLogAttendance_(data) {
+  try {
+    var apiKey = data.apiKey || data.key || "";
+    if (!isValidAdminApiKey(apiKey)) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "Unauthorized: Invalid Admin API Key"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var ss = getOrCreateMasterSpreadsheet();
+    var sheet = getOrCreateAttendanceSheet_(ss);
+
+    var ts = Number(data.timestamp) || Date.now();
+    var dateStr = String(data.date || Utilities.formatDate(new Date(ts), "Asia/Jakarta", "yyyy-MM-dd")).trim();
+    var staffId = String(data.staffId || "").trim();
+    var staffName = String(data.staffName || "").trim();
+    var role = String(data.role || "Barber").trim();
+    var act = String(data.attendanceAction || data.type || "Clock-In").trim();
+    var timeStr = String(data.time || Utilities.formatDate(new Date(ts), "Asia/Jakarta", "HH:mm") + " WIB").trim();
+    var clockInTs = Number(data.clockInTimestamp) || (act === "Clock-In" ? ts : 0);
+    var durationMin = Math.max(0, Number(data.durationMinutes) || 0);
+    var branchId = String(data.branch_id || "GW-KBP-01").trim();
+
+    if (!staffId || !staffName) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "staffId dan staffName wajib diisi."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    sheet.appendRow([
+      ts,
+      sanitizeSheetCell(dateStr),
+      sanitizeSheetCell(staffId),
+      sanitizeSheetCell(staffName),
+      sanitizeSheetCell(role),
+      sanitizeSheetCell(act),
+      sanitizeSheetCell(timeStr),
+      clockInTs,
+      durationMin,
+      sanitizeSheetCell(branchId)
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      record: {
+        timestamp: ts,
+        date: dateStr,
+        staffId: staffId,
+        staffName: staffName,
+        role: role,
+        action: act,
+        time: timeStr,
+        clockInTimestamp: clockInTs,
+        durationMinutes: durationMin,
+        branch_id: branchId
+      }
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetAttendance_(clientKey) {
+  try {
+    if (!isValidAdminApiKey(clientKey)) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "Unauthorized: Invalid Admin API Key"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var ss = getOrCreateMasterSpreadsheet();
+    var sheet = getOrCreateAttendanceSheet_(ss);
+    var values = sheet.getDataRange().getValues();
+    var records = [];
+
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (!row[2]) continue;
+      records.push({
+        timestamp: Number(row[0]) || 0,
+        date: String(row[1] || ""),
+        staffId: String(row[2] || ""),
+        staffName: String(row[3] || ""),
+        role: String(row[4] || "Barber"),
+        action: String(row[5] || ""),
+        time: String(row[6] || ""),
+        clockInTimestamp: Number(row[7]) || 0,
+        durationMinutes: Number(row[8]) || 0,
+        branch_id: String(row[9] || "GW-KBP-01")
+      });
+    }
+
+    // Sort newest first, limit 200
+    records.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+    if (records.length > 200) records = records.slice(0, 200);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: records.length,
+      records: records
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
   }
 }

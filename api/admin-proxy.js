@@ -27,6 +27,7 @@ const ALLOWED_GET_ACTIONS = {
   get_accounts: ['Owner', 'Manager', 'Cashier', 'Barber'],
   get_pg_transactions: ['Owner', 'Manager', 'Cashier'],
   get_vouchers: ['Owner', 'Manager', 'Cashier'],
+  get_attendance: ['Owner', 'Manager', 'Cashier', 'Barber'],
   health: ['Owner', 'Manager'],
   status: ['Owner', 'Manager'],
   trigger_passive_reminders: ['Owner', 'Manager']
@@ -42,7 +43,8 @@ const ALLOWED_POST_ACTIONS = {
   save_voucher: ['Owner', 'Manager'],
   delete_voucher: ['Owner', 'Manager'],
   redeem_voucher: ['Owner', 'Manager', 'Cashier'],
-  log_moderation_event: ['Owner', 'Manager', 'Cashier']
+  log_moderation_event: ['Owner', 'Manager', 'Cashier'],
+  log_attendance: ['Owner', 'Manager', 'Cashier', 'Barber']
 };
 
 const BLOCKED_ACTIONS = ['clear_all_bookings'];

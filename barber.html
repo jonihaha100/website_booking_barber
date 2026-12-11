@@ -849,15 +849,27 @@
       }
     }
 
+    function formatLiveShiftElapsed(clockInTs) {
+      const ts = Number(clockInTs) || 0;
+      if (!ts) return '';
+      const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}j ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}d`;
+    }
+
     function renderShiftView() {
       const staffList = GreenwoodAdminDB.getStaff() || [];
       const me = staffList.find(s => s.id === activeBarberId || String(s.name || '').toLowerCase() === activeBarberName.toLowerCase());
       document.getElementById('attStaffName').textContent = `Absensi Harian — ${activeBarberName} (${activeChairLabel})`;
       const btn = document.getElementById('btnClockToggle');
       if (me) {
+        const liveDur = me.isClockedIn && me.clockInTimestamp ? ` · Berjalan ${formatLiveShiftElapsed(me.clockInTimestamp)}` : '';
+        const lastDur = !me.isClockedIn && me.lastDurationMinutes ? ` (${Math.floor(me.lastDurationMinutes / 60)}j ${me.lastDurationMinutes % 60}m)` : '';
         document.getElementById('attStaffMeta').textContent = me.isClockedIn
-          ? `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'})`
-          : `⚪ Belum Clock-In (Terakhir Clock-Out: ${me.lastClockOutTime || '-'})`;
+          ? `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'}${liveDur})`
+          : `⚪ Belum Clock-In (Terakhir Clock-Out: ${me.lastClockOutTime || '-'}${lastDur})`;
         btn.textContent = me.isClockedIn ? 'Clock-Out (Selesai Shift)' : 'Clock-In (Mulai Shift)';
         btn.disabled = false;
       } else {
@@ -882,6 +894,22 @@
       GreenwoodAdminDB.toggleClockIn(me.id);
       renderShiftView();
     }
+
+    // Live 1-second shift duration ticker & initial cloud attendance sync
+    setInterval(() => {
+      const meta = document.getElementById('attStaffMeta');
+      if (!meta || typeof GreenwoodAdminDB === 'undefined') return;
+      const staffList = GreenwoodAdminDB.getStaff() || [];
+      const me = staffList.find(s => s.id === activeBarberId || String(s.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      if (me && me.isClockedIn && me.clockInTimestamp) {
+        meta.textContent = `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'} · Berjalan ${formatLiveShiftElapsed(me.clockInTimestamp)})`;
+      }
+    }, 1000);
+    setTimeout(() => {
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
+        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
+      }
+    }, 1200);
 
     function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
   </script>

@@ -1365,33 +1365,118 @@
       return list;
     },
 
+    getAttendanceLogs: function() {
+      const list = getStorage(KEYS.ATTENDANCE, []);
+      return Array.isArray(list) ? list : [];
+    },
+
+    pushAttendanceToCloud: async function(record) {
+      try {
+        if (!record || !this.adminProxyPost) return { ok: false, skipped: true };
+        const res = await this.adminProxyPost('log_attendance', {
+          timestamp: record.timestamp,
+          date: record.date,
+          staffId: record.staffId,
+          staffName: record.staffName,
+          role: record.role || 'Barber',
+          attendanceAction: record.action,
+          time: record.time,
+          clockInTimestamp: record.clockInTimestamp || 0,
+          durationMinutes: record.durationMinutes || 0,
+          branch_id: record.branch_id || DEFAULT_BRANCH_ID
+        });
+        return { ok: Boolean(res && res.status === 'success'), res };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
+
+    syncAttendanceFromCloud: async function() {
+      try {
+        if (!this.adminProxyGet) return { ok: false, skipped: true };
+        const data = await this.adminProxyGet('get_attendance');
+        if (!data || data.status !== 'success' || !Array.isArray(data.records)) {
+          return { ok: false, error: (data && data.message) || 'Tidak ada data absensi cloud' };
+        }
+        const cloudRecs = data.records;
+        const localRecs = this.getAttendanceLogs();
+        const mergedMap = new Map();
+        const keyOf = (r) => `${r.staffId || ''}|${r.action || ''}|${Math.floor((Number(r.timestamp) || 0) / 1000)}`;
+        localRecs.forEach(r => { if (r && r.staffId) mergedMap.set(keyOf(r), r); });
+        cloudRecs.forEach(r => { if (r && r.staffId) mergedMap.set(keyOf(r), r); });
+        const merged = Array.from(mergedMap.values()).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 250);
+        setStorage(KEYS.ATTENDANCE, merged);
+
+        // Reconcile live staff Clock-In / Clock-Out status from latest event per staff
+        const staff = getStorage(KEYS.STAFF, []);
+        let changed = false;
+        staff.forEach(m => {
+          const latest = merged.find(r => r.staffId === m.id || (r.staffName && m.name && r.staffName.toLowerCase() === m.name.toLowerCase()));
+          if (!latest) return;
+          const isIn = String(latest.action || '').toLowerCase() === 'clock-in';
+          if (m.isClockedIn !== isIn || (isIn && m.clockInTimestamp !== latest.clockInTimestamp)) {
+            m.isClockedIn = isIn;
+            if (isIn) {
+              m.clockInTime = latest.time || m.clockInTime;
+              m.clockInTimestamp = Number(latest.clockInTimestamp) || Number(latest.timestamp) || Date.now();
+            } else {
+              m.lastClockOutTime = latest.time || m.lastClockOutTime;
+              m.lastDurationMinutes = Number(latest.durationMinutes) || 0;
+            }
+            changed = true;
+          }
+        });
+        if (changed) setStorage(KEYS.STAFF, staff);
+        return { ok: true, count: merged.length, records: merged };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
+
     toggleClockIn: function(staffId) {
       let staff = getStorage(KEYS.STAFF, []);
       const member = staff.find(s => s.id === staffId);
       if (member) {
+        const now = new Date();
+        const nowTs = now.getTime();
         member.isClockedIn = !member.isClockedIn;
-        const nowStr = UtilitiesFormatTime(new Date());
+        const nowStr = UtilitiesFormatTime(now);
+        let durationMinutes = 0;
+        let clockInTs = Number(member.clockInTimestamp) || 0;
         if (member.isClockedIn) {
           member.clockInTime = nowStr;
+          member.clockInTimestamp = nowTs;
+          clockInTs = nowTs;
         } else {
           member.lastClockOutTime = nowStr;
+          if (clockInTs > 0 && nowTs >= clockInTs) {
+            durationMinutes = Math.max(1, Math.round((nowTs - clockInTs) / 60000));
+          }
+          member.lastDurationMinutes = durationMinutes;
         }
         setStorage(KEYS.STAFF, staff);
 
         // Catat di log absensi
-        let att = getStorage(KEYS.ATTENDANCE, []);
-        att.unshift({
-          timestamp: Date.now(),
-          date: new Date().toISOString().split('T')[0],
+        const dateLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const record = {
+          timestamp: nowTs,
+          date: dateLocal,
           staffId: member.id,
           staffName: member.name,
+          role: member.role || 'Barber',
           action: member.isClockedIn ? "Clock-In" : "Clock-Out",
           time: nowStr,
+          clockInTimestamp: clockInTs,
+          durationMinutes: durationMinutes,
           branch_id: DEFAULT_BRANCH_ID
-        });
+        };
+        let att = getStorage(KEYS.ATTENDANCE, []);
+        att.unshift(record);
+        if (att.length > 250) att = att.slice(0, 250);
         setStorage(KEYS.ATTENDANCE, att);
 
-        this.logActivity("Absensi Staf", `${member.name} melakukan ${member.isClockedIn ? 'Clock-In (' + nowStr + ')' : 'Clock-Out (' + nowStr + ')'}`);
+        this.logActivity("Absensi Staf", `${member.name} melakukan ${member.isClockedIn ? 'Clock-In (' + nowStr + ')' : 'Clock-Out (' + nowStr + (durationMinutes ? ', durasi ' + durationMinutes + ' mnt' : '') + ')'}`);
+        this.pushAttendanceToCloud(record);
         return member;
       }
       return null;
