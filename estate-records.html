@@ -9620,6 +9620,191 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       // Sync select value
       const langSelect = document.getElementById('langSwitcher');
       if (langSelect) langSelect.value = I18N.currentLang;
+
+      // Full-coverage DOM & dynamic-content translator (zero mixed ID/EN)
+      if (typeof applyFullDomTranslation === 'function') {
+        applyFullDomTranslation(I18N.currentLang);
+      }
+    }
+
+    // Comprehensive ID -> EN phrase dictionary (ordered longest-first at runtime)
+    const GW_EN_PHRASES = [
+      // Section headings & descriptions
+      ["Reset Data Uji Coba (Kondisi Bersih / Siap Pakai)", "Reset Test Data (Clean Slate / Production Ready)"],
+      ["Menghapus seluruh reservasi, pelanggan CRM, transaksi POS, shift, absensi, dan log audit uji coba hingga kembali nol (0).", "Clears all test reservations, CRM guests, POS transactions, shifts, attendance, and audit logs back to zero (0)."],
+      ["Daftar 3 barber aktif (Jay, Aden, Nando), katalog layanan/produk, dan akun PIN tetap aman.", "Active 3 barbers (Jay, Aden, Nando), service/product catalog, and staff PIN accounts remain safe."],
+      ["Hapus Semua Data Uji Coba", "Clear All Test Data"],
+      ["Tabel Ringkasan Komisi & Performa Barber (Siap Ekspor Akuntan)", "Barber Commission & Performance Summary (Accountant Export Ready)"],
+      ["Geser tabel ke samping untuk melihat total komisi & payout", "Scroll table horizontally to view total commissions & payouts"],
+      ["Log Absensi & Jam Kerja Real-Time (Cloud)", "Real-Time Attendance & Work Hours Log (Cloud)"],
+      ["Sinkron Absensi Cloud", "Sync Cloud Attendance"],
+      ["Belum ada riwayat absensi Clock-In / Clock-Out.", "No Clock-In / Clock-Out attendance history yet."],
+      ["Data absensi dilindungi dari peran Kasir.", "Attendance data is protected from Cashier role."],
+      ["Data komisi staf dilindungi dari peran Kasir.", "Staff commission data is protected from Cashier role."],
+      ["Jadwal Shift & Absensi Barber", "Barber Shift Schedule & Attendance"],
+      ["Pencatatan Clock-In / Clock-Out harian serta rasio komisi layanan & produk.", "Daily Clock-In / Clock-Out tracking and service & product commission ratios."],
+      ["Tamu Menjadwalkan Kunjungan Berikutnya (Rebooking at Checkout)", "Guest Schedules Next Visit (Rebooking at Checkout)"],
+      ["Selesaikan Pembayaran & Cetak Nota", "Complete Payment & Print Receipt"],
+      ["Selesaikan Pembayaran", "Complete Payment"],
+      ["Buka Halaman Kartu Kredit (Putar Tablet ke Tamu)", "Open Credit Card Page (Turn Tablet to Guest)"],
+      ["Email Tamu (Wajib untuk Kartu Kredit):", "Guest Email (Required for Credit Card):"],
+      ["Email Tamu * (Wajib untuk Kartu Kredit):", "Guest Email * (Required for Credit Card):"],
+      ["Setelah klik Selesaikan Pembayaran, buka halaman Kartu Kredit lalu putar tablet ke tamu untuk input Nomor Kartu, CVV & OTP 3DS.", "After clicking Complete Payment, open the Credit Card page and turn the tablet to the guest to enter Card Number, CVV & 3DS OTP."],
+      ["Alur Tablet:", "Tablet Flow:"],
+      ["Metode Pembayaran Kasir", "Cashier Payment Method"],
+      ["Metode Pembayaran", "Payment Method"],
+      ["Kasir Cepat (POS)", "Quick Cashier (POS)"],
+      ["Antrean Kedatangan", "Arrival Queue"],
+      ["Manajemen 9 Akun Pegawai & Reset PIN", "Manage 9 Staff Accounts & PIN Reset"],
+      ["Kelola Akun & PIN", "Manage Accounts & PINs"],
+      ["Hak Akses & Peran", "Roles & Permissions"],
+      ["Buka Google Sheet", "Open Google Sheet"],
+      ["Simpan Konfigurasi PG", "Save PG Configuration"],
+      ["Konfigurasi Payment Gateway", "Payment Gateway Configuration"],
+      ["Laporan Pendapatan & Omzet", "Revenue & Sales Report"],
+      ["Riwayat Transaksi POS", "POS Transaction History"],
+      ["Database Pelanggan (CRM)", "Customer Database (CRM)"],
+      ["Inventori & Stok Produk", "Inventory & Product Stock"],
+      ["Voucher & Gift Card", "Vouchers & Gift Cards"],
+      ["Log Aktivitas & Audit", "Activity & Audit Log"],
+      ["Pengaturan Sistem", "System Settings"],
+      ["Ringkasan Eksekutif", "Executive Overview"],
+      // Table headers & labels
+      ["Artisan Barber", "Artisan Barber"],
+      ["Layanan Dikerjakan", "Services Completed"],
+      ["Produk Terjual", "Products Sold"],
+      ["Omzet Kotor", "Gross Revenue"],
+      ["Komisi Jasa", "Service Commission"],
+      ["Komisi Produk", "Product Commission"],
+      ["Uang Tip Diterima", "Tips Received"],
+      ["Total Payout Komisi", "Total Commission Payout"],
+      ["Nama Barber", "Barber Name"],
+      ["Status / Aksi", "Status / Action"],
+      ["Waktu (WIB)", "Time (WIB)"],
+      ["Durasi Kerja", "Work Duration"],
+      ["Tanggal", "Date"],
+      ["Pelanggan", "Guest"],
+      ["Layanan", "Services"],
+      ["Produk", "Products"],
+      ["Diskon", "Discount"],
+      ["Kembalian", "Change"],
+      ["Tunai", "Cash"],
+      ["Total Belanja", "Total Spend"],
+      ["Kunjungan", "Visits"],
+      ["Catatan", "Notes"],
+      ["Aksi", "Action"],
+      ["Harga", "Price"],
+      ["Stok", "Stock"],
+      ["Kategori", "Category"],
+      ["Ringkasan", "Overview"],
+      ["Pengaturan", "Settings"],
+      ["Laporan", "Reports"],
+      ["Absensi", "Attendance"],
+      ["Komisi", "Commission"],
+      ["Inventori", "Inventory"],
+      ["Katalog", "Catalog"],
+      ["Keranjang", "Cart"],
+      ["Belum Absen", "Not Clocked In"],
+      ["Absen Masuk", "Clock In"],
+      ["Absen Keluar", "Clock Out"],
+      ["Sedang Bertugas", "On Duty"],
+      ["Masuk:", "In:"],
+      ["Keluar:", "Out:"],
+      ["Profil Anda", "Your Profile"],
+      ["Menyinkronkan...", "Syncing..."],
+      ["Memuat data absensi...", "Loading attendance data..."],
+      ["Periode: Hari Ini", "Period: Today"],
+      ["Periode: 7 Hari Terakhir", "Period: Last 7 Days"],
+      ["Periode: Bulan Ini", "Period: This Month"],
+      ["Export CSV Akuntan", "Export Accountant CSV"],
+      ["Cetak Nota", "Print Receipt"],
+      ["Kirim WA", "Send WA"],
+      ["Tutup", "Close"],
+      ["Simpan", "Save"],
+      ["Batal", "Cancel"],
+      ["Hapus", "Delete"],
+      ["Tambah", "Add"],
+      ["Cari", "Search"],
+      ["Semua", "All"],
+      ["Aktif", "Active"],
+      ["Nonaktif", "Inactive"],
+      ["Selesai", "Completed"],
+      ["Menunggu", "Pending"],
+      ["Hari Ini", "Today"],
+      ["Bulan Ini", "This Month"],
+      ["Minggu Ini", "This Week"],
+      ["Peran:", "Role:"],
+      ["Kasir", "Cashier"],
+      ["Tamu", "Guest"],
+      ["Kursi", "Chair"],
+      ["Keluar", "Logout"]
+    ].sort((a, b) => b[0].length - a[0].length);
+
+    const __gwOrigTextMap = new WeakMap();
+    const __gwOrigPlaceholderMap = new WeakMap();
+    let __gwDomObs = null;
+    let __gwDomObsTimer = null;
+
+    function translateTextToEn(str) {
+      if (!str || !str.trim()) return str;
+      let out = str;
+      for (let i = 0; i < GW_EN_PHRASES.length; i++) {
+        const [idStr, enStr] = GW_EN_PHRASES[i];
+        if (out.includes(idStr)) {
+          out = out.split(idStr).join(enStr);
+        }
+      }
+      return out;
+    }
+
+    function applyFullDomTranslation(lang) {
+      if (!document.body) return;
+      const isEn = (lang === 'en');
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function(node) {
+          const p = node.parentElement;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') return NodeFilter.FILTER_REJECT;
+          if (p.hasAttribute('data-i18n')) return NodeFilter.FILTER_REJECT;
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let node;
+      while ((node = walker.nextNode())) {
+        if (isEn) {
+          if (!__gwOrigTextMap.has(node)) __gwOrigTextMap.set(node, node.nodeValue);
+          const orig = __gwOrigTextMap.get(node);
+          const translated = translateTextToEn(orig);
+          if (node.nodeValue !== translated) node.nodeValue = translated;
+        } else if (__gwOrigTextMap.has(node)) {
+          const orig = __gwOrigTextMap.get(node);
+          if (node.nodeValue !== orig) node.nodeValue = orig;
+        }
+      }
+
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+        if (el.hasAttribute('data-i18n-placeholder')) return;
+        if (isEn) {
+          if (!__gwOrigPlaceholderMap.has(el)) __gwOrigPlaceholderMap.set(el, el.getAttribute('placeholder') || '');
+          const orig = __gwOrigPlaceholderMap.get(el);
+          const tr = translateTextToEn(orig);
+          if (el.getAttribute('placeholder') !== tr) el.setAttribute('placeholder', tr);
+        } else if (__gwOrigPlaceholderMap.has(el)) {
+          el.setAttribute('placeholder', __gwOrigPlaceholderMap.get(el));
+        }
+      });
+
+      if (isEn && !__gwDomObs && typeof MutationObserver !== 'undefined') {
+        __gwDomObs = new MutationObserver(() => {
+          if (I18N.currentLang !== 'en') return;
+          clearTimeout(__gwDomObsTimer);
+          __gwDomObsTimer = setTimeout(() => applyFullDomTranslation('en'), 80);
+        });
+        __gwDomObs.observe(document.body, { childList: true, subtree: true });
+      }
     }
 
     // Role switcher handler (with PIN Elevation Protection)
