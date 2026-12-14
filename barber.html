@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,11 +9,9 @@
   <link rel="icon" type="image/png" href="assets/greenwood_monogram_cropped.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v35"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v38"></script>
   <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -30,11 +27,7 @@
       --green: #22c55e;
       --red: #ef4444;
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -42,7 +35,6 @@
       color: var(--text);
       min-height: 100vh;
     }
-
     body.light-mode {
       --bg: #f5f4ef;
       --surface: #ffffff;
@@ -64,7 +56,6 @@
       justify-content: center;
       padding: 20px;
     }
-
     .gate-card {
       width: 100%;
       max-width: 390px;
@@ -76,39 +67,11 @@
       color: #f3efe6;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
-
-    .gate-logo {
-      height: 48px;
-      margin-bottom: 10px;
-    }
-
-    .gate-title {
-      font-family: 'Lora', serif;
-      font-size: 21px;
-      color: var(--gold-bright);
-      margin: 0 0 4px;
-    }
-
-    .gate-sub {
-      font-size: 12.5px;
-      color: #9bb2a6;
-      margin: 0 0 20px;
-      line-height: 1.5;
-    }
-
-    .field-group {
-      text-align: left;
-      margin-bottom: 12px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 11.5px;
-      color: #b5c7bd;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-
+    .gate-logo { height: 48px; margin-bottom: 10px; }
+    .gate-title { font-family: 'Lora', serif; font-size: 21px; color: var(--gold-bright); margin: 0 0 4px; }
+    .gate-sub { font-size: 12.5px; color: #9bb2a6; margin: 0 0 20px; line-height: 1.5; }
+    .field-group { text-align: left; margin-bottom: 12px; }
+    .field-label { display: block; font-size: 11.5px; color: #b5c7bd; font-weight: 600; margin-bottom: 5px; }
     .input-ctrl {
       width: 100%;
       padding: 10px 12px;
@@ -119,16 +82,8 @@
       font-size: 13.5px;
       outline: none;
     }
-
-    body.light-mode .input-ctrl {
-      background: #ffffff;
-      color: #1c1917;
-    }
-
-    .input-ctrl:focus {
-      border-color: var(--gold-bright);
-    }
-
+    body.light-mode .input-ctrl { background: #ffffff; color: #1c1917; }
+    .input-ctrl:focus { border-color: var(--gold-bright); }
     .btn-gold {
       width: 100%;
       padding: 11px 16px;
@@ -140,25 +95,10 @@
       font-size: 13.5px;
       cursor: pointer;
     }
-
-    .gate-err {
-      display: none;
-      margin-top: 10px;
-      font-size: 12px;
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 6px;
-      padding: 8px;
-    }
+    .gate-err { display: none; margin-top: 10px; font-size: 12px; color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); border-radius: 6px; padding: 8px; }
 
     /* APP SHELL */
-    .app-shell {
-      display: none;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
+    .app-shell { display: none; flex-direction: column; min-height: 100vh; }
     .topbar {
       position: sticky;
       top: 0;
@@ -172,36 +112,11 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-left img {
-      height: 30px;
-    }
-
-    .brand-title {
-      font-family: 'Lora', serif;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--gold-bright);
-      line-height: 1.1;
-    }
-
-    .brand-meta {
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-left img { height: 30px; }
+    .brand-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 700; color: var(--gold-bright); line-height: 1.1; }
+    .brand-meta { font-size: 11px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .nav-tab {
       background: transparent;
       border: 1px solid var(--border);
@@ -215,19 +130,8 @@
       align-items: center;
       gap: 6px;
     }
-
-    .nav-tab.active {
-      background: rgba(197, 155, 72, 0.18);
-      border-color: var(--gold-bright);
-      color: var(--gold-bright);
-    }
-
-    body.light-mode .nav-tab.active {
-      background: #0d2b1d;
-      color: #fff;
-      border-color: #0d2b1d;
-    }
-
+    .nav-tab.active { background: rgba(197,155,72,0.18); border-color: var(--gold-bright); color: var(--gold-bright); }
+    body.light-mode .nav-tab.active { background: #0d2b1d; color: #fff; border-color: #0d2b1d; }
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
@@ -242,39 +146,13 @@
       align-items: center;
       gap: 5px;
     }
+    .btn-outline:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #e5b95f; }
+    .sync-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.65); }
 
-    .btn-outline:hover {
-      border-color: var(--gold-bright);
-      color: var(--gold-bright);
-    }
-
-    .sync-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      background: #e5b95f;
-    }
-
-    .sync-dot.live {
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
-    }
-
-    .main-wrap {
-      max-width: 1080px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 16px 18px 32px;
-    }
-
-    .view-panel {
-      display: none;
-    }
-
-    .view-panel.active {
-      display: block;
-    }
+    .main-wrap { max-width: 1080px; width: 100%; margin: 0 auto; padding: 16px 18px 32px; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
 
     /* HERO LIVE CHAIR CARD */
     .chair-hero {
@@ -289,16 +167,11 @@
       gap: 16px;
       flex-wrap: wrap;
     }
-
     .chair-hero.running {
       border-color: rgba(239, 68, 68, 0.7);
       background: linear-gradient(135deg, rgba(69, 10, 10, 0.32), var(--surface));
     }
-
-    body.light-mode .chair-hero.running {
-      background: #fef2f2;
-    }
-
+    body.light-mode .chair-hero.running { background: #fef2f2; }
     .hero-clock {
       font-family: monospace;
       font-size: 32px;
@@ -306,11 +179,7 @@
       color: #fca5a5;
       letter-spacing: 1px;
     }
-
-    body.light-mode .hero-clock {
-      color: #dc2626;
-    }
-
+    body.light-mode .hero-clock { color: #dc2626; }
     .status-pill {
       display: inline-block;
       font-size: 11px;
@@ -319,40 +188,13 @@
       border-radius: 999px;
       margin-bottom: 6px;
     }
-
-    .status-pill.ready {
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
-
-    .status-pill.running {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-    }
-
-    .status-pill.confirmed {
-      background: rgba(197, 155, 72, 0.18);
-      color: var(--gold-bright);
-      border: 1px solid rgba(197, 155, 72, 0.4);
-    }
-
-    .status-pill.done {
-      background: rgba(148, 163, 184, 0.18);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-    }
+    .status-pill.ready { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .status-pill.running { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .status-pill.confirmed { background: rgba(197,155,72,0.18); color: var(--gold-bright); border: 1px solid rgba(197,155,72,0.4); }
+    .status-pill.done { background: rgba(148,163,184,0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
 
     /* DATE PILLS & SCHEDULE CARDS */
-    .date-pills {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
+    .date-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
     .date-pill {
       padding: 5px 12px;
       border-radius: 999px;
@@ -363,20 +205,8 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .date-pill.active {
-      background: var(--gold);
-      color: #030c08;
-      border-color: var(--gold);
-    }
-
-    .appt-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
+    .date-pill.active { background: var(--gold); color: #030c08; border-color: var(--gold); }
+    .appt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .appt-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -387,94 +217,23 @@
       justify-content: space-between;
       gap: 10px;
     }
-
-    .appt-card.inprogress {
-      border-color: rgba(239, 68, 68, 0.65);
-    }
-
-    .panel-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
+    .appt-card.inprogress { border-color: rgba(239,68,68,0.65); }
+    .panel-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 
     /* 15-MIN CHAIR TIMELINE */
-    .timeline-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
-
-    .timeline-table th,
-    .timeline-table td {
-      padding: 7px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    .timeline-table th {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-
-    .slot-booked {
-      background: rgba(197, 155, 72, 0.16);
-      border-left: 3px solid var(--gold-bright);
-      padding: 6px 10px;
-      border-radius: 6px;
-    }
-
-    .slot-running {
-      background: rgba(239, 68, 68, 0.2);
-      border-left: 3px solid var(--red);
-      padding: 6px 10px;
-      border-radius: 6px;
-    }
-
-    .slot-done {
-      background: rgba(34, 197, 94, 0.14);
-      border-left: 3px solid var(--green);
-      padding: 6px 10px;
-      border-radius: 6px;
-    }
-
-    .slot-ready {
-      color: #4ade80;
-      opacity: 0.55;
-      font-size: 11.5px;
-    }
+    .timeline-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .timeline-table th, .timeline-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .timeline-table th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .slot-booked { background: rgba(197,155,72,0.16); border-left: 3px solid var(--gold-bright); padding: 6px 10px; border-radius: 6px; }
+    .slot-running { background: rgba(239,68,68,0.2); border-left: 3px solid var(--red); padding: 6px 10px; border-radius: 6px; }
+    .slot-done { background: rgba(34,197,94,0.14); border-left: 3px solid var(--green); padding: 6px 10px; border-radius: 6px; }
+    .slot-ready { color: #4ade80; opacity: 0.55; font-size: 11.5px; }
 
     /* METRICS & MODAL */
-    .metrics-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .metric-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-    }
-
-    .metric-lbl {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .metric-val {
-      font-family: 'Lora', serif;
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--gold-bright);
-      margin-top: 4px;
-    }
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .metric-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-family: 'Lora', serif; font-size: 24px; font-weight: 700; color: var(--gold-bright); margin-top: 4px; }
 
     .modal-bg {
       display: none;
@@ -486,7 +245,6 @@
       justify-content: center;
       padding: 16px;
     }
-
     .modal-box {
       width: 100%;
       max-width: 480px;
@@ -497,137 +255,51 @@
       border-radius: 12px;
       padding: 20px;
     }
-
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .modal-head h3 {
-      margin: 0;
-      font-family: 'Lora', serif;
-      color: var(--gold-bright);
-      font-size: 17px;
-    }
-
-    .btn-close {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 20px;
-      cursor: pointer;
-    }
-
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
+    .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
     /* SOP #2: Highlight changed booking cards */
-    .appt-card.changed-highlight {
-      border-color: #f59e0b !important;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
-    }
-
-    .changed-pill {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 800;
-      background: rgba(245, 158, 11, 0.22);
-      color: #fde047;
-      border: 1px solid #f59e0b;
-    }
-
+    .appt-card.changed-highlight { border-color: #f59e0b !important; box-shadow: 0 0 18px rgba(245, 158, 11, 0.35); }
+    .changed-pill { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px; font-size:10px; font-weight:800; background:rgba(245,158,11,0.22); color:#fde047; border:1px solid #f59e0b; }
     /* SOP #3: Consultation panel inside live chair hero */
     .consult-panel {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(8, 28, 18, 0.9);
-      border: 1.5px solid var(--gold);
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(8, 28, 18, 0.9); border: 1.5px solid var(--gold);
     }
-
-    .consult-chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 8px 0 10px;
-    }
-
+    .consult-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
     .consult-toggle {
-      padding: 8px 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
-
     .consult-toggle.active {
-      background: rgba(197, 155, 72, 0.24);
-      border-color: var(--gold-bright);
-      color: var(--gold-bright);
+      background: rgba(197, 155, 72, 0.24); border-color: var(--gold-bright); color: var(--gold-bright);
     }
-
     .btn-consult-done {
-      background: linear-gradient(135deg, #22c55e, #16a34a);
-      color: #041509;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-weight: 800;
-      font-size: 13.5px;
-      cursor: pointer;
+      background: linear-gradient(135deg, #22c55e, #16a34a); color: #041509;
+      border: none; border-radius: 8px; padding: 10px 18px; font-weight: 800; font-size: 13.5px; cursor: pointer;
     }
-
     /* SOP #5: Full-screen check-in alert overlay */
     .checkin-alert-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9500;
+      position: fixed; inset: 0; z-index: 9500;
       background: rgba(4, 15, 10, 0.94);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
+      display: none; align-items: center; justify-content: center; padding: 24px;
     }
-
     .checkin-alert-card {
-      width: 100%;
-      max-width: 520px;
-      text-align: center;
+      width: 100%; max-width: 520px; text-align: center;
       background: linear-gradient(160deg, #103322, #071910);
-      border: 3px solid #f59e0b;
-      border-radius: 18px;
-      padding: 34px 28px;
+      border: 3px solid #f59e0b; border-radius: 18px; padding: 34px 28px;
       box-shadow: 0 0 60px rgba(245, 158, 11, 0.45);
     }
-
     .checkin-alert-guest {
-      font-family: 'Lora', serif;
-      font-size: 38px;
-      font-weight: 700;
-      color: #fff;
-      margin: 12px 0 6px;
+      font-family: 'Lora', serif; font-size: 38px; font-weight: 700; color: #fff; margin: 12px 0 6px;
     }
-
     .btn-pickup {
-      margin-top: 22px;
-      width: 100%;
-      padding: 16px 20px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #c59b48, #e6c278);
-      color: #07140d;
-      font-size: 18px;
-      font-weight: 800;
-      cursor: pointer;
+      margin-top: 22px; width: 100%; padding: 16px 20px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #c59b48, #e6c278); color: #07140d;
+      font-size: 18px; font-weight: 800; cursor: pointer;
     }
   </style>
 </head>
-
 <body>
 
   <!-- LOGIN GATE -->
@@ -635,18 +307,15 @@
     <div class="gate-card">
       <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
       <h1 class="gate-title">Stasiun Kursi Barber</h1>
-      <p class="gate-sub">Masuk dengan akun pribadi Anda (<code>barber1</code>–<code>barber3</code>) untuk melihat
-        antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
+      <p class="gate-sub">Masuk dengan akun pribadi Anda (<code>barber1</code>–<code>barber3</code>) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
       <form id="barberLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
         <div class="field-group">
           <label class="field-label" for="loginUser">Username Barber</label>
-          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3"
-            autocapitalize="none" autocomplete="off" required>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3" autocapitalize="none" autocomplete="off" required>
         </div>
         <div class="field-group">
           <label class="field-label" for="loginPin">PIN Pribadi</label>
-          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16"
-            autocomplete="new-password" required>
+          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16" autocomplete="new-password" required>
         </div>
         <button type="submit" class="btn-gold">Masuk ke Stasiun Kursi</button>
         <div class="gate-err" id="loginErr"></div>
@@ -674,19 +343,14 @@
       </div>
 
       <nav class="nav-tabs">
-        <button type="button" class="nav-tab active" id="navSchedule" onclick="switchView('schedule')">📅 Jadwal Kursi
-          Saya</button>
+        <button type="button" class="nav-tab active" id="navSchedule" onclick="switchView('schedule')">📅 Jadwal Kursi Saya</button>
         <button type="button" class="nav-tab" id="navCards" onclick="switchView('cards')">🪞 Kartu Tamu Saya</button>
-        <button type="button" class="nav-tab" id="navShift" onclick="switchView('shift')">💰 Absensi &amp;
-          Komisi</button>
+        <button type="button" class="nav-tab" id="navShift" onclick="switchView('shift')">💰 Absensi &amp; Komisi</button>
       </nav>
 
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <select id="adminChairPreview" class="input-ctrl"
-          style="display:none; width:auto; padding:5px 9px; font-size:12px;"
-          onchange="onAdminChairChange(this.value)"></select>
-        <button type="button" class="btn-outline" onclick="openIncidentModal()"
-          style="border-color:rgba(239,68,68,0.5); color:#fca5a5;">⚠️ Lapor Kejadian</button>
+        <select id="adminChairPreview" class="input-ctrl" style="display:none; width:auto; padding:5px 9px; font-size:12px;" onchange="onAdminChairChange(this.value)"></select>
+        <button type="button" class="btn-outline" onclick="openIncidentModal()" style="border-color:rgba(239,68,68,0.5); color:#fca5a5;">⚠️ Lapor Kejadian</button>
         <button type="button" class="btn-outline" onclick="syncFromCloud(true)">🔄 Sync</button>
         <button type="button" class="btn-outline" onclick="toggleTheme()" id="btnTheme">☀️ Terang</button>
         <a href="estate-records.html" class="btn-outline" id="btnBackAdmin" style="display:none;">🏛️ Back-Office</a>
@@ -699,10 +363,8 @@
       <div class="chair-hero" id="liveChairHero">
         <div>
           <span class="status-pill ready" id="heroStatusPill">🟢 Kursi Siap</span>
-          <h2 id="heroGuestTitle" style="margin:0 0 4px; font-family:'Lora',serif; font-size:21px;">Menunggu Konfirmasi
-            Kedatangan di Resepsionis</h2>
-          <div id="heroGuestMeta" style="font-size:13px; color:var(--muted);">Timer otomatis menyala saat
-            Kasir/Resepsionis konfirmasi tamu datang, dan otomatis berhenti setelah pembayaran di Kasir.</div>
+          <h2 id="heroGuestTitle" style="margin:0 0 4px; font-family:'Lora',serif; font-size:21px;">Menunggu Konfirmasi Kedatangan di Resepsionis</h2>
+          <div id="heroGuestMeta" style="font-size:13px; color:var(--muted);">Timer otomatis menyala saat Kasir/Resepsionis konfirmasi tamu datang, dan otomatis berhenti setelah pembayaran di Kasir.</div>
         </div>
         <div id="heroRightBox" style="text-align:right;"></div>
       </div>
@@ -710,39 +372,22 @@
       <!-- VIEW 1: JADWAL KURSI SAYA -->
       <section class="view-panel active" id="view-schedule">
         <div class="metrics-row">
-          <div class="metric-card">
-            <div class="metric-lbl">Total Jadwal Kursi Anda</div>
-            <div class="metric-val" id="mTotal">0</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-lbl">Jadwal Hari Ini</div>
-            <div class="metric-val" id="mToday">0</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-lbl">Selesai Hari Ini / Total</div>
-            <div class="metric-val" id="mDone" style="color:var(--green);">0</div>
-          </div>
+          <div class="metric-card"><div class="metric-lbl">Total Jadwal Kursi Anda</div><div class="metric-val" id="mTotal">0</div></div>
+          <div class="metric-card"><div class="metric-lbl">Jadwal Hari Ini</div><div class="metric-val" id="mToday">0</div></div>
+          <div class="metric-card"><div class="metric-lbl">Selesai Hari Ini / Total</div><div class="metric-val" id="mDone" style="color:var(--green);">0</div></div>
         </div>
 
         <div class="date-pills" id="datePillsRow"></div>
         <div class="appt-list" id="apptCardsList"></div>
 
         <div class="panel-box">
-          <div
-            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:15.5px;"
-              id="timelineTitle">Timeline Kursi (Interval 15 Menit)</strong>
-            <input type="date" id="datePicker" class="input-ctrl" style="width:auto; padding:5px 10px; font-size:12px;"
-              onchange="onDatePickerChange(this.value)">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:15.5px;" id="timelineTitle">Timeline Kursi (Interval 15 Menit)</strong>
+            <input type="date" id="datePicker" class="input-ctrl" style="width:auto; padding:5px 10px; font-size:12px;" onchange="onDatePickerChange(this.value)">
           </div>
           <div style="overflow-x:auto;">
             <table class="timeline-table">
-              <thead>
-                <tr>
-                  <th style="width:85px;">Jam</th>
-                  <th id="timelineColHeader">Status Kursi</th>
-                </tr>
-              </thead>
+              <thead><tr><th style="width:85px;">Jam</th><th id="timelineColHeader">Status Kursi</th></tr></thead>
               <tbody id="timelineBody"></tbody>
             </table>
           </div>
@@ -751,32 +396,24 @@
 
       <!-- VIEW 2: KARTU TAMU SAYA (PRIVASI: NO HP DISAMARKAN) -->
       <section class="view-panel" id="view-cards">
-        <div
-          style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
           <div>
-            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">🪞 Kartu Tamu &amp;
-              Catatan Potongan</strong>
-            <div style="font-size:12px; color:var(--muted);">Khusus tamu di kursi Anda. Nomor HP tamu disamarkan
-              otomatis demi privasi.</div>
+            <strong style="font-family:'Lora',serif; font-size:18px; color:var(--gold-bright);">🪞 Kartu Tamu &amp; Catatan Potongan</strong>
+            <div style="font-size:12px; color:var(--muted);">Khusus tamu di kursi Anda. Nomor HP tamu disamarkan otomatis demi privasi.</div>
           </div>
-          <input type="text" id="cardSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;"
-            placeholder="🔍 Cari nama tamu..." oninput="renderCardsView()">
+          <input type="text" id="cardSearch" class="input-ctrl" style="width:220px; padding:7px 10px; font-size:12px;" placeholder="🔍 Cari nama tamu..." oninput="renderCardsView()">
         </div>
         <div class="appt-list" id="guestCardsGrid"></div>
       </section>
 
       <!-- VIEW 3: ABSENSI & KOMISI PRIBADI -->
       <section class="view-panel" id="view-shift">
-        <div class="panel-box"
-          style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="panel-box" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
-            <strong style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);"
-              id="attStaffName">Absensi Harian</strong>
-            <div id="attStaffMeta" style="font-size:12.5px; color:var(--muted); margin-top:4px;">Status kehadiran Anda
-              hari ini.</div>
+            <strong style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);" id="attStaffName">Absensi Harian</strong>
+            <div id="attStaffMeta" style="font-size:12.5px; color:var(--muted); margin-top:4px;">Status kehadiran Anda hari ini.</div>
           </div>
-          <button type="button" class="btn-gold" style="width:auto; padding:10px 20px;" id="btnClockToggle"
-            onclick="handleToggleClock()">Clock-In Shift</button>
+          <button type="button" class="btn-gold" style="width:auto; padding:10px 20px;" id="btnClockToggle" onclick="handleToggleClock()">Clock-In Shift</button>
         </div>
 
         <div class="metrics-row" id="commMetricsRow"></div>
@@ -787,8 +424,7 @@
   <!-- SOP #5: FULL-SCREEN CHECK-IN ALERT OVERLAY -->
   <div id="checkinAlertOverlay" class="checkin-alert-overlay">
     <div class="checkin-alert-card">
-      <div style="font-size:13px; text-transform:uppercase; letter-spacing:1.4px; color:#fde047; font-weight:800;">🔔
-        Tamu Anda Telah Tiba di Resepsionis</div>
+      <div style="font-size:13px; text-transform:uppercase; letter-spacing:1.4px; color:#fde047; font-weight:800;">🔔 Tamu Anda Telah Tiba di Resepsionis</div>
       <div class="checkin-alert-guest" id="checkinAlertGuestName">Tamu</div>
       <div style="font-size:15px; color:var(--gold-bright); font-weight:700;" id="checkinAlertService">The Cut</div>
       <button type="button" class="btn-pickup" onclick="confirmBarberPickup()">👋 Saya Jemput</button>
@@ -816,13 +452,11 @@
         </div>
         <div class="field-group">
           <label class="field-label" for="incDesc">Apa yang Terjadi *</label>
-          <textarea id="incDesc" class="input-ctrl" rows="3" placeholder="Jelaskan kronologi singkat..."
-            required></textarea>
+          <textarea id="incDesc" class="input-ctrl" rows="3" placeholder="Jelaskan kronologi singkat..." required></textarea>
         </div>
         <div class="field-group">
           <label class="field-label" for="incAction">Tindakan yang Diambil</label>
-          <textarea id="incAction" class="input-ctrl" rows="2"
-            placeholder="Penanganan di tempat / obat / kompensasi..."></textarea>
+          <textarea id="incAction" class="input-ctrl" rows="2" placeholder="Penanganan di tempat / obat / kompensasi..."></textarea>
         </div>
         <button type="submit" class="btn-gold">Simpan ke Log Kejadian</button>
       </form>
@@ -862,7 +496,7 @@
           osc.start(ctx.currentTime + idx * 0.14);
           osc.stop(ctx.currentTime + idx * 0.14 + 0.30);
         });
-      } catch (e) { }
+      } catch (e) {}
     }
 
     function esc(s) {
@@ -1102,17 +736,17 @@
       });
 
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
-        GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => { });
+        GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
       }
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => { });
+        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
       }
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
         GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
           if (syncRes && (syncRes.cards || syncRes.accounts)) {
             renderAll();
           }
-        }).catch(() => { });
+        }).catch(() => {});
       }
     }
 
@@ -1332,7 +966,7 @@
       const pillDates = showDates.length > 0 ? showDates : sortedDates.slice(-5);
       pillsEl.innerHTML = pillDates.length
         ? `<span style="font-size:12px; color:var(--muted); font-weight:600;">Tanggal Terjadwal:</span>` +
-        pillDates.map(dk => `<button type="button" class="date-pill ${dk === selectedDateKey ? 'active' : ''}" onclick="pickDate('${dk}')">${formatDateShort(dk)} (${dateCounts[dk]})</button>`).join('')
+          pillDates.map(dk => `<button type="button" class="date-pill ${dk === selectedDateKey ? 'active' : ''}" onclick="pickDate('${dk}')">${formatDateShort(dk)} (${dateCounts[dk]})</button>`).join('')
         : `<span style="font-size:12px; color:var(--muted);">Belum ada jadwal mendatang di kursi Anda.</span>`;
 
       const dayList = mine.filter(b => b.dateKey === selectedDateKey).sort((a, b) => (a.timeSlot || '').localeCompare(b.timeSlot || ''));
@@ -1566,12 +1200,11 @@
     }, 1000);
     setTimeout(() => {
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => { });
+        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
       }
     }, 1200);
 
     function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
   </script>
 </body>
-
 </html>
