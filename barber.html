@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261210_v32"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261210_v32"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261210_v32"></script>
+  <script src="assets/config.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -258,6 +258,46 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h3 { margin: 0; font-family: 'Lora', serif; color: var(--gold-bright); font-size: 17px; }
     .btn-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+    /* SOP #2: Highlight changed booking cards */
+    .appt-card.changed-highlight { border-color: #f59e0b !important; box-shadow: 0 0 18px rgba(245, 158, 11, 0.35); }
+    .changed-pill { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px; font-size:10px; font-weight:800; background:rgba(245,158,11,0.22); color:#fde047; border:1px solid #f59e0b; }
+    /* SOP #3: Consultation panel inside live chair hero */
+    .consult-panel {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(8, 28, 18, 0.9); border: 1.5px solid var(--gold);
+    }
+    .consult-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+    .consult-toggle {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .consult-toggle.active {
+      background: rgba(197, 155, 72, 0.24); border-color: var(--gold-bright); color: var(--gold-bright);
+    }
+    .btn-consult-done {
+      background: linear-gradient(135deg, #22c55e, #16a34a); color: #041509;
+      border: none; border-radius: 8px; padding: 10px 18px; font-weight: 800; font-size: 13.5px; cursor: pointer;
+    }
+    /* SOP #5: Full-screen check-in alert overlay */
+    .checkin-alert-overlay {
+      position: fixed; inset: 0; z-index: 9500;
+      background: rgba(4, 15, 10, 0.94);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .checkin-alert-card {
+      width: 100%; max-width: 520px; text-align: center;
+      background: linear-gradient(160deg, #103322, #071910);
+      border: 3px solid #f59e0b; border-radius: 18px; padding: 34px 28px;
+      box-shadow: 0 0 60px rgba(245, 158, 11, 0.45);
+    }
+    .checkin-alert-guest {
+      font-family: 'Lora', serif; font-size: 38px; font-weight: 700; color: #fff; margin: 12px 0 6px;
+    }
+    .btn-pickup {
+      margin-top: 22px; width: 100%; padding: 16px 20px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #c59b48, #e6c278); color: #07140d;
+      font-size: 18px; font-weight: 800; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -267,15 +307,15 @@
     <div class="gate-card">
       <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
       <h1 class="gate-title">Stasiun Kursi Barber</h1>
-      <p class="gate-sub">Masuk dengan akun pribadi Anda (`barber1`–`barber4`) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
+      <p class="gate-sub">Masuk dengan akun pribadi Anda (<code>barber1</code>–<code>barber3</code>) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
       <form id="barberLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
         <div class="field-group">
           <label class="field-label" for="loginUser">Username Barber</label>
-          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3" autocapitalize="none" required>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3" autocapitalize="none" autocomplete="off" required>
         </div>
         <div class="field-group">
           <label class="field-label" for="loginPin">PIN Pribadi</label>
-          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16" required>
+          <input id="loginPin" class="input-ctrl" type="password" placeholder="••••" maxlength="16" autocomplete="new-password" required>
         </div>
         <button type="submit" class="btn-gold">Masuk ke Stasiun Kursi</button>
         <div class="gate-err" id="loginErr"></div>
@@ -297,7 +337,7 @@
           <div class="brand-meta">
             <span id="stationChairBadge">Kursi Privat</span> &bull;
             <span class="sync-dot" id="syncDot"></span>
-            <span id="syncLabel">Menyinkronkan...</span>
+            <span id="syncLabel">Sinkron Cloud</span>
           </div>
         </div>
       </div>
@@ -310,6 +350,7 @@
 
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <select id="adminChairPreview" class="input-ctrl" style="display:none; width:auto; padding:5px 9px; font-size:12px;" onchange="onAdminChairChange(this.value)"></select>
+        <button type="button" class="btn-outline" onclick="openIncidentModal()" style="border-color:rgba(239,68,68,0.5); color:#fca5a5;">⚠️ Lapor Kejadian</button>
         <button type="button" class="btn-outline" onclick="syncFromCloud(true)">🔄 Sync</button>
         <button type="button" class="btn-outline" onclick="toggleTheme()" id="btnTheme">☀️ Terang</button>
         <a href="estate-records.html" class="btn-outline" id="btnBackAdmin" style="display:none;">🏛️ Back-Office</a>
@@ -380,6 +421,48 @@
     </main>
   </div>
 
+  <!-- SOP #5: FULL-SCREEN CHECK-IN ALERT OVERLAY -->
+  <div id="checkinAlertOverlay" class="checkin-alert-overlay">
+    <div class="checkin-alert-card">
+      <div style="font-size:13px; text-transform:uppercase; letter-spacing:1.4px; color:#fde047; font-weight:800;">🔔 Tamu Anda Telah Tiba di Resepsionis</div>
+      <div class="checkin-alert-guest" id="checkinAlertGuestName">Tamu</div>
+      <div style="font-size:15px; color:var(--gold-bright); font-weight:700;" id="checkinAlertService">The Cut</div>
+      <button type="button" class="btn-pickup" onclick="confirmBarberPickup()">👋 Saya Jemput</button>
+    </div>
+  </div>
+
+  <!-- SOP #15: MODAL LAPOR KELUHAN / KEJADIAN -->
+  <div class="modal-bg" id="modalIncident">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚠️ Catat Keluhan Tamu / Kejadian</h3>
+        <button type="button" class="btn-close" onclick="closeModal('modalIncident')">&times;</button>
+      </div>
+      <form onsubmit="submitBarberIncident(event)">
+        <div class="field-group">
+          <label class="field-label" for="incType">Jenis</label>
+          <select id="incType" class="input-ctrl">
+            <option value="Keluhan Tamu">Keluhan Tamu</option>
+            <option value="Kejadian / Insiden (mis. tergores)">Kejadian / Insiden (mis. tamu tergores)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="incGuest">Nama Tamu</label>
+          <input id="incGuest" class="input-ctrl" type="text" placeholder="Nama tamu terkait" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="incDesc">Apa yang Terjadi *</label>
+          <textarea id="incDesc" class="input-ctrl" rows="3" placeholder="Jelaskan kronologi singkat..." required></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="incAction">Tindakan yang Diambil</label>
+          <textarea id="incAction" class="input-ctrl" rows="2" placeholder="Penanganan di tempat / obat / kompensasi..."></textarea>
+        </div>
+        <button type="submit" class="btn-gold">Simpan ke Log Kejadian</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
     let currentBookings = [];
@@ -390,6 +473,31 @@
     let userPickedDate = false;
     let syncTimer = null;
     let clockTimer = null;
+    let prevBookingFingerprints = {};
+    let changedBookingCodes = new Set();
+    let alertedCheckinCodes = new Set();
+    let pendingAlertBooking = null;
+    let consultDraft = { bookingCode: '', addons: [], shaveOrTrim: '' };
+
+    function playStationAlertSound() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [784, 1046.5, 1318.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.30);
+        });
+      } catch (e) {}
+    }
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -484,6 +592,10 @@
           window.location.href = 'kasir.html';
           return;
         }
+        if (res.account.role === 'Bellboy') {
+          window.location.href = 'bellboy.html';
+          return;
+        }
         errEl.style.display = 'none';
         enterBarberStation(res.account);
       } finally {
@@ -497,13 +609,13 @@
       sessionStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem('greenwood_authenticated_role');
       GreenwoodAdminDB.clearActiveAccount();
-      document.getElementById('appShell').style.display = 'none';
-      document.getElementById('gateOverlay').style.display = 'flex';
-      document.getElementById('loginPin').value = '';
+      window.location.reload();
     }
 
     function enterBarberStation(acc) {
-      document.getElementById('gateOverlay').style.display = 'none';
+      // Security checklist #5: remove hidden login form from DOM after login so saved PIN cannot sit on shared terminal
+      const gate = document.getElementById('gateOverlay');
+      if (gate) gate.remove();
       document.getElementById('appShell').style.display = 'flex';
       userPickedDate = false;
       selectedDateKey = null;
@@ -586,21 +698,42 @@
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
       if (dot) dot.className = 'sync-dot';
-      if (lbl && isManual) lbl.textContent = 'Memuat jadwal...';
+      if (lbl && isManual) lbl.textContent = 'Menyinkronkan...';
 
       GreenwoodBookingStore.syncFromCloud().then(res => {
         if (res && res.status === 'success') {
-          currentBookings = res.bookings || [];
+          const prevInitialized = Object.keys(prevBookingFingerprints).length > 0;
+          const nextBookings = res.bookings || [];
+          const nextFp = {};
+          nextBookings.forEach(b => {
+            if (!b || !b.bookingCode) return;
+            const fp = `${b.dateKey}|${b.timeSlot}|${b.status}|${b.assignedBarberId || b.assignedBarberName}|${b.serviceName}`;
+            nextFp[b.bookingCode] = fp;
+            if (prevInitialized && prevBookingFingerprints[b.bookingCode] && prevBookingFingerprints[b.bookingCode] !== fp) {
+              changedBookingCodes.add(b.bookingCode);
+            } else if (prevInitialized && !prevBookingFingerprints[b.bookingCode]) {
+              changedBookingCodes.add(b.bookingCode);
+            }
+          });
+          prevBookingFingerprints = nextFp;
+          currentBookings = nextBookings;
           currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
           if (dot) dot.className = 'sync-dot live';
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (lbl) lbl.textContent = `Terhubung (${t})`;
+          if (lbl) lbl.textContent = `Sinkron Cloud (${t})`;
           renderAll();
         } else if (lbl) {
-          lbl.textContent = 'Mode Lokal';
+          if (dot) dot.className = 'sync-dot err';
+          lbl.textContent = 'Menyambung ulang...';
         }
-      }).catch(() => { if (lbl) lbl.textContent = 'Mode Lokal'; });
+      }).catch(() => {
+        if (dot) dot.className = 'sync-dot err';
+        if (lbl) lbl.textContent = 'Menyambung ulang...';
+      });
 
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
+        GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
+      }
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
         GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
           if (syncRes && (syncRes.cards || syncRes.accounts)) {
@@ -636,6 +769,85 @@
       renderShiftView();
     }
 
+    function checkCheckinAlert(running) {
+      if (!running || !running.bookingCode) {
+        const ov = document.getElementById('checkinAlertOverlay');
+        if (ov) ov.style.display = 'none';
+        pendingAlertBooking = null;
+        return;
+      }
+      const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(running.bookingCode) : null;
+      const alreadyPickedUp = Boolean(prep && (prep.pickupAt || prep.consultationDoneAt));
+      if (!alreadyPickedUp && !alertedCheckinCodes.has(running.bookingCode)) {
+        alertedCheckinCodes.add(running.bookingCode);
+        pendingAlertBooking = running;
+        document.getElementById('checkinAlertGuestName').textContent = running.guestName || 'Tamu';
+        document.getElementById('checkinAlertService').textContent = `${running.serviceName || running.packageName || 'The Cut'} · ${activeChairLabel}`;
+        document.getElementById('checkinAlertOverlay').style.display = 'flex';
+        playStationAlertSound();
+      }
+    }
+
+    function confirmBarberPickup() {
+      const ov = document.getElementById('checkinAlertOverlay');
+      if (ov) ov.style.display = 'none';
+      if (!pendingAlertBooking) return;
+      const b = pendingAlertBooking;
+      pendingAlertBooking = null;
+      if (GreenwoodAdminDB.savePrepOrder) {
+        GreenwoodAdminDB.savePrepOrder({
+          bookingCode: b.bookingCode,
+          chairId: activeBarberId,
+          barberName: activeBarberName,
+          guestFirstName: String(b.guestName || 'Tamu').split(/\s+/)[0],
+          serviceName: b.packageName || b.serviceName || 'The Cut',
+          startedAt: b.startedAt || Date.now(),
+          pickupAt: Date.now(),
+          status: 'PICKING_UP'
+        }, true);
+      }
+      renderAll();
+    }
+
+    function toggleConsultAddon(addonName) {
+      const idx = consultDraft.addons.indexOf(addonName);
+      if (idx >= 0) consultDraft.addons.splice(idx, 1);
+      else consultDraft.addons.push(addonName);
+      renderLiveHero(getMyBookings());
+    }
+
+    function selectConsultShaveTrim(choice) {
+      consultDraft.shaveOrTrim = choice;
+      renderLiveHero(getMyBookings());
+    }
+
+    function submitConsultationDone(bookingCode) {
+      const b = currentBookings.find(x => x && x.bookingCode === bookingCode);
+      if (!b) return;
+      const svcLow = String(b.packageName || b.serviceName || '').toLowerCase();
+      const needsShaveChoice = (svcLow.includes('shave') || svcLow.includes('trim')) && !svcLow.includes('ritual');
+      if (needsShaveChoice && !consultDraft.shaveOrTrim) {
+        alert('Pilih Shave atau Trim terlebih dahulu sebelum klik Konsultasi selesai.');
+        return;
+      }
+      const existingPrep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(bookingCode) : null;
+      GreenwoodAdminDB.savePrepOrder({
+        bookingCode: bookingCode,
+        chairId: activeBarberId,
+        barberName: activeBarberName,
+        guestFirstName: String(b.guestName || 'Tamu').split(/\s+/)[0],
+        serviceName: b.packageName || b.serviceName || 'The Cut',
+        addons: consultDraft.addons.slice(),
+        shaveOrTrim: consultDraft.shaveOrTrim || '',
+        startedAt: b.startedAt || Date.now(),
+        pickupAt: (existingPrep && existingPrep.pickupAt) || Date.now(),
+        consultationDoneAt: Date.now(),
+        bellboyReadyAt: 0,
+        status: 'CONSULTATION_DONE'
+      }, true);
+      renderAll();
+    }
+
     function renderLiveHero(mine) {
       const running = mine.find(b => String(b.status || '').toLowerCase() === 'in-progress');
       const hero = document.getElementById('liveChairHero');
@@ -644,10 +856,22 @@
       const meta = document.getElementById('heroGuestMeta');
       const right = document.getElementById('heroRightBox');
 
+      checkCheckinAlert(running);
+
       if (running) {
         hero.classList.add('running');
+        const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(running.bookingCode) : null;
+        if (consultDraft.bookingCode !== running.bookingCode) {
+          consultDraft = {
+            bookingCode: running.bookingCode,
+            addons: prep && Array.isArray(prep.addons) ? prep.addons.slice() : [],
+            shaveOrTrim: (prep && prep.shaveOrTrim) || ''
+          };
+        }
         pill.className = 'status-pill running';
-        pill.textContent = '⏱ SEDANG DIKERJAKAN (DIKONFIRMASI RESEPSIONIS)';
+        pill.textContent = prep && prep.consultationDoneAt
+          ? (prep.bellboyReadyAt ? '✓ KONSULTASI SELESAI • BELLBOY SIAP' : '🔔 KONSULTASI SELESAI • DIKIRIM KE BELLBOY & KASIR')
+          : '⏱ SEDANG DIKERJAKAN (DIKONFIRMASI RESEPSIONIS)';
         title.textContent = `${running.guestName || 'Tamu'} · ${running.serviceName || running.packageName || 'The Cut'}`;
         const noteStr = (running.guestNotes && running.guestNotes !== '-') ? ` • Catatan Booking: "${running.guestNotes}"` : '';
         const foundCust = GreenwoodAdminDB.findCustomerForBooking
@@ -665,8 +889,41 @@
                ${hosp.drinkPreference ? `<div style="color:var(--muted); margin-top:2px;">☕ ${esc(hosp.drinkPreference)} &bull; ${hosp.chatPreference === 'chatty' ? '💬 Ramah' : '🤫 Tenang'}</div>` : ''}
              </div>`
           : `<div style="margin-top:8px; padding:7px 10px; border-radius:8px; background:rgba(197,155,72,0.08); border:1px dashed var(--border); font-size:11.5px; color:var(--muted);">✂️ Belum ada Formula Detail Potongan tersimpan — klik <strong>Buka Kartu Tamu &amp; Detail Potongan</strong> untuk mengisi 12 field resep &amp; foto 4 sudut.</div>`;
-        meta.innerHTML = `<div>Kode: <strong>${esc(running.bookingCode)}</strong> &bull; Est. ${running.totalDuration || 45} mnt${esc(noteStr)} — Otomatis berhenti sesudah bayar di Kasir.</div>${cutBriefHtml}`;
+
+        // SOP #3: Consultation add-on toggles + Shave/Trim choice + Konsultasi selesai button
+        const svcLow = String(running.packageName || running.serviceName || '').toLowerCase();
+        const isRitual = svcLow.includes('ritual');
+        const isCutShave = svcLow.includes('cut') && (svcLow.includes('shave') || svcLow.includes('trim'));
+        const needsShaveTrim = (svcLow.includes('shave') || svcLow.includes('trim')) && !isRitual;
+        const availableAddons = [];
+        if (!isRitual) {
+          if (!isCutShave) availableAddons.push('Back & Shoulder Massage');
+          availableAddons.push('Black Mask', 'Hair Spa');
+        }
         const safeCode = String(running.bookingCode).replace(/'/g, "\\'");
+        const consultHtml = `
+          <div class="consult-panel">
+            <div style="font-weight:800; font-size:12.5px; color:var(--gold-bright);">📋 Konfirmasi Layanan &amp; Add-on (Kirim ke Bellboy &amp; Tagihan Kasir)</div>
+            ${needsShaveTrim ? `
+              <div style="margin-top:6px; font-size:11.5px; color:var(--muted);">Pilihan Cukur (Wajib untuk Shave / Trim):</div>
+              <div class="consult-chip-row">
+                <button type="button" class="consult-toggle ${consultDraft.shaveOrTrim === 'Shave' ? 'active' : ''}" onclick="selectConsultShaveTrim('Shave')">🪒 Shave (Cukur Bersih)</button>
+                <button type="button" class="consult-toggle ${consultDraft.shaveOrTrim === 'Trim' ? 'active' : ''}" onclick="selectConsultShaveTrim('Trim')">✂️ Trim (Rapikan Janggut)</button>
+              </div>` : ''}
+            ${availableAddons.length > 0 ? `
+              <div style="margin-top:4px; font-size:11.5px; color:var(--muted);">Tambahan Add-on:</div>
+              <div class="consult-chip-row">
+                ${availableAddons.map(a => `<button type="button" class="consult-toggle ${consultDraft.addons.includes(a) ? 'active' : ''}" onclick="toggleConsultAddon('${a}')">${consultDraft.addons.includes(a) ? '✓ ' : '+ '}${a}</button>`).join('')}
+              </div>` : `<div style="margin-top:6px; font-size:12px; color:#86efac;">Semua add-on sudah termasuk di paket The Ritual.</div>`}
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-consult-done" onclick="submitConsultationDone('${safeCode}')">
+                ${prep && prep.consultationDoneAt ? '✓ Perbarui Konsultasi Selesai' : '✓ Konsultasi selesai'}
+              </button>
+              ${prep && prep.consultationDoneAt ? `<span style="font-size:11.5px; color:#86efac;">Terkirim ke papan Bellboy &amp; Open Bill Kasir</span>` : ''}
+            </div>
+          </div>`;
+
+        meta.innerHTML = `<div>Kode: <strong>${esc(running.bookingCode)}</strong> &bull; Est. ${running.totalDuration || 50} mnt${esc(noteStr)} — Otomatis berhenti sesudah bayar di Kasir.</div>${cutBriefHtml}${consultHtml}`;
         right.innerHTML = `
           <div class="hero-clock" data-started-at="${running.startedAt || Date.now()}">${formatElapsed(running.startedAt || Date.now())}</div>
           <button type="button" class="btn-outline" style="margin-top:6px; border-color:var(--gold-bright); color:var(--gold-bright);" onclick="openCardFromBooking('${safeCode}')">✂️ Kartu Tamu &amp; Detail Potongan</button>
@@ -713,18 +970,19 @@
         cardsEl.innerHTML = dayList.map(b => {
           const st = String(b.status || 'Confirmed').toLowerCase();
           const pillCls = st === 'in-progress' ? 'running' : (st === 'completed' ? 'done' : 'confirmed');
-          const pillTxt = st === 'in-progress' ? `⏱ Berjalan` : (st === 'completed' ? `✓ Selesai (${b.actualDuration || b.totalDuration || 45} mnt)` : 'Terkonfirmasi');
+          const pillTxt = st === 'in-progress' ? `⏱ Berjalan` : (st === 'completed' ? `✓ Selesai (${b.actualDuration || b.totalDuration || 50} mnt)` : 'Terkonfirmasi');
           const safeCode = String(b.bookingCode).replace(/'/g, "\\'");
           const noteStr = (b.guestNotes && b.guestNotes !== '-') ? b.guestNotes : '';
+          const isChanged = changedBookingCodes.has(b.bookingCode);
           return `
-            <div class="appt-card ${st === 'in-progress' ? 'inprogress' : ''}">
+            <div class="appt-card ${st === 'in-progress' ? 'inprogress' : ''} ${isChanged ? 'changed-highlight' : ''}" onclick="if(changedBookingCodes.delete('${safeCode}')) renderAll()">
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                  <strong style="font-size:15.5px;">${esc(b.guestName || 'Tamu')}</strong>
+                  <strong style="font-size:15.5px;">${esc(b.guestName || 'Tamu')}${isChanged ? '<span class="changed-pill">Diubah</span>' : ''}</strong>
                   <span class="status-pill ${pillCls}" style="margin:0;">${pillTxt}</span>
                 </div>
                 <div style="font-size:13px; color:var(--gold-bright); font-weight:600; margin-top:4px;">
-                  ${esc(b.timeSlot || '')} WIB &bull; Est. ${b.totalDuration || 45} mnt
+                  ${esc(b.timeSlot || '')} WIB &bull; Est. ${b.totalDuration || 50} mnt
                 </div>
                 <div style="font-size:12px; color:var(--muted); margin-top:4px;">
                   ✂️ ${esc(b.serviceName || b.packageName || 'The Cut')}<br>
@@ -753,7 +1011,7 @@
         const parts = String(b.timeSlot || '10:00').split(':').map(Number);
         const startMins = (parts[0] || 10) * 60 + (parts[1] || 0);
         const idx = Math.max(0, Math.min(slots.length - 1, Math.floor((startMins - 600) / 15)));
-        const dur = GreenwoodBookingStore.getEffectiveBookingDuration ? GreenwoodBookingStore.getEffectiveBookingDuration(b) : (b.totalDuration || 45);
+        const dur = GreenwoodBookingStore.getEffectiveBookingDuration ? GreenwoodBookingStore.getEffectiveBookingDuration(b) : (b.totalDuration || 50);
         const span = Math.max(1, Math.min(slots.length - idx, Math.ceil(dur / 15)));
         if (!occ[idx]) {
           occ[idx] = { type: 'start', b, span };
@@ -775,7 +1033,7 @@
               <div class="${cls}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                 <div>
                   <strong>${esc(b.guestName || 'Tamu')}</strong> &bull; ${esc(b.serviceName || b.packageName || 'The Cut')}
-                  <div style="font-size:11px; color:var(--muted);">${esc(b.bookingCode)} &bull; Est. ${b.totalDuration || 45} mnt</div>
+                  <div style="font-size:11px; color:var(--muted);">${esc(b.bookingCode)} &bull; Est. ${b.totalDuration || 50} mnt</div>
                 </div>
                 <button type="button" class="btn-outline" style="font-size:11px;" onclick="openCardFromBooking('${safeCode}')">🪞 Kartu</button>
               </div>
@@ -878,13 +1136,38 @@
       }
 
       const report = GreenwoodAdminDB.getCommissionReport ? GreenwoodAdminDB.getCommissionReport('month') : [];
-      const myComm = (Array.isArray(report) ? report : Object.values(report || {})).find(r => r.staffId === activeBarberId || String(r.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      const myComm = (Array.isArray(report) ? report : Object.values(report || {})).find(r => r.staffId === activeBarberId || String(r.staffName || r.name || '').toLowerCase() === activeBarberName.toLowerCase());
+      const svcRate = myComm ? myComm.serviceCommissionRate : 10;
       document.getElementById('commMetricsRow').innerHTML = `
-        <div class="metric-card"><div class="metric-lbl">Layanan Bulan Ini</div><div class="metric-val">${myComm ? (myComm.servicesCount || 0) : 0}</div></div>
-        <div class="metric-card"><div class="metric-lbl">Komisi Jasa (${myComm ? myComm.serviceCommissionRate : 40}%)</div><div class="metric-val">${rupiah(myComm ? myComm.earnedServiceCommission : 0)}</div></div>
-        <div class="metric-card"><div class="metric-lbl">Tip Diterima</div><div class="metric-val">${rupiah(myComm ? myComm.totalTips : 0)}</div></div>
+        <div class="metric-card"><div class="metric-lbl">Layanan Bulan Ini</div><div class="metric-val">${myComm ? (myComm.totalServicesDone || myComm.servicesCount || 0) : 0}</div></div>
+        <div class="metric-card"><div class="metric-lbl">Komisi Jasa (${svcRate}% • Khusus Layanan)</div><div class="metric-val">${rupiah(myComm ? myComm.earnedServiceCommission : 0)}</div></div>
         <div class="metric-card"><div class="metric-lbl">Total Payout Bulan Ini</div><div class="metric-val" style="color:var(--green);">${rupiah(myComm ? myComm.totalPayoutCommission : 0)}</div></div>
       `;
+    }
+
+    function openIncidentModal() {
+      const running = getMyBookings().find(b => String(b.status || '').toLowerCase() === 'in-progress');
+      document.getElementById('incGuest').value = running ? (running.guestName || '') : '';
+      document.getElementById('incDesc').value = '';
+      document.getElementById('incAction').value = '';
+      document.getElementById('modalIncident').style.display = 'flex';
+    }
+
+    function submitBarberIncident(e) {
+      e.preventDefault();
+      try {
+        GreenwoodAdminDB.addIncident({
+          type: document.getElementById('incType').value,
+          guestName: document.getElementById('incGuest').value.trim(),
+          staffName: activeBarberName,
+          description: document.getElementById('incDesc').value.trim(),
+          actionTaken: document.getElementById('incAction').value.trim()
+        });
+        closeModal('modalIncident');
+        alert('Kejadian / keluhan berhasil dicatat dan dikirim ke Manager & Owner.');
+      } catch (err) {
+        alert(err.message || 'Gagal menyimpan kejadian.');
+      }
     }
 
     function handleToggleClock() {

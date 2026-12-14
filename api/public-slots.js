@@ -46,7 +46,7 @@ function toPiiFreeSlot(raw) {
     barberId,
     assignedBarberId: barberId,
     assignedBarberName: barberId === 'jay' ? 'Jay' : (barberId === 'aden' ? 'Aden' : (barberId === 'nando' ? 'Nando' : barberRaw || 'Jay')),
-    totalDuration: Math.max(15, Math.min(240, Number(raw.totalDuration) || 45)),
+    totalDuration: Math.max(15, Math.min(240, Number(raw.totalDuration) || 50)),
     status: st,
     startedAt: Number(raw.startedAt) > 0 ? Number(raw.startedAt) : null,
     completedAt: Number(raw.completedAt) > 0 ? Number(raw.completedAt) : null,

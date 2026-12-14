@@ -63,12 +63,12 @@ const GREENWOOD_CONFIG = {
       name_id: "The Cut",
       tagline_id: "Pangkas rambut utama & konsultasi cermin",
       tagline_en: "Signature haircut & mirror consultation",
-      duration: 45,
+      duration: 50,
       price: 240000,
       components: ["haircut", "wash", "styling"],
       badge: "",
-      summary: "Our flagship. We listen first, then take 45 minutes to make you look as good as you deserve.",
-      summary_id: "Layanan pangkas rambut utama kami. Kami mendengarkan keinginan Anda terlebih dahulu di depan cermin, lalu meluangkan 45 menit penuh untuk hasil terbaik.",
+      summary: "Our flagship. We listen first, then take 50 minutes to make you look as good as you deserve.",
+      summary_id: "Layanan pangkas rambut utama kami. Kami mendengarkan keinginan Anda terlebih dahulu di depan cermin, lalu meluangkan 50 menit penuh untuk hasil terbaik.",
       steps: [
         "A conversation at the mirror; nothing is cut until we agree",
         "Cold towel",
@@ -119,7 +119,7 @@ const GREENWOOD_CONFIG = {
       name_id: "The Cut & Shave / Trim",
       tagline_id: "Pangkas rambut, cukur/janggut & pijat 15 menit",
       tagline_en: "Haircut, shave or trim & 15-min massage",
-      duration: 75,
+      duration: 80,
       price: 420000,
       components: ["haircut", "wash", "styling", "shave", "massage"],
       badge: "",
@@ -144,7 +144,7 @@ const GREENWOOD_CONFIG = {
       name_id: "The Ritual",
       tagline_id: "Paket lengkap: pangkas, cukur, spa rambut & masker",
       tagline_en: "Complete cut, shave, hair spa & black mask",
-      duration: 95,
+      duration: 100,
       price: 590000,
       components: ["haircut", "wash", "styling", "shave", "massage", "scalp", "mask"],
       badge: "",
@@ -417,7 +417,7 @@ const GreenwoodBookingStore = {
   },
 
   // Get dynamic slot list for duration (following client feedback: interval 15 menit dari buka sampai tutup)
-  // Ensures last slot allows completion before 20:00 (e.g. 45 min cut -> last slot 19:15, 95 min ritual -> last slot 18:25)
+  // Ensures last slot allows completion by 20:00 (e.g. 50 min cut -> last slot 19:10, 100 min ritual -> last slot 18:20)
   getSlotsForDuration: function(totalDurationMinutes) {
     const openH = GREENWOOD_CONFIG.hours.openHour; // 10
     const closeH = GREENWOOD_CONFIG.hours.closeHour; // 20
@@ -437,10 +437,9 @@ const GreenwoodBookingStore = {
       cur += step;
     }
 
-    // Always include the maximum latest start time if not already present
-    // For 95 min Ritual: 1200 - 95 = 1105 min (18:25 WIB)
+    // Also include the exact latest start time if it aligns on a 5-min mark and ends <= 20:00
     const latestSlotStr = toTimeStr(maxStartMins);
-    if (!slots.includes(latestSlotStr) && maxStartMins >= startMins) {
+    if (!slots.includes(latestSlotStr) && maxStartMins >= startMins && (maxStartMins % 5 === 0)) {
       slots.push(latestSlotStr);
       // Sort chronologically
       slots.sort((a, b) => {
@@ -467,10 +466,10 @@ const GreenwoodBookingStore = {
 
   // Compute effective slot duration in minutes (supports Early-Release & Overrun Auto-Extend)
   getEffectiveBookingDuration: function(b) {
-    if (!b) return 45;
+    if (!b) return 50;
     const st = (b.status || '').toLowerCase();
     if (st === 'cancelled' || st === 'no-show') return 0;
-    const standardDur = Number(b.totalDuration) || 45;
+    const standardDur = Number(b.totalDuration) || 50;
 
     if (st === 'completed' && typeof b.actualDuration === 'number' && b.actualDuration > 0) {
       return b.actualDuration;
@@ -496,7 +495,7 @@ const GreenwoodBookingStore = {
 
     const parts = String(b.timeSlot || '10:00').split(':').map(Number);
     const schedStart = (parts[0] || 0) * 60 + (parts[1] || 0);
-    const standardDur = Number(b.totalDuration) || 45;
+    const standardDur = Number(b.totalDuration) || 50;
     const refNow = typeof nowMs === 'number' ? nowMs : Date.now();
     const startParts = b.startedAt ? this._epochToWibParts(b.startedAt) : null;
     const hasSameDayStart = Boolean(startParts && startParts.dateKey === b.dateKey);
@@ -554,15 +553,15 @@ const GreenwoodBookingStore = {
   // Estimate standard SOP duration (minutes) from package/service title when not explicitly provided
   inferStandardDuration: function(serviceName) {
     const s = String(serviceName || '').toLowerCase();
-    let base = 45;
-    if (s.includes('ritual')) return 95;
-    if (s.includes('cut') && (s.includes('shave') || s.includes('trim'))) base = 75;
+    let base = 50;
+    if (s.includes('ritual')) return 100;
+    if (s.includes('cut') && (s.includes('shave') || s.includes('trim'))) base = 80;
     else if (s.includes('shave') || s.includes('trim') || s.includes('beard')) base = 30;
-    else base = 45;
+    else base = 50;
 
     if (s.includes('black mask') || s.includes('mask')) base += 20;
     if (s.includes('hair spa') || s.includes('spa')) base += 20;
-    if ((s.includes('massage') || s.includes('pijat')) && base < 75) base += 15;
+    if ((s.includes('massage') || s.includes('pijat')) && base < 80) base += 15;
     return base;
   },
 
@@ -663,8 +662,8 @@ const GreenwoodBookingStore = {
       if (nb.linkedBookingCode) {
         posClosureMap.set(nb.linkedBookingCode, {
           receiptNumber: nb.bookingCode,
-          actualDuration: nb.linkedActualDuration || nb.actualDuration || nb.totalDuration || 45,
-          totalDuration: nb.linkedStandardDuration || nb.totalDuration || 45,
+          actualDuration: nb.linkedActualDuration || nb.actualDuration || nb.totalDuration || 50,
+          totalDuration: nb.linkedStandardDuration || nb.totalDuration || 50,
           completedAt: nb.timestamp || Date.now()
         });
       }
@@ -820,7 +819,7 @@ const GreenwoodBookingStore = {
       if (item.startedAt) {
         actualMins = Math.max(1, Math.round((now - Number(item.startedAt)) / 60000));
       } else {
-        actualMins = Number(item.totalDuration) || 45;
+        actualMins = Number(item.totalDuration) || 50;
       }
     }
     item.status = 'Completed';
@@ -841,7 +840,7 @@ const GreenwoodBookingStore = {
     let sumActual = 0, sumStandard = 0, fasterCount = 0, onTimeCount = 0, overrunCount = 0;
 
     completed.forEach(b => {
-      const std = Number(b.totalDuration) || 45;
+      const std = Number(b.totalDuration) || 50;
       const act = Number(b.actualDuration);
       const diff = act - std;
       sumActual += act;
@@ -896,16 +895,55 @@ const GreenwoodBookingStore = {
     };
   },
 
+  // Helper: check if a YYYY-MM-DD dateKey falls on a closed day (Tuesday = 2)
+  isClosedDateKey: function(dateKey) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) return false;
+    const [y, m, d] = String(dateKey).split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const closed = (GREENWOOD_CONFIG && GREENWOOD_CONFIG.hours && Array.isArray(GREENWOOD_CONFIG.hours.closedDays))
+      ? GREENWOOD_CONFIG.hours.closedDays : [2];
+    return closed.includes(dt.getDay());
+  },
+
+  // Validate a booking candidate against all SOP rules: Tuesday closed, 20:00 close, no overlap
+  validateBookingRule: function(dateKey, timeSlotStr, totalDurationMinutes, barberId) {
+    if (this.isClosedDateKey(dateKey)) {
+      return { ok: false, reason: 'Greenwood Barbers tutup setiap hari Selasa. Pilih hari lain.' };
+    }
+    const [startH, startM] = String(timeSlotStr || '10:00').split(':').map(Number);
+    const startMins = (startH || 0) * 60 + (startM || 0);
+    const dur = Math.max(15, Number(totalDurationMinutes) || 50);
+    const endMins = startMins + dur;
+    const openMins = (GREENWOOD_CONFIG.hours.openHour || 10) * 60;
+    const closeMins = (GREENWOOD_CONFIG.hours.closeHour || 20) * 60;
+    if (startMins < openMins) {
+      return { ok: false, reason: `Jam buka mulai ${GREENWOOD_CONFIG.hours.openTime} WIB.` };
+    }
+    if (endMins > closeMins) {
+      const pad = n => String(n).padStart(2, '0');
+      const endStr = `${pad(Math.floor(endMins / 60))}:${pad(endMins % 60)}`;
+      return { ok: false, reason: `Sesi berdurasi ${dur} mnt mulai ${timeSlotStr} berakhir pukul ${endStr} WIB (melebihi jam tutup 20:00 WIB).` };
+    }
+    if (!this.isSlotAvailable(dateKey, timeSlotStr, dur, barberId || 'any')) {
+      return { ok: false, reason: `Bentrok dengan jadwal barber lain pada ${timeSlotStr} WIB. Pilih jam atau barber lain.` };
+    }
+    return { ok: true, reason: '' };
+  },
+
   // Verify availability for date, time slot, duration, and barber (Live 15-min Early-Release & Overrun Sync)
   isSlotAvailable: function(dateKey, timeSlotStr, totalDurationMinutes, barberId) {
+    // 0. Block Tuesdays (parlour closed)
+    if (this.isClosedDateKey(dateKey)) {
+      return false;
+    }
     // 1. Check closing time (20:00). If start + duration exceeds 20:00, slot is unavailable
     const [startH, startM] = timeSlotStr.split(':').map(Number);
     const startMinutesFromMidnight = startH * 60 + startM;
     const endMinutesFromMidnight = startMinutesFromMidnight + totalDurationMinutes;
     const closingMinutes = GREENWOOD_CONFIG.hours.closeHour * 60; // 20:00 = 1200 mins
 
-    if (endMinutesFromMidnight > closingMinutes) {
-      return false; // Exceeds parlour closing time
+    if (startMinutesFromMidnight < (GREENWOOD_CONFIG.hours.openHour * 60) || endMinutesFromMidnight > closingMinutes) {
+      return false; // Outside parlour hours
     }
 
     const localB = this.getBookings() || [];

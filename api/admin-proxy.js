@@ -24,10 +24,13 @@ const ALLOWED_GET_ACTIONS = {
   get_bookings: ['Owner', 'Manager', 'Cashier', 'Barber'],
   get_ledger: ['Owner', 'Manager', 'Cashier'],
   get_guest_cards: ['Owner', 'Manager', 'Cashier', 'Barber'],
-  get_accounts: ['Owner', 'Manager', 'Cashier', 'Barber'],
+  get_accounts: ['Owner', 'Manager', 'Cashier', 'Barber', 'Bellboy'],
   get_pg_transactions: ['Owner', 'Manager', 'Cashier'],
   get_vouchers: ['Owner', 'Manager', 'Cashier'],
-  get_attendance: ['Owner', 'Manager', 'Cashier', 'Barber'],
+  get_attendance: ['Owner', 'Manager', 'Cashier', 'Barber', 'Bellboy'],
+  get_prep_board: ['Owner', 'Manager', 'Cashier', 'Barber', 'Bellboy'],
+  get_incidents: ['Owner', 'Manager', 'Cashier', 'Barber'],
+  get_shift_events: ['Owner', 'Manager', 'Cashier'],
   health: ['Owner', 'Manager'],
   status: ['Owner', 'Manager'],
   trigger_passive_reminders: ['Owner', 'Manager']
@@ -44,7 +47,10 @@ const ALLOWED_POST_ACTIONS = {
   delete_voucher: ['Owner', 'Manager'],
   redeem_voucher: ['Owner', 'Manager', 'Cashier'],
   log_moderation_event: ['Owner', 'Manager', 'Cashier'],
-  log_attendance: ['Owner', 'Manager', 'Cashier', 'Barber']
+  log_attendance: ['Owner', 'Manager', 'Cashier', 'Barber', 'Bellboy'],
+  save_prep_order: ['Owner', 'Manager', 'Cashier', 'Barber', 'Bellboy'],
+  save_incident: ['Owner', 'Manager', 'Cashier', 'Barber'],
+  save_shift_event: ['Owner', 'Manager', 'Cashier']
 };
 
 const BLOCKED_ACTIONS = ['clear_all_bookings'];
@@ -105,6 +111,25 @@ module.exports = async function handler(req, res) {
       // Never leak pinHash to non-Owner browsers
       if (action === 'get_accounts' && data && Array.isArray(data.accounts)) {
         data.accounts = data.accounts.map(sanitizeAccountForClient);
+      }
+
+      // Bellboy privacy isolation: strictly strip any phone/email/price/notes fields if ever present
+      if (auth.session.role === 'Bellboy' && action === 'get_prep_board' && data && Array.isArray(data.orders)) {
+        data.orders = data.orders.map(o => ({
+          bookingCode: o.bookingCode,
+          chairId: o.chairId,
+          barberName: o.barberName,
+          guestFirstName: String(o.guestFirstName || 'Tamu').split(/\s+/)[0],
+          serviceName: o.serviceName,
+          addons: Array.isArray(o.addons) ? o.addons : [],
+          shaveOrTrim: o.shaveOrTrim || '',
+          startedAt: Number(o.startedAt) || 0,
+          pickupAt: Number(o.pickupAt) || 0,
+          consultationDoneAt: Number(o.consultationDoneAt) || 0,
+          bellboyReadyAt: Number(o.bellboyReadyAt) || 0,
+          status: o.status || '',
+          updatedAt: Number(o.updatedAt) || 0
+        }));
       }
 
       res.status(200).json(data);

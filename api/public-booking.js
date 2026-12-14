@@ -66,6 +66,38 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    // Enforce SOP booking rules server-side:
+    // 1. Closed Tuesdays (dayOfWeek === 2)
+    const [yy, mm, dd] = dateKey.split('-').map(Number);
+    const localDateObj = new Date(yy, mm - 1, dd);
+    if (localDateObj.getDay() === 2) {
+      res.status(400).json({ status: 'error', error: 'Greenwood Barbers tutup setiap hari Selasa. Silakan pilih hari lain.' });
+      return;
+    }
+    // 2. Compute authoritative SOP duration & enforce 20:00 closing deadline
+    const svcLow = String(body.packageName || body.serviceName || '').toLowerCase();
+    let baseDur = 50;
+    if (svcLow.includes('ritual')) baseDur = 100;
+    else if (svcLow.includes('cut') && (svcLow.includes('shave') || svcLow.includes('trim'))) baseDur = 80;
+    else if (svcLow.includes('shave') || svcLow.includes('trim') || svcLow.includes('beard')) baseDur = 30;
+    const addonsStr = String(body.addons || '').toLowerCase();
+    let addonDur = 0;
+    if (!svcLow.includes('ritual')) {
+      if ((addonsStr.includes('massage') || addonsStr.includes('pijat')) && baseDur < 80) addonDur += 15;
+      if (addonsStr.includes('mask')) addonDur += 20;
+      if (addonsStr.includes('spa')) addonDur += 20;
+    }
+    const effectiveDur = Math.max(baseDur + addonDur, Math.min(240, Number(body.totalDuration) || 0));
+    const [sh, sm] = timeSlot.split(':').map(Number);
+    const startMins = (sh * 60) + sm;
+    if (startMins < 600 || (startMins + effectiveDur) > 1200) {
+      res.status(400).json({
+        status: 'error',
+        error: `Jadwal selesai melebihi jam tutup 20:00 WIB (durasi ${effectiveDur} mnt). Pilih slot lebih awal.`
+      });
+      return;
+    }
+
     // Smart rate-limit:
     // - Authenticated staff (e.g. Cashier rebooking at desk): 60 / 10 min safety cap
     // - Public guest: max 3 / 10 min per phone number AND 15 / 10 min per shared IP (shop/office Wi-Fi safe)

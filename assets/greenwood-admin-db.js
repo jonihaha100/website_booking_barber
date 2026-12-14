@@ -32,7 +32,11 @@
     ACCOUNTS: DB_PREFIX + 'accounts_v1',
     ACTIVE_ACCOUNT_SESSION: 'greenwood_active_account_v1',
     PG_TRANSACTIONS: DB_PREFIX + 'pg_transactions_v1',
-    OPEN_BILLS: DB_PREFIX + 'open_bills_v1'
+    OPEN_BILLS: DB_PREFIX + 'open_bills_v1',
+    PREP_BOARD: DB_PREFIX + 'prep_board_v1',
+    INCIDENTS: DB_PREFIX + 'incidents_v1',
+    SHIFT_EVENTS: DB_PREFIX + 'shift_events_v1',
+    SHIFT_ROTATION: DB_PREFIX + 'shift_rotation_v1'
   };
 
   // Synchronous pure-JS SHA-256 (per-username salted PIN hashing; works identically on HTTP & HTTPS)
@@ -131,15 +135,14 @@
   function buildDefaultAccounts() {
     const nowIso = new Date().toISOString();
     const defs = [
-      { username: 'owner',   displayName: 'Owner',                    jobTitle: 'Owner (Super Admin)',  role: 'Owner',   shiftLabel: 'Akses Penuh',             barberId: '',             chair: '-' },
-      { username: 'manager', displayName: 'Store Manager',            jobTitle: 'Store Manager',        role: 'Manager', shiftLabel: 'Operasional Penuh',       barberId: '',             chair: '-' },
-      { username: 'kasir1',  displayName: 'Kasir Shift 1',            jobTitle: 'Kasir Shift 1 (Pagi)', role: 'Cashier', shiftLabel: 'Shift 1 (10:00 - 15:00)', barberId: '',             chair: 'Meja Kasir' },
-      { username: 'kasir2',  displayName: 'Kasir Shift 2',            jobTitle: 'Kasir Shift 2 (Sore)', role: 'Cashier', shiftLabel: 'Shift 2 (15:00 - 20:00)', barberId: '',             chair: 'Meja Kasir' },
-      { username: 'barber1', displayName: 'Jay',                      jobTitle: 'Barber 1',             role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-jay',   chair: 'Kursi #1', active: true },
-      { username: 'barber2', displayName: 'Aden',                     jobTitle: 'Barber 2',             role: 'Barber',  shiftLabel: '12:00 - 20:00',           barberId: 'barber-aden',  chair: 'Kursi #2', active: true },
-      { username: 'barber3', displayName: 'Nando',                    jobTitle: 'Barber 3',             role: 'Barber',  shiftLabel: '10:00 - 18:00',           barberId: 'barber-nando', chair: 'Kursi #3', active: true },
-      { username: 'barber4', displayName: 'Slot Barber 4 (Cadangan)', jobTitle: 'Barber 4 (Cadangan)',  role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot4', chair: 'Kursi #4', active: false },
-      { username: 'barber5', displayName: 'Slot Barber 5 (Cadangan)', jobTitle: 'Barber 5 (Cadangan)',  role: 'Barber',  shiftLabel: 'Nonaktif Sementara',      barberId: 'barber-slot5', chair: 'Kursi #5', active: false }
+      { username: 'owner',   displayName: 'Owner',         jobTitle: 'Owner (Super Admin)',  role: 'Owner',   shiftLabel: 'Akses Penuh',        barberId: '',             chair: '-',            active: true },
+      { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager',        role: 'Manager', shiftLabel: 'Operasional Penuh',  barberId: '',             chair: '-',            active: true },
+      { username: 'kasir1',  displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1',        role: 'Cashier', shiftLabel: 'Bergilir Mingguan',  barberId: '',             chair: 'Meja Kasir',   active: true },
+      { username: 'kasir2',  displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2',        role: 'Cashier', shiftLabel: 'Bergilir Mingguan',  barberId: '',             chair: 'Meja Kasir',   active: true },
+      { username: 'bellboy', displayName: 'Bellboy',       jobTitle: 'Bellboy / Prep Board', role: 'Bellboy', shiftLabel: '10:30 - 20:00',      barberId: '',             chair: 'Prep Station', active: true },
+      { username: 'barber1', displayName: 'Jay',           jobTitle: 'Barber 1',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-jay',   chair: 'Kursi #1',     active: true },
+      { username: 'barber2', displayName: 'Aden',          jobTitle: 'Barber 2',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-aden',  chair: 'Kursi #2',     active: true },
+      { username: 'barber3', displayName: 'Nando',         jobTitle: 'Barber 3',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-nando', chair: 'Kursi #3',     active: true }
     ];
     return defs.map(d => ({
       username: d.username,
@@ -181,12 +184,13 @@
   const SEED_STAFF = [
     {
       id: "barber-jay",
+      username: "barber1",
       name: "Jay",
       role: "Barber",
       phone: "081991153322",
-      serviceCommissionRate: 45,
-      productCommissionRate: 10,
-      shift: "10:00 - 18:00",
+      serviceCommissionRate: 10,
+      productCommissionRate: 0,
+      shift: "09:30 - 20:00",
       offDays: ["Tuesday"],
       isClockedIn: false,
       clockInTime: null,
@@ -195,12 +199,13 @@
     },
     {
       id: "barber-aden",
+      username: "barber2",
       name: "Aden",
       role: "Barber",
       phone: "081991153322",
-      serviceCommissionRate: 40,
-      productCommissionRate: 10,
-      shift: "12:00 - 20:00",
+      serviceCommissionRate: 10,
+      productCommissionRate: 0,
+      shift: "09:30 - 20:00",
       offDays: ["Tuesday"],
       isClockedIn: false,
       clockInTime: null,
@@ -209,12 +214,13 @@
     },
     {
       id: "barber-nando",
+      username: "barber3",
       name: "Nando",
       role: "Barber",
       phone: "081991153322",
-      serviceCommissionRate: 40,
-      productCommissionRate: 10,
-      shift: "10:00 - 18:00",
+      serviceCommissionRate: 10,
+      productCommissionRate: 0,
+      shift: "09:30 - 20:00",
       offDays: ["Tuesday"],
       isClockedIn: false,
       clockInTime: null,
@@ -404,7 +410,51 @@
         guest_card_rapport_add: true, // Read and add topics
         guest_card_personal_notes: true, // Own notes only
         guest_card_manager_notes: false,
-        team_gainshare_view: true // Client spec: gainshare visible to all
+        team_gainshare_view: false
+      }
+    },
+    Bellboy: {
+      id: "Bellboy",
+      name: "Bellboy",
+      badge: "Prep Station",
+      title: "🔔 Bellboy (Papan Persiapan)",
+      subtitle: "Papan Persiapan Alat & Handuk (Tanpa Harga/Kontak)",
+      description: "Melihat kartu kursi aktif (nama depan tamu, layanan, add-on, Shave/Trim, waktu mulai), menekan tombol Siap, dan absen masuk/keluar.",
+      isSuperAdmin: false,
+      permissions: {
+        pos_view: false,
+        pos_create: false,
+        pos_discount: false,
+        pos_tip: false,
+        pos_void: false,
+        pos_inventory: false,
+        pos_shift: false,
+        crm_view: false,
+        crm_notes: false,
+        crm_phone: false,
+        crm_create: false,
+        crm_export: false,
+        booking_view: false,
+        booking_create: false,
+        booking_edit: false,
+        booking_cancel: false,
+        staff_clockin: true,
+        staff_comm_self: false,
+        staff_comm_all: false,
+        staff_comm_export: false,
+        analytics_view: false,
+        analytics_export: false,
+        settings_sandbox: false,
+        settings_passkey: false,
+        settings_roles: false,
+        guest_card_view: false,
+        guest_card_photo_upload: false,
+        guest_card_photo_delete: false,
+        guest_card_hospitality_edit: false,
+        guest_card_rapport_add: false,
+        guest_card_personal_notes: false,
+        guest_card_manager_notes: false,
+        team_gainshare_view: false
       }
     }
   };
@@ -461,11 +511,51 @@
           branchName: "Kota Baru Parahyangan (KBP)",
           branchId: DEFAULT_BRANCH_ID,
           passiveThresholdDays: 35,
-          defaultServiceCommission: 45,
-          defaultProductCommission: 10,
+          defaultServiceCommission: 10,
+          defaultProductCommission: 0,
+          enableBarberTips: false,
+          breakEvenTarget: 0,
+          targetAvgTicket: 0,
           gcalSyncEnabled: true,
           waReminderEnabled: true
         });
+      }
+      // SOP 2027 migration: commission 10% services only, tips disabled everywhere, bellboy account added, barber4-5 retired
+      const SOP_2027_MIG_KEY = 'greenwood_sop_2027_v1_done';
+      if (localStorage.getItem(SOP_2027_MIG_KEY) !== 'done') {
+        try {
+          const curCfg = getStorage(KEYS.CONFIG, {}) || {};
+          curCfg.defaultServiceCommission = 10;
+          curCfg.defaultProductCommission = 0;
+          curCfg.enableBarberTips = false;
+          if (curCfg.breakEvenTarget === undefined || curCfg.breakEvenTarget === 35000000) curCfg.breakEvenTarget = 0;
+          if (curCfg.targetAvgTicket === undefined || curCfg.targetAvgTicket === 380000) curCfg.targetAvgTicket = 0;
+          setStorage(KEYS.CONFIG, curCfg);
+
+          const curStaff = getStorage(KEYS.STAFF, SEED_STAFF);
+          if (Array.isArray(curStaff)) {
+            const nextStaff = curStaff.map(s => Object.assign({}, s, {
+              serviceCommissionRate: 10,
+              productCommissionRate: 0,
+              shift: '09:30 - 20:00'
+            }));
+            setStorage(KEYS.STAFF, nextStaff);
+          }
+
+          const curAccs = getStorage(KEYS.ACCOUNTS, []);
+          if (Array.isArray(curAccs) && curAccs.length > 0) {
+            const cleaned = curAccs.filter(a => a && a.username !== 'barber4' && a.username !== 'barber5');
+            if (!cleaned.some(a => a.username === 'bellboy')) {
+              cleaned.splice(4, 0, {
+                username: 'bellboy', displayName: 'Bellboy', jobTitle: 'Bellboy / Prep Board',
+                role: 'Bellboy', shiftLabel: '10:30 - 20:00', barberId: '', chair: 'Prep Station',
+                pinHash: '', active: true, updatedAt: new Date().toISOString(), updatedBy: 'system'
+              });
+            }
+            setStorage(KEYS.ACCOUNTS, cleaned);
+          }
+          localStorage.setItem(SOP_2027_MIG_KEY, 'done');
+        } catch (sopErr) {}
       }
       if (!localStorage.getItem(KEYS.SANDBOX)) {
         setStorage(KEYS.SANDBOX, {
@@ -889,13 +979,17 @@
       const receiptNum = `RCP-${dateStr}-${String(countToday).padStart(2, '0')}`;
       const txId = `TX-${dateStr}-${String(countToday).padStart(3, '0')}`;
 
-      // Ambil rasio komisi barber
+      // Ambil rasio komisi barber (SOP: default 10% hanya dari omzet layanan setelah diskon; produk 0%, tanpa tip)
+      const cfg = this.getConfig ? this.getConfig() : {};
       const staffList = this.getStaff();
       const barber = staffList.find(s => s.id === txData.barberId || s.name === txData.barberName);
-      const servRate = barber ? (barber.serviceCommissionRate || 40) : 40;
-      const prodRate = barber ? (barber.productCommissionRate || 10) : 10;
+      const configuredSvcRate = Number(cfg.defaultServiceCommission);
+      const servRate = (!isNaN(configuredSvcRate) && configuredSvcRate >= 0)
+        ? configuredSvcRate
+        : (barber && typeof barber.serviceCommissionRate === 'number' ? barber.serviceCommissionRate : 10);
+      const prodRate = 0; // SOP #6: produk tidak mendapat komisi
 
-      // Hitung komisi jasa dan produk
+      // Hitung omzet jasa & produk
       let serviceSubtotal = 0;
       let productSubtotal = 0;
       (txData.items || []).forEach(it => {
@@ -907,10 +1001,18 @@
         }
       });
 
-      const serviceComm = Math.round(serviceSubtotal * (servRate / 100));
-      const productComm = Math.round(productSubtotal * (prodRate / 100));
-      const tipAmount = Number(txData.tip || 0);
-      const totalBarberComm = serviceComm + productComm + tipAmount;
+      // Terapkan diskon proporsional / penuh ke omzet layanan (after discounts)
+      const totalDiscount = Math.max(0, Number(txData.discount || 0) + Number(txData.voucherDiscount || 0));
+      const grossAll = serviceSubtotal + productSubtotal;
+      const serviceShareDiscount = grossAll > 0
+        ? Math.min(serviceSubtotal, Math.round(totalDiscount * (serviceSubtotal / grossAll)))
+        : 0;
+      const netServiceRevenue = Math.max(0, serviceSubtotal - serviceShareDiscount);
+
+      const serviceComm = Math.round(netServiceRevenue * (servRate / 100));
+      const productComm = 0;
+      const tipAmount = 0; // SOP #7: hapus tip di mana pun
+      const totalBarberComm = serviceComm;
 
       const pmStr = String(txData.paymentMethod || '');
       const isIpay88Method = /ipay88|credit card|virtual account|qris \(ipay88\)/i.test(pmStr) || String(txData.pgProvider || '').toLowerCase() === 'ipay88';
@@ -1330,6 +1432,7 @@
         actualCashInDrawer: actualCash,
         variance: variance,
         varianceStatus: varianceStatus,
+        witnessName: String(params.witnessName || "").trim(),
         closingNotes: params.closingNotes || "",
         status: "CLOSED",
         txCount: summary.txCount,
@@ -1343,9 +1446,112 @@
       setStorage(KEYS.ACTIVE_SHIFT, null);
 
       const varianceText = variance === 0 ? "Cocok (Rp 0)" : (variance > 0 ? `Surplus +Rp ${variance.toLocaleString('id-ID')}` : `Defisit -Rp ${Math.abs(variance).toLocaleString('id-ID')}`);
-      this.logActivity("Tutup Shift Kasir", `${closedRecord.cashierName} menutup kasir. Fisik: Rp ${actualCash.toLocaleString('id-ID')}, Harapan: Rp ${expectedCash.toLocaleString('id-ID')} (${varianceText})`);
+      const witnessNote = closedRecord.witnessName ? ` • Disaksikan oleh: ${closedRecord.witnessName}` : '';
+      this.logActivity("Tutup Shift Kasir", `${closedRecord.cashierName} menutup kasir. Fisik: Rp ${actualCash.toLocaleString('id-ID')}, Harapan: Rp ${expectedCash.toLocaleString('id-ID')} (${varianceText})${witnessNote}`);
+
+      if (this.saveShiftEventToCloud) {
+        this.saveShiftEventToCloud({
+          id: closedRecord.id,
+          eventType: 'CLOSE_SHIFT',
+          outgoingCashier: closedRecord.cashierName,
+          witnessName: closedRecord.witnessName,
+          physicalCash: actualCash,
+          expectedCash: expectedCash,
+          openBillsCount: Object.keys(this.getOpenBills ? this.getOpenBills() : {}).length,
+          notes: closedRecord.closingNotes,
+          payload: closedRecord
+        });
+      }
 
       return closedRecord;
+    },
+
+    // SOP #13: Serah Terima Shift Kasir (14:00 - 16:00) ditandatangani kedua kasir
+    recordShiftHandover: function(params) {
+      params = params || {};
+      const summary = this.getShiftCurrentSummary();
+      const now = new Date();
+      const activeAcc = this.getActiveAccount();
+      const outgoing = String(params.outgoingCashier || (summary.active ? summary.shift.cashierName : '') || (activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : 'Kasir Pagi')).trim();
+      const incoming = String(params.incomingCashier || '').trim();
+      if (!incoming) throw new Error("Nama / akun kasir penerima shift wajib diisi.");
+      const physicalCash = Number(params.physicalCash) || 0;
+      const expectedCash = summary.active ? Number(summary.expectedCashInDrawer) || 0 : 0;
+      const openBillsCount = Object.values(this.getOpenBills ? this.getOpenBills() : {}).filter(b => b && b.items && b.items.length > 0).length;
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      const handoverRec = {
+        id: "HO-" + dateStr.replace(/-/g, '') + "-" + String(Date.now()).slice(-4),
+        timestamp: Date.now(),
+        date: dateStr,
+        timeFormatted: UtilitiesFormatTime(now),
+        eventType: 'HANDOVER',
+        outgoingCashier: outgoing,
+        incomingCashier: incoming,
+        secondPerson: incoming,
+        outgoingSigned: Boolean(params.outgoingSigned !== false),
+        incomingSigned: Boolean(params.incomingSigned !== false),
+        physicalCash: physicalCash,
+        expectedCash: expectedCash,
+        variance: physicalCash - expectedCash,
+        openBillsCount: openBillsCount,
+        pendingMessages: String(params.pendingMessages || '').trim(),
+        notes: String(params.notes || '').trim()
+      };
+
+      const events = getStorage(KEYS.SHIFT_EVENTS, []);
+      events.unshift(handoverRec);
+      setStorage(KEYS.SHIFT_EVENTS, events.slice(0, 120));
+
+      // Update active shift owner to incoming cashier so shift continues seamlessly
+      const shift = this.getActiveShift();
+      if (shift && shift.status === 'OPEN') {
+        shift.handovers = shift.handovers || [];
+        shift.handovers.push(handoverRec);
+        shift.lastHandoverTo = incoming;
+        if (params.incomingUsername) {
+          shift.cashierUsername = params.incomingUsername;
+          shift.cashierId = params.incomingUsername;
+          shift.cashierName = incoming;
+        }
+        setStorage(KEYS.ACTIVE_SHIFT, shift);
+      }
+
+      this.logActivity("Serah Terima Shift", `${outgoing} → ${incoming} • Fisik Kas: Rp ${physicalCash.toLocaleString('id-ID')} • Open Bill: ${openBillsCount}`, "shift");
+      this.saveShiftEventToCloud(handoverRec);
+      return handoverRec;
+    },
+
+    getShiftEvents: function() {
+      const list = getStorage(KEYS.SHIFT_EVENTS, []);
+      return Array.isArray(list) ? list : [];
+    },
+
+    saveShiftEventToCloud: async function(evt) {
+      try {
+        if (!evt || !this.adminProxyPost) return { ok: false, skipped: true };
+        const res = await this.adminProxyPost('save_shift_event', evt);
+        return { ok: Boolean(res && res.status === 'success'), res };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    },
+
+    syncShiftEventsFromCloud: async function() {
+      try {
+        if (!this.adminProxyGet) return { ok: false, skipped: true };
+        const data = await this.adminProxyGet('get_shift_events');
+        if (!data || data.status !== 'success' || !Array.isArray(data.events)) return { ok: false };
+        const local = this.getShiftEvents();
+        const byId = new Map();
+        local.forEach(e => { if (e && e.id) byId.set(e.id, e); });
+        data.events.forEach(e => { if (e && e.id) byId.set(e.id, Object.assign({}, byId.get(e.id) || {}, e)); });
+        const merged = Array.from(byId.values()).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 120);
+        setStorage(KEYS.SHIFT_EVENTS, merged);
+        return { ok: true, events: merged };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
     },
 
     getShiftHistory: function() {
@@ -1363,6 +1569,108 @@
       });
       if (changed) setStorage(KEYS.STAFF, list);
       return list;
+    },
+
+    // SOP #12: Clock-in untuk semua peran (Barber 09:30, Bellboy 10:30, Cashier 09:00/14:00 rotasi mingguan) + Late flag
+    getIsoWeekNumber: function(dateObj) {
+      const d = dateObj ? new Date(dateObj.getTime()) : new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+      const week1 = new Date(d.getFullYear(), 0, 4);
+      return 1 + Math.round(((d.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+    },
+
+    getShiftRotationOverrides: function() {
+      const raw = getStorage(KEYS.SHIFT_ROTATION, {});
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    },
+
+    setShiftScheduleOverride: function(usernameOrId, startHHMM) {
+      const key = String(usernameOrId || '').trim().toLowerCase();
+      if (!key) return;
+      const map = this.getShiftRotationOverrides();
+      if (!startHHMM) delete map[key];
+      else map[key] = String(startHHMM).trim();
+      setStorage(KEYS.SHIFT_ROTATION, map);
+      this.logActivity("Ubah Jadwal Masuk", `Jadwal masuk ${key} diatur ke ${startHHMM || 'otomatis'}`);
+      return map;
+    },
+
+    getScheduledStartForAccount: function(accOrId, dateObj) {
+      const d = dateObj || new Date();
+      const overrides = this.getShiftRotationOverrides();
+      const acc = (typeof accOrId === 'object' && accOrId) ? accOrId : (() => {
+        const key = String(accOrId || '').toLowerCase();
+        return (this.getAccounts() || []).find(a =>
+          String(a.username || '').toLowerCase() === key ||
+          String(a.barberId || '').toLowerCase() === key
+        ) || { username: key, role: key.startsWith('barber') ? 'Barber' : (key.includes('bellboy') ? 'Bellboy' : 'Cashier') };
+      })();
+      const u = String(acc.username || '').toLowerCase();
+      if (overrides[u]) return overrides[u];
+      const role = String(acc.role || '');
+      if (role === 'Barber') return '09:30';
+      if (role === 'Bellboy') return '10:30';
+      if (role === 'Cashier') {
+        const weekNum = this.getIsoWeekNumber(d);
+        const isOddWeek = (weekNum % 2) === 1;
+        if (u === 'kasir1') return isOddWeek ? '09:00' : '14:00';
+        if (u === 'kasir2') return isOddWeek ? '14:00' : '09:00';
+        return '09:00';
+      }
+      return '09:00';
+    },
+
+    getAllClockableMembers: function() {
+      const accounts = (this.getAccounts() || []).filter(a => a && a.active !== false && ['Barber', 'Cashier', 'Bellboy'].includes(a.role));
+      const staff = this.getStaff() || [];
+      const logs = this.getAttendanceLogs() || [];
+      const todayDate = (() => {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      })();
+
+      return accounts.map(acc => {
+        const id = acc.barberId || acc.username;
+        const staffRec = staff.find(s => s.id === id || s.username === acc.username || (s.name && acc.displayName && s.name.toLowerCase() === acc.displayName.toLowerCase()));
+        const latest = logs.find(r =>
+          String(r.staffId || '').toLowerCase() === String(id).toLowerCase() ||
+          String(r.staffId || '').toLowerCase() === String(acc.username).toLowerCase() ||
+          (r.staffName && acc.displayName && r.staffName.toLowerCase() === acc.displayName.toLowerCase())
+        );
+        const isClockedIn = latest
+          ? (String(latest.action || '').toLowerCase() === 'clock-in')
+          : Boolean(staffRec && staffRec.isClockedIn);
+        const clockInTime = isClockedIn ? ((latest && latest.time) || (staffRec && staffRec.clockInTime) || '') : '';
+        const clockInTimestamp = isClockedIn ? ((latest && (Number(latest.clockInTimestamp) || Number(latest.timestamp))) || (staffRec && Number(staffRec.clockInTimestamp)) || 0) : 0;
+        const lastClockOutTime = !isClockedIn ? ((latest && latest.time) || (staffRec && staffRec.lastClockOutTime) || '') : '';
+        const lastDurationMinutes = !isClockedIn ? ((latest && Number(latest.durationMinutes)) || (staffRec && Number(staffRec.lastDurationMinutes)) || 0) : 0;
+        const scheduledStart = this.getScheduledStartForAccount(acc);
+        const todayClockIn = logs.find(r =>
+          r.date === todayDate &&
+          String(r.action || '').toLowerCase() === 'clock-in' &&
+          (String(r.staffId || '').toLowerCase() === String(id).toLowerCase() || String(r.staffId || '').toLowerCase() === String(acc.username).toLowerCase())
+        );
+        return {
+          id: id,
+          username: acc.username,
+          name: acc.displayName || acc.username,
+          role: acc.role,
+          chair: acc.chair || '-',
+          scheduledStart: scheduledStart,
+          shift: acc.role === 'Cashier'
+            ? (scheduledStart === '09:00' ? 'Pagi (09:00 - 15:00)' : 'Sore (14:00 - 20:00)')
+            : (acc.role === 'Bellboy' ? '10:30 - 20:00' : '09:30 - 20:00'),
+          isClockedIn: isClockedIn,
+          clockInTime: clockInTime,
+          clockInTimestamp: clockInTimestamp,
+          lastClockOutTime: lastClockOutTime,
+          lastDurationMinutes: lastDurationMinutes,
+          isLateToday: Boolean(todayClockIn && todayClockIn.isLate),
+          lateMinutesToday: todayClockIn ? (Number(todayClockIn.lateMinutes) || 0) : 0,
+          serviceCommissionRate: staffRec ? (staffRec.serviceCommissionRate ?? 10) : 10
+        };
+      });
     },
 
     getAttendanceLogs: function() {
@@ -1383,6 +1691,9 @@
           time: record.time,
           clockInTimestamp: record.clockInTimestamp || 0,
           durationMinutes: record.durationMinutes || 0,
+          scheduledStart: record.scheduledStart || '',
+          isLate: Boolean(record.isLate),
+          lateMinutes: Number(record.lateMinutes) || 0,
           branch_id: record.branch_id || DEFAULT_BRANCH_ID
         });
         return { ok: Boolean(res && res.status === 'success'), res };
@@ -1433,53 +1744,96 @@
       }
     },
 
-    toggleClockIn: function(staffId) {
+    toggleClockIn: function(staffIdOrUsername) {
+      const key = String(staffIdOrUsername || '').trim();
+      if (!key) return null;
       let staff = getStorage(KEYS.STAFF, []);
-      const member = staff.find(s => s.id === staffId);
+      let member = staff.find(s => s.id === key || s.username === key);
+      const acc = (this.getAccounts() || []).find(a =>
+        a && (a.username === key || a.barberId === key || String(a.displayName || '').toLowerCase() === key.toLowerCase())
+      );
+
+      const now = new Date();
+      const nowTs = now.getTime();
+      const nowStr = UtilitiesFormatTime(now);
+      const dateLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const idResolved = (member && member.id) || (acc && (acc.barberId || acc.username)) || key;
+      const nameResolved = (member && member.name) || (acc && acc.displayName) || key;
+      const roleResolved = (member && member.role) || (acc && acc.role) || 'Cashier';
+
+      // Determine current clocked-in status from member or latest attendance log
+      let att = getStorage(KEYS.ATTENDANCE, []);
+      const prevLog = att.find(r => r && (r.staffId === idResolved || r.staffId === key));
+      const wasClockedIn = member
+        ? Boolean(member.isClockedIn)
+        : Boolean(prevLog && String(prevLog.action || '').toLowerCase() === 'clock-in');
+      const nextClockedIn = !wasClockedIn;
+
+      const prevClockInTs = (member && Number(member.clockInTimestamp)) || (prevLog && (Number(prevLog.clockInTimestamp) || Number(prevLog.timestamp))) || 0;
+      let durationMinutes = 0;
+      let clockInTs = nextClockedIn ? nowTs : prevClockInTs;
+      if (!nextClockedIn && prevClockInTs > 0 && nowTs >= prevClockInTs) {
+        durationMinutes = Math.max(1, Math.round((nowTs - prevClockInTs) / 60000));
+      }
+
+      // Compute scheduled start & late flag on Clock-In
+      const scheduledStart = this.getScheduledStartForAccount(acc || { username: key, role: roleResolved }, now);
+      let isLate = false;
+      let lateMinutes = 0;
+      if (nextClockedIn && /^\d{2}:\d{2}$/.test(scheduledStart)) {
+        const [sh, sm] = scheduledStart.split(':').map(Number);
+        const schedMins = sh * 60 + sm;
+        const actualMins = now.getHours() * 60 + now.getMinutes();
+        if (actualMins > schedMins) {
+          isLate = true;
+          lateMinutes = actualMins - schedMins;
+        }
+      }
+
       if (member) {
-        const now = new Date();
-        const nowTs = now.getTime();
-        member.isClockedIn = !member.isClockedIn;
-        const nowStr = UtilitiesFormatTime(now);
-        let durationMinutes = 0;
-        let clockInTs = Number(member.clockInTimestamp) || 0;
-        if (member.isClockedIn) {
+        member.isClockedIn = nextClockedIn;
+        if (nextClockedIn) {
           member.clockInTime = nowStr;
           member.clockInTimestamp = nowTs;
-          clockInTs = nowTs;
         } else {
           member.lastClockOutTime = nowStr;
-          if (clockInTs > 0 && nowTs >= clockInTs) {
-            durationMinutes = Math.max(1, Math.round((nowTs - clockInTs) / 60000));
-          }
           member.lastDurationMinutes = durationMinutes;
         }
         setStorage(KEYS.STAFF, staff);
-
-        // Catat di log absensi
-        const dateLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const record = {
-          timestamp: nowTs,
-          date: dateLocal,
-          staffId: member.id,
-          staffName: member.name,
-          role: member.role || 'Barber',
-          action: member.isClockedIn ? "Clock-In" : "Clock-Out",
-          time: nowStr,
-          clockInTimestamp: clockInTs,
-          durationMinutes: durationMinutes,
-          branch_id: DEFAULT_BRANCH_ID
-        };
-        let att = getStorage(KEYS.ATTENDANCE, []);
-        att.unshift(record);
-        if (att.length > 250) att = att.slice(0, 250);
-        setStorage(KEYS.ATTENDANCE, att);
-
-        this.logActivity("Absensi Staf", `${member.name} melakukan ${member.isClockedIn ? 'Clock-In (' + nowStr + ')' : 'Clock-Out (' + nowStr + (durationMinutes ? ', durasi ' + durationMinutes + ' mnt' : '') + ')'}`);
-        this.pushAttendanceToCloud(record);
-        return member;
       }
-      return null;
+
+      const record = {
+        timestamp: nowTs,
+        date: dateLocal,
+        staffId: idResolved,
+        staffName: nameResolved,
+        role: roleResolved,
+        action: nextClockedIn ? "Clock-In" : "Clock-Out",
+        time: nowStr,
+        clockInTimestamp: clockInTs,
+        durationMinutes: durationMinutes,
+        scheduledStart: scheduledStart,
+        isLate: isLate,
+        lateMinutes: lateMinutes,
+        branch_id: DEFAULT_BRANCH_ID
+      };
+      att.unshift(record);
+      if (att.length > 250) att = att.slice(0, 250);
+      setStorage(KEYS.ATTENDANCE, att);
+
+      const lateTxt = isLate ? ` [TERLAMBAT +${lateMinutes} mnt vs jadwal ${scheduledStart}]` : '';
+      this.logActivity("Absensi Staf", `${nameResolved} (${roleResolved}) melakukan ${nextClockedIn ? 'Clock-In (' + nowStr + ')' + lateTxt : 'Clock-Out (' + nowStr + (durationMinutes ? ', durasi ' + durationMinutes + ' mnt' : '') + ')'}`);
+      this.pushAttendanceToCloud(record);
+      return Object.assign({}, member || { id: idResolved, name: nameResolved, role: roleResolved }, {
+        isClockedIn: nextClockedIn,
+        clockInTime: nextClockedIn ? nowStr : '',
+        clockInTimestamp: clockInTs,
+        lastClockOutTime: !nextClockedIn ? nowStr : '',
+        lastDurationMinutes: durationMinutes,
+        scheduledStart: scheduledStart,
+        isLate: isLate,
+        lateMinutes: lateMinutes
+      });
     },
 
     getCommissionReport: function(period) {
@@ -1488,17 +1842,21 @@
       const staffList = this.getStaff();
       const now = new Date();
 
+      const cfg = this.getConfig ? this.getConfig() : {};
+      const effSvcRate = (typeof cfg.defaultServiceCommission === 'number' && !isNaN(cfg.defaultServiceCommission))
+        ? cfg.defaultServiceCommission : 10;
       const summary = {};
       staffList.forEach(s => {
         summary[s.id] = {
           staffId: s.id,
           staffName: s.name,
           role: s.role,
-          serviceCommissionRate: s.serviceCommissionRate,
-          productCommissionRate: s.productCommissionRate,
+          serviceCommissionRate: effSvcRate,
+          productCommissionRate: 0,
           totalServicesDone: 0,
           totalProductsSold: 0,
           serviceGrossRevenue: 0,
+          serviceNetRevenue: 0,
           productGrossRevenue: 0,
           totalGrossRevenue: 0,
           totalTipsReceived: 0,
@@ -1523,21 +1881,31 @@
 
         if (match && summary[tx.barberId]) {
           const s = summary[tx.barberId];
+          let txSvcGross = 0;
+          let txProdGross = 0;
           (tx.items || []).forEach(it => {
             const itTotal = (it.price || 0) * (it.qty || 1);
             if (it.type === 'product') {
               s.totalProductsSold += (it.qty || 1);
               s.productGrossRevenue += itTotal;
+              txProdGross += itTotal;
             } else {
               s.totalServicesDone += (it.qty || 1);
               s.serviceGrossRevenue += itTotal;
+              txSvcGross += itTotal;
             }
           });
-          s.totalGrossRevenue += tx.subtotal;
-          s.totalTipsReceived += (tx.tip || 0);
-          s.earnedServiceCommission += (tx.barberServiceCommission || 0);
-          s.earnedProductCommission += (tx.barberProductCommission || 0);
-          s.totalPayoutCommission += (tx.totalBarberCommission || 0);
+          const txDisc = Math.max(0, Number(tx.discount || 0) + Number(tx.voucherDiscount || 0));
+          const txAll = txSvcGross + txProdGross;
+          const svcDiscShare = txAll > 0 ? Math.min(txSvcGross, Math.round(txDisc * (txSvcGross / txAll))) : 0;
+          const txSvcNet = Math.max(0, txSvcGross - svcDiscShare);
+          const computedSvcComm = Math.round(txSvcNet * (effSvcRate / 100));
+          s.serviceNetRevenue += txSvcNet;
+          s.totalGrossRevenue += txSvcNet;
+          s.earnedServiceCommission += computedSvcComm;
+          s.earnedProductCommission = 0;
+          s.totalTipsReceived = 0;
+          s.totalPayoutCommission += computedSvcComm;
         }
       });
 
@@ -1602,13 +1970,21 @@
       };
     },
     getConfig: function() {
-      return getStorage(KEYS.CONFIG, {
+      const cfg = getStorage(KEYS.CONFIG, {
         branchName: "Greenwood Barbers (Kota Baru Parahyangan)",
         branchId: DEFAULT_BRANCH_ID,
         activeRole: "Owner",
         passiveThresholdDays: 35,
-        enableBarberTips: true
+        defaultServiceCommission: 10,
+        defaultProductCommission: 0,
+        enableBarberTips: false,
+        breakEvenTarget: 0,
+        targetAvgTicket: 0
       });
+      if (cfg.defaultServiceCommission === undefined) cfg.defaultServiceCommission = 10;
+      cfg.defaultProductCommission = 0;
+      cfg.enableBarberTips = false;
+      return cfg;
     },
 
     saveConfig: function(updates) {
@@ -3896,29 +4272,21 @@
     },
 
     /**
-     * Pendapatan vs Titik Impas (Break-even) & Ambang Batas Gainshare Tim
+     * Pendapatan vs Titik Impas (Break-even) — configurable oleh Owner (gainshare dihapus sesuai skema baru)
      */
     getRevenueVsBreakEven: function() {
       const an = this.getAnalyticsOverview();
-      // 100% live POS revenue (zero hardcoded dummy baseline)
+      const cfg = this.getConfig();
       const currentRevenue = an.revenueThisMonth || 0;
-      const breakEvenTarget = 35000000; // Rp 35.000.000 (Target Operasional Toko)
-      const gainshareThreshold = 45000000; // Rp 45.000.000 (Ambang Bonus Tim Gainshare)
-
-      const pctToBreakEven = Math.min(100, Math.round((currentRevenue / breakEvenTarget) * 100));
-      const pctToGainshare = Math.min(100, Math.round((currentRevenue / gainshareThreshold) * 100));
-      const gainsharePool = (currentRevenue > gainshareThreshold)
-        ? Math.round((currentRevenue - gainshareThreshold) * 0.15)
-        : 0;
+      const breakEvenTarget = Math.max(0, Number(cfg.breakEvenTarget) || 0);
+      const pctToBreakEven = breakEvenTarget > 0 ? Math.min(100, Math.round((currentRevenue / breakEvenTarget) * 100)) : 0;
 
       return {
         currentRevenue: currentRevenue,
         breakEvenTarget: breakEvenTarget,
-        gainshareThreshold: gainshareThreshold,
         pctToBreakEven: pctToBreakEven,
-        pctToGainshare: pctToGainshare,
-        gainsharePool: gainsharePool,
-        isOnTrack: currentRevenue >= (breakEvenTarget * 0.7)
+        isConfigured: breakEvenTarget > 0,
+        isOnTrack: breakEvenTarget > 0 ? (currentRevenue >= breakEvenTarget * 0.7) : true
       };
     },
 
@@ -3973,23 +4341,25 @@
     },
 
     /**
-     * Tiket Rata-Rata (Average Ticket) vs Target Rp 380,000
+     * Tiket Rata-Rata (Average Ticket) — target dapat diatur oleh Owner di Pengaturan
      */
     getAverageTicketStats: function() {
-      const customers = this.getCustomers();
+      const txs = this.getTransactions ? this.getTransactions() : [];
+      const cfg = this.getConfig();
+      const targetAvgTicket = Math.max(0, Number(cfg.targetAvgTicket) || 0);
       let sum = 0;
       let count = 0;
-      customers.forEach(c => {
-        (c.visitHistory || []).forEach(v => {
-          sum += (v.total || 0);
+      txs.forEach(t => {
+        if (String(t.status || '').toLowerCase() !== 'void') {
+          sum += (Number(t.total) || 0);
           count++;
-        });
+        }
       });
-      const avg = count > 0 ? Math.round(sum / count) : 310000;
+      const avg = count > 0 ? Math.round(sum / count) : 0;
       return {
         currentAvgTicket: avg,
-        targetAvgTicket: 380000,
-        pct: Math.round((avg / 380000) * 100)
+        targetAvgTicket: targetAvgTicket,
+        pct: targetAvgTicket > 0 ? Math.round((avg / targetAvgTicket) * 100) : 0
       };
     },
 
@@ -4077,14 +4447,14 @@
     },
 
     // =========================================================================
-    // MULTI-CHAIR OPEN BILLS ENGINE (4 KURSI BARBER PARALEL + WALK-IN/RETAIL)
+    // MULTI-CHAIR OPEN BILLS ENGINE (3 KURSI BARBER PARALEL + WALK-IN/RETAIL)
     // =========================================================================
     getCatalogItems: function() {
       return [
-        { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 45, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
+        { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 50, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
         { id: "srv-shave-trim", type: "service", name: "The Shave / Trim", price: 180000, duration: 30, desc: "Cukur bersih pisau lurus atau perapian janggut dengan handuk hangat & balsem." },
-        { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 75, desc: "Pangkas rambut utama + cukur handuk hangat/perapian janggut + pijat bahu 15 mnt." },
-        { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 95, desc: "Paket paripurna: The Cut, Shave/Trim, Hair Spa, Black Mask & pijat bahu." },
+        { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 80, desc: "Pangkas rambut utama + cukur handuk hangat/perapian janggut + pijat bahu 15 mnt." },
+        { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 100, desc: "Paket paripurna: The Cut, Shave/Trim, Hair Spa, Black Mask & pijat bahu." },
         { id: "add-massage", type: "addon", name: "Back & Shoulder Massage", price: 60000, duration: 15, desc: "Pijat relaksasi bahu & punggung atas ditutup handuk hangat di leher." },
         { id: "add-mask", type: "addon", name: "Black Mask", price: 90000, duration: 20, desc: "Masker wajah kelupas pembersih pori dengan pijat leher-bahu & handuk dingin." },
         { id: "add-spa", type: "addon", name: "Hair Spa", price: 90000, duration: 20, desc: "Masker rambut, pijat kulit kepala, uap hangat & pembilasan bersih." },
@@ -4099,34 +4469,29 @@
 
     getChairSlots: function() {
       const accounts = this.getAccounts() || [];
-      const barberAccs = accounts.filter(a => a && a.role === 'Barber');
+      const activeBarbers = accounts.filter(a => a && a.role === 'Barber' && a.active !== false);
       const slots = [];
-      // Selalu siapkan minimal 4 kursi barber (Kursi #1 - #4) + kursi aktif tambahan jika ada
-      barberAccs.forEach((a, idx) => {
-        const isFirstFour = idx < 4;
-        if (isFirstFour || a.active !== false) {
-          const shortName = a.displayName && !a.displayName.startsWith('Slot Barber')
-            ? a.displayName
-            : (`Barber ${idx + 1}`);
-          slots.push({
-            chairId: a.barberId || (`barber-slot${idx + 1}`),
-            username: a.username,
-            chairNumber: idx + 1,
-            chairLabel: a.chair || (`Kursi #${idx + 1}`),
-            barberName: shortName,
-            fullDisplayName: a.displayName || shortName,
-            shiftLabel: a.shiftLabel || '',
-            active: a.active !== false,
-            isStandby: a.active === false
-          });
-        }
+      activeBarbers.slice(0, 3).forEach((a, idx) => {
+        const shortName = a.displayName && !a.displayName.startsWith('Slot Barber')
+          ? a.displayName
+          : (`Barber ${idx + 1}`);
+        slots.push({
+          chairId: a.barberId || (`barber-slot${idx + 1}`),
+          username: a.username,
+          chairNumber: idx + 1,
+          chairLabel: a.chair || (`Kursi #${idx + 1}`),
+          barberName: shortName,
+          fullDisplayName: a.displayName || shortName,
+          shiftLabel: a.shiftLabel || '09:30 - 20:00',
+          active: true,
+          isStandby: false
+        });
       });
       if (slots.length === 0) {
         return [
-          { chairId: 'barber-jay', username: 'barber1', chairNumber: 1, chairLabel: 'Kursi #1', barberName: 'Jay', fullDisplayName: 'Jay', shiftLabel: '10:00 - 18:00', active: true, isStandby: false },
-          { chairId: 'barber-aden', username: 'barber2', chairNumber: 2, chairLabel: 'Kursi #2', barberName: 'Aden', fullDisplayName: 'Aden', shiftLabel: '12:00 - 20:00', active: true, isStandby: false },
-          { chairId: 'barber-nando', username: 'barber3', chairNumber: 3, chairLabel: 'Kursi #3', barberName: 'Nando', fullDisplayName: 'Nando', shiftLabel: '10:00 - 18:00', active: true, isStandby: false },
-          { chairId: 'barber-slot4', username: 'barber4', chairNumber: 4, chairLabel: 'Kursi #4', barberName: 'Barber 4', fullDisplayName: 'Slot Barber 4 (Cadangan)', shiftLabel: 'Cadangan', active: false, isStandby: true }
+          { chairId: 'barber-jay', username: 'barber1', chairNumber: 1, chairLabel: 'Kursi #1', barberName: 'Jay', fullDisplayName: 'Jay', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-aden', username: 'barber2', chairNumber: 2, chairLabel: 'Kursi #2', barberName: 'Aden', fullDisplayName: 'Aden', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-nando', username: 'barber3', chairNumber: 3, chairLabel: 'Kursi #3', barberName: 'Nando', fullDisplayName: 'Nando', shiftLabel: '09:30 - 20:00', active: true, isStandby: false }
         ];
       }
       return slots;
@@ -4280,7 +4645,7 @@
         bookingCode: booking.bookingCode || '',
         status: 'IN_PROGRESS',
         startedAt: Number(booking.startedAt) || (keepExisting ? existingBill.startedAt : null) || Date.now(),
-        standardDuration: Number(booking.totalDuration) || 45,
+        standardDuration: Number(booking.totalDuration) || 50,
         customerId: cust ? cust.id : '',
         customerName: booking.guestName || (cust ? cust.name : 'Tamu'),
         customerPhone: booking.guestPhone || (cust ? cust.phone : ''),
@@ -4347,7 +4712,7 @@
         timeSlot: booking.timeSlot || '10:00',
         serviceName: booking.packageName || booking.serviceName || 'The Cut',
         totalPrice: Number(booking.totalPrice || booking.total) || 0,
-        totalDuration: Number(booking.totalDuration) || 45,
+        totalDuration: Number(booking.totalDuration) || 50,
         status: booking.status || 'Confirmed',
         startedAt: booking.startedAt || '',
         completedAt: booking.completedAt || '',
@@ -4426,10 +4791,10 @@
       const barberName = String(p.barberName || 'Jay').trim();
 
       const pkgCatalog = [
-        { id: 'pkg-cut', name: 'The Cut', price: 240000, duration: 45 },
+        { id: 'pkg-cut', name: 'The Cut', price: 240000, duration: 50 },
         { id: 'pkg-shave-trim', name: 'The Shave / Trim', price: 180000, duration: 30 },
-        { id: 'pkg-cut-shave-trim', name: 'The Cut & Shave / Trim', price: 420000, duration: 75 },
-        { id: 'pkg-ritual', name: 'The Ritual', price: 590000, duration: 95 }
+        { id: 'pkg-cut-shave-trim', name: 'The Cut & Shave / Trim', price: 420000, duration: 80 },
+        { id: 'pkg-ritual', name: 'The Ritual', price: 590000, duration: 100 }
       ];
       const rawSvc = String(p.packageId || p.serviceName || 'pkg-cut').toLowerCase();
       const pkg = pkgCatalog.find(s => s.id === rawSvc || s.name.toLowerCase() === rawSvc) || pkgCatalog[0];
@@ -4522,6 +4887,215 @@
         scheduleLabel: scheduleLabel,
         record: record
       };
+    },
+
+    // =========================================================================
+    // SOP PHASE 2 (#3, #4, #5): PREP BOARD (BARBER -> BELLBOY -> KASIR)
+    // =========================================================================
+    getPrepOrders: function() {
+      const list = getStorage(KEYS.PREP_BOARD, []);
+      return Array.isArray(list) ? list : [];
+    },
+
+    getPrepOrderByBooking: function(bookingCode) {
+      if (!bookingCode) return null;
+      return this.getPrepOrders().find(o => o && o.bookingCode === bookingCode) || null;
+    },
+
+    savePrepOrder: function(orderPatch, pushToCloud) {
+      if (!orderPatch || !orderPatch.bookingCode) return null;
+      const list = this.getPrepOrders();
+      const idx = list.findIndex(o => o && o.bookingCode === orderPatch.bookingCode);
+      const prev = idx >= 0 ? list[idx] : {};
+      const guestFirst = String(orderPatch.guestFirstName || orderPatch.guestName || prev.guestFirstName || 'Tamu').trim().split(/\s+/)[0];
+      const merged = Object.assign({}, prev, orderPatch, {
+        bookingCode: String(orderPatch.bookingCode).trim(),
+        guestFirstName: guestFirst,
+        addons: Array.isArray(orderPatch.addons) ? orderPatch.addons : (Array.isArray(prev.addons) ? prev.addons : []),
+        shaveOrTrim: orderPatch.shaveOrTrim !== undefined ? String(orderPatch.shaveOrTrim || '') : (prev.shaveOrTrim || ''),
+        updatedAt: Date.now()
+      });
+      if (idx >= 0) list[idx] = merged;
+      else list.unshift(merged);
+      setStorage(KEYS.PREP_BOARD, list.slice(0, 80));
+
+      // Sinkron add-on pilihan barber ke Open Bill kursi yang bersangkutan agar kasir tidak perlu ketik ulang (SOP #3)
+      if (merged.chairId && merged.consultationDoneAt) {
+        this.applyPrepAddonsToChairBill(merged);
+      }
+
+      if (pushToCloud !== false && this.adminProxyPost) {
+        this.adminProxyPost('save_prep_order', merged).catch(() => {});
+      }
+      return merged;
+    },
+
+    applyPrepAddonsToChairBill: function(prepOrder) {
+      if (!prepOrder || !prepOrder.chairId) return;
+      const cid = prepOrder.chairId;
+      const bill = this.getOpenBill(cid);
+      if (!bill) return;
+      if (bill.bookingCode && prepOrder.bookingCode && bill.bookingCode !== prepOrder.bookingCode) return;
+      const catalog = this.getCatalogItems();
+      const addonMap = {
+        'Back & Shoulder Massage': catalog.find(x => x.id === 'add-massage'),
+        'Black Mask': catalog.find(x => x.id === 'add-mask'),
+        'Hair Spa': catalog.find(x => x.id === 'add-spa')
+      };
+      const items = Array.isArray(bill.items) ? bill.items.slice() : [];
+      const chosenNames = Array.isArray(prepOrder.addons) ? prepOrder.addons : [];
+      // Remove previously auto-added consultation addons that were unchecked
+      const filtered = items.filter(it => !it._fromConsultation || chosenNames.includes(it.name));
+      chosenNames.forEach(aName => {
+        const cat = addonMap[aName] || catalog.find(x => x.type === 'addon' && x.name.toLowerCase() === String(aName).toLowerCase());
+        if (cat && !filtered.some(x => x.id === cat.id)) {
+          filtered.push({ id: cat.id, type: 'addon', name: cat.name, price: cat.price, qty: 1, _fromConsultation: true });
+        }
+      });
+      this.saveOpenBill(cid, {
+        items: filtered,
+        shaveOrTrim: prepOrder.shaveOrTrim || '',
+        consultationDoneAt: prepOrder.consultationDoneAt || 0,
+        pickupAt: prepOrder.pickupAt || bill.pickupAt || 0,
+        bellboyReadyAt: prepOrder.bellboyReadyAt || bill.bellboyReadyAt || 0
+      });
+    },
+
+    syncPrepBoardFromCloud: async function() {
+      try {
+        if (!this.adminProxyGet) return { ok: false, skipped: true };
+        const data = await this.adminProxyGet('get_prep_board');
+        if (!data || data.status !== 'success' || !Array.isArray(data.orders)) {
+          return { ok: false, orders: this.getPrepOrders() };
+        }
+        const local = this.getPrepOrders();
+        const byCode = new Map();
+        local.forEach(o => { if (o && o.bookingCode) byCode.set(o.bookingCode, o); });
+        data.orders.forEach(co => {
+          if (!co || !co.bookingCode) return;
+          const prev = byCode.get(co.bookingCode);
+          if (!prev || (Number(co.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+            byCode.set(co.bookingCode, Object.assign({}, prev || {}, co));
+          }
+        });
+        const merged = Array.from(byCode.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)).slice(0, 80);
+        setStorage(KEYS.PREP_BOARD, merged);
+        // Apply any newly completed consultations to open bills automatically
+        merged.forEach(o => {
+          if (o && o.status !== 'COMPLETED' && o.consultationDoneAt) {
+            this.applyPrepAddonsToChairBill(o);
+          }
+        });
+        return { ok: true, orders: merged };
+      } catch (e) {
+        return { ok: false, orders: this.getPrepOrders(), error: e.message };
+      }
+    },
+
+    // =========================================================================
+    // SOP #15: LOG KELUHAN TAMU & KEJADIAN / INSIDEN
+    // =========================================================================
+    getIncidents: function() {
+      const list = getStorage(KEYS.INCIDENTS, []);
+      return Array.isArray(list) ? list : [];
+    },
+
+    getTodayIncidentCount: function() {
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      return this.getIncidents().filter(i => i && i.date === todayKey).length;
+    },
+
+    addIncident: function(incData) {
+      const d = incData || {};
+      const desc = String(d.description || '').trim();
+      if (!desc) throw new Error("Uraian keluhan/kejadian wajib diisi.");
+      const now = new Date();
+      const dateStr = String(d.date || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`).trim();
+      const activeAcc = this.getActiveAccount();
+      const rec = {
+        id: 'INC-' + dateStr.replace(/-/g, '') + '-' + String(Date.now()).slice(-4),
+        timestamp: Date.now(),
+        date: dateStr,
+        type: String(d.type || 'Keluhan Tamu').trim(),
+        guestName: String(d.guestName || '-').trim() || '-',
+        staffName: String(d.staffName || (activeAcc ? activeAcc.displayName : '-')).trim() || '-',
+        reportedBy: activeAcc ? `${activeAcc.displayName} (@${activeAcc.username})` : this.getActiveRole(),
+        description: desc,
+        actionTaken: String(d.actionTaken || '').trim(),
+        status: 'Tercatat'
+      };
+      const list = this.getIncidents();
+      list.unshift(rec);
+      setStorage(KEYS.INCIDENTS, list.slice(0, 200));
+      this.logActivity("Log Insiden / Keluhan", `[${rec.type}] Tamu: ${rec.guestName} • Staf: ${rec.staffName} — ${desc.slice(0, 80)}`, "incident");
+      if (this.adminProxyPost) {
+        this.adminProxyPost('save_incident', rec).catch(() => {});
+      }
+      return rec;
+    },
+
+    syncIncidentsFromCloud: async function() {
+      try {
+        if (!this.adminProxyGet) return { ok: false, skipped: true };
+        const data = await this.adminProxyGet('get_incidents');
+        if (!data || data.status !== 'success' || !Array.isArray(data.incidents)) {
+          return { ok: false, incidents: this.getIncidents() };
+        }
+        const local = this.getIncidents();
+        const byId = new Map();
+        local.forEach(i => { if (i && i.id) byId.set(i.id, i); });
+        data.incidents.forEach(i => { if (i && i.id) byId.set(i.id, Object.assign({}, byId.get(i.id) || {}, i)); });
+        const merged = Array.from(byId.values()).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 200);
+        setStorage(KEYS.INCIDENTS, merged);
+        return { ok: true, incidents: merged };
+      } catch (e) {
+        return { ok: false, incidents: this.getIncidents(), error: e.message };
+      }
+    },
+
+    // =========================================================================
+    // SOP #14: REKOMENDASI PRODUK PENATAAN DARI KARTU TAMU (FIELD 8)
+    // =========================================================================
+    getGuestStylingProductMatches: function(customerOrId) {
+      const cust = (typeof customerOrId === 'object' && customerOrId)
+        ? customerOrId
+        : (customerOrId ? this.getCustomerById(customerOrId) : null);
+      if (!cust) return { stylingText: '', products: [] };
+      const visits = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+      let stylingText = '';
+      for (let i = 0; i < visits.length; i++) {
+        const s = visits[i] && visits[i].cutRecord && visits[i].cutRecord.styling;
+        if (s && String(s).trim()) { stylingText = String(s).trim(); break; }
+      }
+      if (!stylingText) return { stylingText: '', products: [] };
+      const low = stylingText.toLowerCase();
+      const inv = this.getInventory() || [];
+      const catalog = this.getCatalogItems().filter(x => x.type === 'product');
+      const keywordMap = [
+        { id: 'prd-pomade', keys: ['pomade', 'matte', 'clay', 'wax', 'dressing'] },
+        { id: 'prd-tonic', keys: ['tonic', 'scalp', 'kulit kepala', 'botanical'] },
+        { id: 'prd-balm', keys: ['balm', 'aftershave', 'after-shave', 'post-shave', 'soothing'] },
+        { id: 'prd-pre-shave', keys: ['pre-shave', 'glaze', 'oil', 'minyak'] },
+        { id: 'prd-shave-cream', keys: ['cream', 'sandalwood', 'mayfair', 'shaving cream'] },
+        { id: 'prd-brush', keys: ['brush', 'badger', 'kuas'] }
+      ];
+      const matched = [];
+      catalog.forEach(p => {
+        const km = keywordMap.find(k => k.id === p.id);
+        const nameHit = low.includes(p.name.toLowerCase());
+        const keyHit = km ? km.keys.some(k => low.includes(k)) : false;
+        if (nameHit || keyHit) {
+          const invItem = inv.find(x => x.id === p.id);
+          matched.push({
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            stock: invItem ? Number(invItem.stock) : 0
+          });
+        }
+      });
+      return { stylingText, products: matched };
     }
   };
 

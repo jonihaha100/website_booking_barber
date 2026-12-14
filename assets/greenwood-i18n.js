@@ -38,7 +38,7 @@
       pkg1Title: "The Cut",
       pkg1Price: "Rp 240.000",
       pkg1Dur: "45 Menit",
-      pkg1Desc: "Layanan pangkas rambut utama kami. Kami mendengarkan kebutuhan gaya Anda terlebih dahulu di depan cermin, kemudian mendedikasikan 45 menit untuk hasil presisi terbaik yang Anda dambakan.",
+      pkg1Desc: "Layanan pangkas rambut utama kami. Kami mendengarkan kebutuhan gaya Anda terlebih dahulu di depan cermin, kemudian mendedikasikan 50 menit untuk hasil presisi terbaik yang Anda dambakan.",
       
       // Package 2: The Cut & Shave / Trim
       pkg2Title: "The Cut & Shave / Trim",
@@ -58,7 +58,7 @@
       valueTitle1: "Kebersihan yang Nyata Terlihat dan Terasa",
       valueDesc1: "Satu silet baru sekali pakai untuk setiap tamu. Handuk hangat higienis. Seluruh peralatan disterilkan tuntas setiap sesi.",
       valueTitle2: "Perawatan Tenang Tanpa Terburu-buru",
-      valueDesc2: "Kami mendedikasikan 30 hingga 95 menit untuk setiap sesi. Dimulai dengan konsultasi mendalam di depan cermin sebelum pemotongan.",
+      valueDesc2: "Kami mendedikasikan 30 hingga 100 menit untuk setiap sesi. Dimulai dengan konsultasi mendalam di depan cermin sebelum pemotongan.",
       valueTitle3: "Parkir Gratis Tepat di Depan Pintu",
       valueDesc3: "Bebas biaya parkir dan tanpa perlu berputar-putar. Parkir tepat di depan Ruko PancaTengah, hanya 7 menit dari Stasiun Whoosh.",
       
@@ -84,7 +84,7 @@
       aboutValuesEyebrow: "PRINSIP KAMI",
       aboutValuesTitle: "Tiga hal yang tak pernah kami kompromikan",
       aboutVal1Title: "Waktu seutuhnya milik Anda",
-      aboutVal1Desc: "Setiap sesi direservasi khusus selama 30 hingga 95 menit. Barber kami mendampingi Anda sepanjang waktu, dan kami tak pernah memburu-buru pengerjaan demi tamu berikutnya.",
+      aboutVal1Desc: "Setiap sesi direservasi khusus selama 30 hingga 100 menit. Barber kami mendampingi Anda sepanjang waktu, dan kami tak pernah memburu-buru pengerjaan demi tamu berikutnya.",
       aboutVal2Title: "Kebersihan nyata terlihat dan terasa",
       aboutVal2Desc: "Silet baru, peralatan disterilkan, dan ruangan higienis. Menjaga kebersihan adalah tugas kami, agar Anda dapat beristirahat dengan tenang.",
       aboutVal3Title: "Ruangan yang memberi ketenangan",
@@ -317,7 +317,7 @@
       pkg1Title: "The Cut",
       pkg1Price: "IDR 240,000",
       pkg1Dur: "45 Mins",
-      pkg1Desc: "Our flagship. We listen first at the mirror, then dedicate 45 minutes to craft the sharp, refined look you deserve.",
+      pkg1Desc: "Our flagship. We listen first at the mirror, then dedicate 50 minutes to craft the sharp, refined look you deserve.",
       
       // Package 2: The Cut & Shave / Trim
       pkg2Title: "The Cut & Shave / Trim",
@@ -337,7 +337,7 @@
       valueTitle1: "Clean you can see and smell",
       valueDesc1: "New razor blade for every guest. Steamed hot towels freshly laundered. All tools sanitized between chairs.",
       valueTitle2: "Unhurried appointments",
-      valueDesc2: "We dedicate 30 to 95 minutes per session. Nothing is rushed; every cut begins with a thorough mirror consultation.",
+      valueDesc2: "We dedicate 30 to 100 minutes per session. Nothing is rushed; every cut begins with a thorough mirror consultation.",
       valueTitle3: "Free parking at the door",
       valueDesc3: "No circling or parking fees. Pull up directly in front of Ruko PancaTengah, 7 minutes from Whoosh Padalarang.",
       
@@ -363,7 +363,7 @@
       aboutValuesEyebrow: "What We Hold To",
       aboutValuesTitle: "Three things we never compromise on",
       aboutVal1Title: "Time that belongs to you",
-      aboutVal1Desc: "Every appointment is reserved for 30 to 95 minutes. Your barber is with you for all of it, and we never hurry the finish to catch the next guest.",
+      aboutVal1Desc: "Every appointment is reserved for 30 to 100 minutes. Your barber is with you for all of it, and we never hurry the finish to catch the next guest.",
       aboutVal2Title: "Clean you can see and smell",
       aboutVal2Desc: "Fresh blades, sterilised tools and a spotless room. Hygiene is our job, so relaxing can be yours.",
       aboutVal3Title: "A room that lets you rest",

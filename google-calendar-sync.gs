@@ -343,9 +343,24 @@ function doPost(e) {
       return handlePgCallbackSync(data);
     }
 
-    // FITUR B.15: Absensi Harian Barber (Clock-In / Clock-Out Real-Time Cloud)
+    // FITUR B.15: Absensi Harian Semua Peran (Clock-In / Clock-Out + Late Flag)
     if (data.action === "log_attendance") {
       return handleLogAttendance_(data);
+    }
+
+    // FITUR B.16: Papan Persiapan Bellboy & Status Layanan Real-Time (Konsultasi Selesai, Jemput, Siap)
+    if (data.action === "save_prep_order") {
+      return handleSavePrepOrder_(data);
+    }
+
+    // FITUR B.17: Log Keluhan Tamu & Kejadian Insiden (Front Desk & Barber)
+    if (data.action === "save_incident") {
+      return handleSaveIncident_(data);
+    }
+
+    // FITUR B.18: Serah Terima Shift Kasir & Tutup Shift dengan Saksi
+    if (data.action === "save_shift_event") {
+      return handleSaveShiftEvent_(data);
     }
 
     // FITUR B.14: Voucher Marketing & Gift Card Cloud Vault (Save / Reserve / Redeem / Disable)
@@ -394,7 +409,7 @@ function doPost(e) {
     
     // Parse tanggal dan waktu secara presisi dalam WIB (UTC+7)
     var startTime = new Date(data.dateKey + "T" + (data.timeSlot || "10:00") + ":00+07:00");
-    var durationMins = Number(data.totalDuration) || 45;
+    var durationMins = Number(data.totalDuration) || 50;
     var endTime = new Date(startTime.getTime() + (durationMins * 60 * 1000));
     
     // Ekstraksi komponen copywriting sesuai bahasa tamu (ID / EN)
@@ -618,20 +633,37 @@ function doPost(e) {
           waNotificationStatus = "Fonnte Warning (" + respCode + "): " + respBody;
         }
 
-        // 3b. Jadwalkan reminder H-2 jam hanya jika pengiriman pertama berhasil (tidak spam call ke device disconnect)
+    // 3b. Jadwalkan reminder H-1 jam 17:00 WIB (SOP utama) + opsional H-2 jam jika masih sempat
         if (isWaSuccess) {
-          var reminderTimestamp = Math.floor((startTime.getTime() - (2 * 60 * 60 * 1000)) / 1000);
           var nowTimestamp = Math.floor(Date.now() / 1000);
-          if (reminderTimestamp > (nowTimestamp + 300)) {
-            var reminderText = isEn
-              ? ("Hi " + guestName + ", see you at " + startFormatted + " WIB today with " + barberName + ". Free parking at the door. Running late? Just reply here. — Greenwood Barbers")
-              : ("Halo " + guestName + ", pengingat sesi Anda hari ini pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Bebas parkir di depan pintu. Jika ada kendala waktu, silakan balas pesan ini.");
+          var prevDay17 = new Date(startTime.getFullYear(), startTime.getMonth(), startTime.getDate() - 1, 17, 0, 0);
+          var h1Timestamp = Math.floor(prevDay17.getTime() / 1000);
+          if (h1Timestamp > (nowTimestamp + 300)) {
+            var h1Text = isEn
+              ? ("Hi " + guestName + ", friendly reminder of your Greenwood Barbers appointment tomorrow at " + startFormatted + " WIB with " + barberName + ". Free parking right in front of the door. Need to adjust? Just reply here.")
+              : ("Halo " + guestName + ", pengingat ramah jadwal Anda besok pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Parkir gratis tepat di depan pintu. Jika perlu penyesuaian waktu, silakan balas pesan ini.");
             UrlFetchApp.fetch("https://api.fonnte.com/send", {
               method: "post",
               headers: { Authorization: FONNTE_API_TOKEN },
-              payload: { target: cleanPhone, message: reminderText, schedule: reminderTimestamp },
+              payload: { target: cleanPhone, message: h1Text, schedule: h1Timestamp },
               muteHttpExceptions: true
             });
+          }
+          // Opsional pesan kedua H-2 jam jika diaktifkan di payload (default: tidak dikirim double kecuali same-day booking atau includeH2Reminder=true)
+          var sendH2 = (data.includeH2Reminder === true) || (h1Timestamp <= (nowTimestamp + 300));
+          if (sendH2) {
+            var reminderTimestamp = Math.floor((startTime.getTime() - (2 * 60 * 60 * 1000)) / 1000);
+            if (reminderTimestamp > (nowTimestamp + 300)) {
+              var reminderText = isEn
+                ? ("Hi " + guestName + ", see you at " + startFormatted + " WIB today with " + barberName + ". Free parking at the door. Running late? Just reply here. — Greenwood Barbers")
+                : ("Halo " + guestName + ", pengingat sesi Anda hari ini pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Bebas parkir di depan pintu. Jika ada kendala waktu, silakan balas pesan ini.");
+              UrlFetchApp.fetch("https://api.fonnte.com/send", {
+                method: "post",
+                headers: { Authorization: FONNTE_API_TOKEN },
+                payload: { target: cleanPhone, message: reminderText, schedule: reminderTimestamp },
+                muteHttpExceptions: true
+              });
+            }
           }
         }
       } catch (waErr) {
@@ -1139,6 +1171,15 @@ function doGet(e) {
   if (action === "get_attendance") {
     return handleGetAttendance_(clientKey);
   }
+  if (action === "get_prep_board") {
+    return handleGetPrepBoard_(clientKey);
+  }
+  if (action === "get_incidents") {
+    return handleGetIncidents_(clientKey);
+  }
+  if (action === "get_shift_events") {
+    return handleGetShiftEvents_(clientKey);
+  }
   if (action === "validate_voucher") {
     return handleValidateVoucher_(e);
   }
@@ -1235,11 +1276,13 @@ function handleHealthCheck(clientKey) {
       fonnteDevice: fonnteDevice,
       endpoints: [
         "get_bookings", "get_accounts", "get_guest_cards", "get_pg_transactions",
-        "get_vouchers", "get_attendance", "validate_voucher", "health",
+        "get_vouchers", "get_attendance", "get_prep_board", "get_incidents", "get_shift_events",
+        "validate_voucher", "health",
         "save_pos_transaction", "update_booking_session", "save_walkin_booking",
         "clear_all_bookings", "sync_accounts", "save_guest_card",
         "log_moderation_event", "pg_callback_sync", "submit_review",
-        "save_voucher", "redeem_voucher", "delete_voucher", "log_attendance"
+        "save_voucher", "redeem_voucher", "delete_voucher",
+        "log_attendance", "save_prep_order", "save_incident", "save_shift_event"
       ]
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -1362,7 +1405,7 @@ function recordToShadowSheet(data, calendarStatus, waStatus, auditFlag) {
       sanitizeSpreadsheetCell(initStatus),
       data.startedAt || "",
       data.completedAt || "",
-      Number(data.totalDuration) || 45,
+      Number(data.totalDuration) || 50,
       data.actualDuration || "",
       sanitizeSpreadsheetCell(data.receiptNumber || (isPosRow ? data.bookingCode : ""))
     ]);
@@ -1396,7 +1439,7 @@ function updateBookingSessionRow(data) {
         var nextStatus = data.status || existingRow[0] || "Confirmed";
         var nextStarted = data.startedAt ? Number(data.startedAt) : (existingRow[1] || "");
         var nextCompleted = data.completedAt ? Number(data.completedAt) : (existingRow[2] || "");
-        var nextStdDur = Number(data.totalDuration || data.standardDuration) || Number(existingRow[3]) || 45;
+        var nextStdDur = Number(data.totalDuration || data.standardDuration) || Number(existingRow[3]) || 50;
         var nextActDur = data.actualDuration ? Number(data.actualDuration) : (existingRow[4] || "");
         var nextReceipt = data.receiptNumber ? sanitizeSpreadsheetCell(data.receiptNumber) : (existingRow[5] || "");
 
@@ -2990,13 +3033,19 @@ function getOrCreateAttendanceSheet_() {
   if (!mainSheet) return null;
   var ss = mainSheet.getParent();
   var sheet = ss.getSheetByName("Staff_Attendance");
+  var headers = [
+    "Timestamp", "Date", "Staff_ID", "Staff_Name", "Role",
+    "Action", "Time_WIB", "Clock_In_TS", "Duration_Minutes", "Branch_ID",
+    "Scheduled_Start", "Is_Late", "Late_Minutes"
+  ];
   if (!sheet) {
     sheet = ss.insertSheet("Staff_Attendance");
-    sheet.appendRow([
-      "Timestamp", "Date", "Staff_ID", "Staff_Name", "Role",
-      "Action", "Time_WIB", "Clock_In_TS", "Duration_Minutes", "Branch_ID"
-    ]);
-    sheet.getRange(1, 1, 1, 10).setFontWeight("bold");
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else if (sheet.getLastColumn() < headers.length) {
+    var startCol = sheet.getLastColumn() + 1;
+    var extra = headers.slice(startCol - 1);
+    sheet.getRange(1, startCol, 1, extra.length).setValues([extra]).setFontWeight("bold");
   }
   return sheet;
 }
@@ -3029,6 +3078,9 @@ function handleLogAttendance_(data) {
     var clockInTs = Number(data.clockInTimestamp) || (act === "Clock-In" ? ts : 0);
     var durationMin = Math.max(0, Number(data.durationMinutes) || 0);
     var branchId = String(data.branch_id || "GW-KBP-01").trim();
+    var scheduledStart = String(data.scheduledStart || "").trim();
+    var isLate = Boolean(data.isLate);
+    var lateMinutes = Math.max(0, Number(data.lateMinutes) || 0);
 
     if (!staffId || !staffName) {
       return ContentService.createTextOutput(JSON.stringify({
@@ -3047,7 +3099,10 @@ function handleLogAttendance_(data) {
       safeAttCell_(timeStr),
       clockInTs,
       durationMin,
-      safeAttCell_(branchId)
+      safeAttCell_(branchId),
+      safeAttCell_(scheduledStart),
+      isLate ? "LATE" : "ON_TIME",
+      lateMinutes
     ]);
 
     return ContentService.createTextOutput(JSON.stringify({
@@ -3062,7 +3117,10 @@ function handleLogAttendance_(data) {
         time: timeStr,
         clockInTimestamp: clockInTs,
         durationMinutes: durationMin,
-        branch_id: branchId
+        branch_id: branchId,
+        scheduledStart: scheduledStart,
+        isLate: isLate,
+        lateMinutes: lateMinutes
       }
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -3107,12 +3165,15 @@ function handleGetAttendance_(clientKey) {
         time: String(row[6] || ""),
         clockInTimestamp: Number(row[7]) || 0,
         durationMinutes: Number(row[8]) || 0,
-        branch_id: String(row[9] || "GW-KBP-01")
+        branch_id: String(row[9] || "GW-KBP-01"),
+        scheduledStart: String(row[10] || ""),
+        isLate: String(row[11] || "").toUpperCase() === "LATE",
+        lateMinutes: Number(row[12]) || 0
       });
     }
 
     records.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
-    if (records.length > 200) records = records.slice(0, 200);
+    if (records.length > 250) records = records.slice(0, 250);
 
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
@@ -3124,5 +3185,404 @@ function handleGetAttendance_(clientKey) {
       status: "error",
       message: err.toString()
     })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// =========================================================================
+// FITUR B.16: PAPAN PERSIAPAN BELLBOY & STATUS LAYANAN (BARBER -> BELLBOY -> KASIR)
+// =========================================================================
+function getOrCreatePrepBoardSheet_() {
+  var mainSheet = getOrCreateShadowSheet();
+  if (!mainSheet) return null;
+  var ss = mainSheet.getParent();
+  var sheet = ss.getSheetByName("Chair_Prep_Board");
+  if (!sheet) {
+    sheet = ss.insertSheet("Chair_Prep_Board");
+    sheet.appendRow([
+      "Booking_Code", "Chair_ID", "Barber_Name", "Guest_First_Name", "Service_Name",
+      "Addons_JSON", "Shave_Or_Trim", "Started_At", "Pickup_At", "Consultation_Done_At",
+      "Bellboy_Ready_At", "Status", "Updated_At"
+    ]);
+    sheet.getRange(1, 1, 1, 13).setFontWeight("bold");
+  }
+  return sheet;
+}
+
+function handleSavePrepOrder_(data) {
+  try {
+    var apiKey = data.apiKey || data.key || "";
+    if (!ADMIN_API_KEY || !apiKey || apiKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreatePrepBoardSheet_();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Master Spreadsheet belum tersedia." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var bookingCode = String(data.bookingCode || "").trim();
+    if (!bookingCode) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "bookingCode wajib diisi." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var now = Date.now();
+    var lastRow = sheet.getLastRow();
+    var foundRow = -1;
+    var existing = null;
+    if (lastRow > 1) {
+      var codes = sheet.getRange(2, 1, lastRow - 1, 13).getValues();
+      for (var i = codes.length - 1; i >= 0; i--) {
+        if (String(codes[i][0] || "").trim() === bookingCode) {
+          foundRow = i + 2;
+          existing = codes[i];
+          break;
+        }
+      }
+    }
+
+    var chairId = String(data.chairId || (existing ? existing[1] : "") || "").trim();
+    var barberName = String(data.barberName || (existing ? existing[2] : "") || "").trim();
+    var guestFirst = String(data.guestFirstName || (existing ? existing[3] : "") || "Tamu").trim().split(/\s+/)[0];
+    var serviceName = String(data.serviceName || (existing ? existing[4] : "") || "The Cut").trim();
+    var addonsJson = data.addons !== undefined
+      ? JSON.stringify(Array.isArray(data.addons) ? data.addons : [])
+      : (existing ? String(existing[5] || "[]") : "[]");
+    var shaveOrTrim = data.shaveOrTrim !== undefined
+      ? String(data.shaveOrTrim || "").trim()
+      : (existing ? String(existing[6] || "") : "");
+    var startedAt = Number(data.startedAt) || (existing ? Number(existing[7]) || 0 : 0);
+    var pickupAt = data.pickupAt !== undefined ? (Number(data.pickupAt) || 0) : (existing ? Number(existing[8]) || 0 : 0);
+    var consultAt = data.consultationDoneAt !== undefined ? (Number(data.consultationDoneAt) || 0) : (existing ? Number(existing[9]) || 0 : 0);
+    var readyAt = data.bellboyReadyAt !== undefined ? (Number(data.bellboyReadyAt) || 0) : (existing ? Number(existing[10]) || 0 : 0);
+    var status = String(data.status || (existing ? existing[11] : "CHECKED_IN")).trim();
+
+    var rowArr = [
+      safeAttCell_(bookingCode),
+      safeAttCell_(chairId),
+      safeAttCell_(barberName),
+      safeAttCell_(guestFirst),
+      safeAttCell_(serviceName),
+      addonsJson,
+      safeAttCell_(shaveOrTrim),
+      startedAt,
+      pickupAt,
+      consultAt,
+      readyAt,
+      safeAttCell_(status),
+      now
+    ];
+
+    if (foundRow > 0) {
+      sheet.getRange(foundRow, 1, 1, 13).setValues([rowArr]);
+    } else {
+      sheet.appendRow(rowArr);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      order: {
+        bookingCode: bookingCode,
+        chairId: chairId,
+        barberName: barberName,
+        guestFirstName: guestFirst,
+        serviceName: serviceName,
+        addons: JSON.parse(addonsJson || "[]"),
+        shaveOrTrim: shaveOrTrim,
+        startedAt: startedAt,
+        pickupAt: pickupAt,
+        consultationDoneAt: consultAt,
+        bellboyReadyAt: readyAt,
+        status: status,
+        updatedAt: now
+      }
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetPrepBoard_(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreatePrepBoardSheet_();
+    if (!sheet || sheet.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: 0, orders: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 13).getValues();
+    var cutoff = Date.now() - (36 * 60 * 60 * 1000);
+    var orders = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      var upd = Number(r[12]) || Number(r[7]) || 0;
+      var st = String(r[11] || "");
+      if (st === "COMPLETED" && upd > 0 && upd < cutoff) continue;
+      var addonsParsed = [];
+      try { addonsParsed = JSON.parse(String(r[5] || "[]")); } catch (e) {}
+      orders.push({
+        bookingCode: String(r[0] || ""),
+        chairId: String(r[1] || ""),
+        barberName: String(r[2] || ""),
+        guestFirstName: String(r[3] || "Tamu"),
+        serviceName: String(r[4] || "The Cut"),
+        addons: Array.isArray(addonsParsed) ? addonsParsed : [],
+        shaveOrTrim: String(r[6] || ""),
+        startedAt: Number(r[7]) || 0,
+        pickupAt: Number(r[8]) || 0,
+        consultationDoneAt: Number(r[9]) || 0,
+        bellboyReadyAt: Number(r[10]) || 0,
+        status: st,
+        updatedAt: upd
+      });
+    }
+    orders.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: orders.length,
+      orders: orders.slice(0, 60)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// =========================================================================
+// FITUR B.17: LOG KELUHAN TAMU & KEJADIAN / INSIDEN
+// =========================================================================
+function getOrCreateIncidentsSheet_() {
+  var mainSheet = getOrCreateShadowSheet();
+  if (!mainSheet) return null;
+  var ss = mainSheet.getParent();
+  var sheet = ss.getSheetByName("Incidents_Log");
+  if (!sheet) {
+    sheet = ss.insertSheet("Incidents_Log");
+    sheet.appendRow([
+      "ID", "Timestamp", "Date", "Type", "Guest_Name", "Staff_Name",
+      "Reported_By", "Description", "Action_Taken", "Status"
+    ]);
+    sheet.getRange(1, 1, 1, 10).setFontWeight("bold");
+  }
+  return sheet;
+}
+
+function handleSaveIncident_(data) {
+  try {
+    var apiKey = data.apiKey || data.key || "";
+    if (!ADMIN_API_KEY || !apiKey || apiKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreateIncidentsSheet_();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Master Spreadsheet belum tersedia." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var ts = Number(data.timestamp) || Date.now();
+    var id = String(data.id || ("INC-" + ts)).trim();
+    var dateStr = String(data.date || Utilities.formatDate(new Date(ts), "Asia/Jakarta", "yyyy-MM-dd")).trim();
+    var type = String(data.type || "Keluhan Tamu").trim();
+    var guestName = String(data.guestName || "-").trim();
+    var staffName = String(data.staffName || "-").trim();
+    var reportedBy = String(data.reportedBy || data._verifiedActor || "-").trim();
+    var desc = String(data.description || "").trim();
+    var actionTaken = String(data.actionTaken || "").trim();
+    var status = String(data.status || "Tercatat").trim();
+
+    if (!desc) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Uraian kejadian wajib diisi." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    sheet.appendRow([
+      safeAttCell_(id),
+      ts,
+      safeAttCell_(dateStr),
+      safeAttCell_(type),
+      safeAttCell_(guestName),
+      safeAttCell_(staffName),
+      safeAttCell_(reportedBy),
+      safeAttCell_(desc),
+      safeAttCell_(actionTaken),
+      safeAttCell_(status)
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      incident: {
+        id: id, timestamp: ts, date: dateStr, type: type,
+        guestName: guestName, staffName: staffName, reportedBy: reportedBy,
+        description: desc, actionTaken: actionTaken, status: status
+      }
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetIncidents_(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreateIncidentsSheet_();
+    if (!sheet || sheet.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: 0, incidents: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues();
+    var list = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      list.push({
+        id: String(r[0] || ""),
+        timestamp: Number(r[1]) || 0,
+        date: String(r[2] || ""),
+        type: String(r[3] || ""),
+        guestName: String(r[4] || ""),
+        staffName: String(r[5] || ""),
+        reportedBy: String(r[6] || ""),
+        description: String(r[7] || ""),
+        actionTaken: String(r[8] || ""),
+        status: String(r[9] || "Tercatat")
+      });
+    }
+    list.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: list.length,
+      incidents: list.slice(0, 200)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// =========================================================================
+// FITUR B.18: SERAH TERIMA SHIFT KASIR & TUTUP SHIFT DENGAN SAKSI
+// =========================================================================
+function getOrCreateShiftEventsSheet_() {
+  var mainSheet = getOrCreateShadowSheet();
+  if (!mainSheet) return null;
+  var ss = mainSheet.getParent();
+  var sheet = ss.getSheetByName("Cashier_Shift_Logs");
+  if (!sheet) {
+    sheet = ss.insertSheet("Cashier_Shift_Logs");
+    sheet.appendRow([
+      "ID", "Timestamp", "Date", "Event_Type", "Outgoing_Cashier", "Incoming_Or_Witness",
+      "Physical_Cash", "Expected_Cash", "Variance", "Open_Bills_Count", "Pending_Messages", "Notes", "Payload_JSON"
+    ]);
+    sheet.getRange(1, 1, 1, 13).setFontWeight("bold");
+  }
+  return sheet;
+}
+
+function handleSaveShiftEvent_(data) {
+  try {
+    var apiKey = data.apiKey || data.key || "";
+    if (!ADMIN_API_KEY || !apiKey || apiKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreateShiftEventsSheet_();
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Master Spreadsheet belum tersedia." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var ts = Number(data.timestamp) || Date.now();
+    var id = String(data.id || ("SHF-" + ts)).trim();
+    var dateStr = String(data.date || Utilities.formatDate(new Date(ts), "Asia/Jakarta", "yyyy-MM-dd")).trim();
+    var eventType = String(data.eventType || "HANDOVER").trim();
+    var outgoing = String(data.outgoingCashier || data.cashierName || "").trim();
+    var secondPerson = String(data.incomingCashier || data.witnessName || "").trim();
+    var physicalCash = Number(data.physicalCash || data.actualCashInDrawer) || 0;
+    var expectedCash = Number(data.expectedCash || data.expectedCashInDrawer) || 0;
+    var variance = physicalCash - expectedCash;
+    var openBillsCount = Number(data.openBillsCount) || 0;
+    var pendingMessages = String(data.pendingMessages || "").trim();
+    var notes = String(data.notes || data.closingNotes || "").trim();
+
+    sheet.appendRow([
+      safeAttCell_(id),
+      ts,
+      safeAttCell_(dateStr),
+      safeAttCell_(eventType),
+      safeAttCell_(outgoing),
+      safeAttCell_(secondPerson),
+      physicalCash,
+      expectedCash,
+      variance,
+      openBillsCount,
+      safeAttCell_(pendingMessages),
+      safeAttCell_(notes),
+      JSON.stringify(data.payload || {})
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      event: {
+        id: id, timestamp: ts, date: dateStr, eventType: eventType,
+        outgoingCashier: outgoing, secondPerson: secondPerson,
+        physicalCash: physicalCash, expectedCash: expectedCash, variance: variance,
+        openBillsCount: openBillsCount, pendingMessages: pendingMessages, notes: notes
+      }
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function handleGetShiftEvents_(clientKey) {
+  try {
+    if (!ADMIN_API_KEY || !clientKey || clientKey !== ADMIN_API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Unauthorized" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var sheet = getOrCreateShiftEventsSheet_();
+    if (!sheet || sheet.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: 0, events: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 13).getValues();
+    var events = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      events.push({
+        id: String(r[0] || ""),
+        timestamp: Number(r[1]) || 0,
+        date: String(r[2] || ""),
+        eventType: String(r[3] || ""),
+        outgoingCashier: String(r[4] || ""),
+        secondPerson: String(r[5] || ""),
+        physicalCash: Number(r[6]) || 0,
+        expectedCash: Number(r[7]) || 0,
+        variance: Number(r[8]) || 0,
+        openBillsCount: Number(r[9]) || 0,
+        pendingMessages: String(r[10] || ""),
+        notes: String(r[11] || "")
+      });
+    }
+    events.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      count: events.length,
+      events: events.slice(0, 120)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }

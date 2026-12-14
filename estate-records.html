@@ -15,10 +15,10 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261210_v32"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261210_v32"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261210_v32"></script>
-  <script src="assets/qrcode.min.js?v=20261210_v32"></script>
+  <script src="assets/config.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
+  <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
   <style>
     :root {
@@ -6293,13 +6293,13 @@
         <div class="gate-field-group">
           <label for="loginUsernameInput" class="gate-field-label">Username Akun</label>
           <input type="text" id="loginUsernameInput" class="gate-text-input"
-            placeholder="Contoh: owner, kasir1, barber1" autocomplete="username" autocapitalize="none"
+            placeholder="Contoh: owner, kasir1, barber1, bellboy" autocomplete="off" autocapitalize="none"
             spellcheck="false" autofocus required>
         </div>
         <div class="gate-field-group" style="margin-bottom: 18px;">
           <label for="masterPinInput" class="gate-field-label">PIN / Password</label>
           <input type="password" id="masterPinInput" class="pin-input gate-pin-input"
-            placeholder="••••" maxlength="16" autocomplete="current-password" required>
+            placeholder="••••" maxlength="16" autocomplete="new-password" required>
         </div>
         <button type="submit" class="btn-gate-unlock">Masuk ke Terminal</button>
         <div class="gate-err-msg" id="gateErrMsg" role="alert">Username atau PIN tidak sesuai.</div>
@@ -6424,11 +6424,15 @@
         </button>
         <a href="kasir.html" class="sidebar-util-btn" id="btnNavKasirPortal">
           <span>💳</span>
-          <span>Terminal Kasir (4 Kursi)</span>
+          <span>Terminal Kasir (3 Kursi)</span>
         </a>
         <a href="barber.html" class="sidebar-util-btn" id="btnNavBarberPortal">
           <span>💈</span>
           <span>Stasiun Kursi Barber</span>
+        </a>
+        <a href="bellboy.html" class="sidebar-util-btn" id="btnNavBellboyPortal">
+          <span>🔔</span>
+          <span>Papan Persiapan Bellboy</span>
         </a>
         <a href="index.html" class="sidebar-util-btn btn-header-web" target="_blank">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -6552,9 +6556,9 @@
         <!-- LINK TO DEDICATED 4-CHAIR KASIR TERMINAL (Clean Back-Office POS) -->
         <div class="pos-incoming-bar" id="posIncomingBookingsBar" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="color:var(--accent-gold-bright); font-size:13px;">💈 Mode Multi-Kursi (4 Barber Paralel)</strong>
+            <strong style="color:var(--accent-gold-bright); font-size:13px;">💈 Mode Multi-Kursi (3 Barber Paralel)</strong>
             <span id="posIncomingCountBadge" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(197,155,72,0.18); color:var(--accent-gold-bright); border:1px solid rgba(197,155,72,0.4);">0 aktif</span>
-            <span style="font-size:11.5px; color:var(--text-muted);">Gunakan Terminal Kasir terpisah untuk Check-In Resepsionis &amp; 4 Open Bill kursi paralel.</span>
+            <span style="font-size:11.5px; color:var(--text-muted);">Gunakan Terminal Kasir terpisah untuk Check-In Resepsionis &amp; 3 Open Bill kursi paralel.</span>
           </div>
           <a href="kasir.html" class="btn-gold-action" style="text-decoration:none; padding:6px 14px; font-size:12px;">💳 Buka Terminal Kasir (kasir.html) &rarr;</a>
         </div>
@@ -6651,6 +6655,9 @@
               </select>
             </div>
 
+            <!-- SOP #14: Produk Penataan dari Kartu Tamu (Field 8) -->
+            <div id="posGuestStylingPrompt" style="display:none; margin-bottom:10px; padding:9px 10px; border-radius:8px; background:rgba(197,155,72,0.08); border:1px solid var(--card-border); font-size:12px;"></div>
+
             <!-- CART ITEMS LIST -->
             <label class="form-label">Rincian Item Terpilih</label>
             <div class="pos-cart-items-list" id="posCartItemsList">
@@ -6672,22 +6679,8 @@
                 oninput="calculatePosTotal()">
             </div>
 
-            <!-- BARBER TIP (UANG TIP BARBER) -->
-            <div class="pos-summary-row" id="posTipRowContainer"
-              style="flex-direction: column; gap: 4px; border-top: 1px dashed var(--card-border); padding-top: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span>Uang Tip Barber</span>
-                <input type="number" id="posTipInput" class="form-control"
-                  style="width: 120px; text-align: right; padding: 4px 8px; font-size: 12px; color: var(--accent-gold-bright);"
-                  value="0" oninput="calculatePosTotal()">
-              </div>
-              <div class="tip-chips-wrap">
-                <span class="tip-chip" onclick="addPosTip(10000)">+10k</span>
-                <span class="tip-chip" onclick="addPosTip(20000)">+20k</span>
-                <span class="tip-chip" onclick="addPosTip(50000)">+50k</span>
-                <span class="tip-chip" onclick="clearPosTip()">Reset</span>
-              </div>
-            </div>
+            <!-- SOP #7: Tip Barber dihapus; hidden zero input dipertahankan untuk kompatibilitas -->
+            <input type="hidden" id="posTipInput" value="0">
 
             <!-- TOTAL -->
             <div class="pos-summary-row total-row">
@@ -7183,14 +7176,15 @@
               <thead>
                 <tr>
                   <th>Tanggal</th>
-                  <th>Nama Barber</th>
+                  <th>Nama &amp; Peran</th>
+                  <th>Jadwal Masuk</th>
                   <th>Status / Aksi</th>
                   <th>Waktu (WIB)</th>
                   <th>Durasi Kerja</th>
                 </tr>
               </thead>
               <tbody id="staffAttendanceTableBody">
-                <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">Memuat data absensi...</td></tr>
+                <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Memuat data absensi...</td></tr>
               </tbody>
             </table>
           </div>
@@ -7215,16 +7209,45 @@
                 <tr>
                   <th>Artisan Barber</th>
                   <th>Layanan Dikerjakan</th>
-                  <th>Produk Terjual</th>
-                  <th>Omzet Kotor</th>
-                  <th>Komisi Jasa</th>
-                  <th>Komisi Produk</th>
-                  <th>Uang Tip Diterima</th>
+                  <th>Produk Terjual (0%)</th>
+                  <th>Omzet Layanan (Net)</th>
+                  <th>Komisi Layanan (10%)</th>
                   <th>Total Payout Komisi</th>
                 </tr>
               </thead>
               <tbody id="staffCommissionTableBody">
                 <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SOP #15: LOG KELUHAN TAMU & KEJADIAN / INSIDEN (MANAGER & OWNER) -->
+        <div style="margin-top: 26px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <div>
+              <h4 style="color: #fff; font-size: 16px; margin: 0; font-family: 'Lora', serif;">⚠️ Log Keluhan Tamu &amp; Kejadian / Insiden</h4>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Hari ini: <strong id="staffTodayIncidentCount" style="color:#fca5a5;">0</strong> laporan &bull; Diisi oleh Kasir &amp; Barber, dipantau Manager &amp; Owner.</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-portal-action" onclick="syncIncidentsNow()" style="font-size:11.5px; padding:5px 12px;">🔄 Sinkron Log</button>
+              <button type="button" class="btn-gold-action" onclick="openAdminIncidentModal()" style="font-size:11.5px; padding:6px 12px;">+ Catat Kejadian</button>
+            </div>
+          </div>
+          <div class="crm-table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Jenis</th>
+                  <th>Tamu</th>
+                  <th>Staf</th>
+                  <th>Kronologi Kejadian</th>
+                  <th>Tindakan Diambil</th>
+                </tr>
+              </thead>
+              <tbody id="incidentsLogTableBody">
+                <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada keluhan atau kejadian tercatat.</td></tr>
               </tbody>
             </table>
           </div>
@@ -7347,27 +7370,27 @@
                 <div class="mn-kpi-sub" id="anSalesPeriodLabel">Periode Bulan Ini</div>
               </div>
               <div class="mn-kpi-item">
-                <div class="mn-kpi-label">Komisi / Share Barber</div>
+                <div class="mn-kpi-label">Komisi Barber (Layanan)</div>
                 <div class="mn-kpi-value" id="anTotalCommission" style="color: var(--mn-accent);">Rp 0</div>
-                <div class="mn-kpi-sub" id="anCommissionSub">Akumulasi komisi layanan &amp; produk</div>
+                <div class="mn-kpi-sub" id="anCommissionSub">10% dari omzet layanan setelah diskon</div>
               </div>
               <div class="mn-kpi-item">
-                <div class="mn-kpi-label">Total Transaksi</div>
+                <div class="mn-kpi-label">Total Transaksi &amp; Kejadian</div>
                 <div class="mn-kpi-value" id="anTotalServicesCount">0</div>
                 <div class="mn-kpi-sub" id="anTodayQuickNote">Hari ini: Rp 0</div>
               </div>
               <div class="mn-kpi-item">
                 <div class="mn-kpi-label">Rata-Rata Tiket</div>
                 <div class="mn-kpi-value" id="anAvgTicket">Rp 0</div>
-                <div class="mn-kpi-sub">Target: Rp 380.000 / tamu</div>
+                <div class="mn-kpi-sub" id="anAvgTicketTargetSub">Atur target di Pengaturan</div>
               </div>
               <div class="mn-kpi-item">
-                <div class="mn-kpi-label">Break-Even (Rp 35jt)</div>
-                <div class="mn-kpi-value" id="anBreakEvenStatus" style="font-size: 16px;">0%</div>
+                <div class="mn-kpi-label" id="anBreakEvenTitle">Target Break-Even Bulanan</div>
+                <div class="mn-kpi-value" id="anBreakEvenStatus" style="font-size: 16px;">Belum diatur</div>
                 <div class="mn-mini-progress">
                   <div class="mn-mini-progress-fill" id="gainshareBarFill" style="width: 0%;"></div>
                 </div>
-                <div class="mn-kpi-sub" id="gainsharePoolBadge">Ambang Gainshare: Rp 45jt</div>
+                <div class="mn-kpi-sub" id="gainsharePoolBadge">Atur target break-even di Pengaturan Sistem</div>
               </div>
             </div>
 
@@ -7887,15 +7910,22 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Tamu yang tidak berkunjung melebihi
             jumlah hari ini akan diberi tanda 'Pasif' untuk follow-up pengingat.</div>
         </div>
-        <div class="form-row" style="margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--card-border);">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #fff; font-size: 13px;">
-            <input type="checkbox" id="setEnableTips" checked onchange="toggleTipsFeature(this.checked)"
-              style="transform: scale(1.2);">
-            <span>Aktifkan Input Uang Tip Barber di Layar Kasir (POS)</span>
-          </label>
-          <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; padding-left: 24px;">
-            Sesuai spesifikasi Modul B. Jika dinonaktifkan, baris input Tip Barber di layar kasir akan disembunyikan.
+        <div class="form-row" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--card-border);">
+          <label class="form-label">Rasio Komisi Jasa Barber (%) — Khusus Layanan Setelah Diskon (Produk 0%)</label>
+          <input type="number" id="setServiceCommRate" class="form-control" value="10" min="0" max="100" step="1">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-row">
+            <label class="form-label">Target Break-Even Bulanan (Rp)</label>
+            <input type="number" id="setBreakEvenTarget" class="form-control" value="0" min="0" placeholder="0 = belum diatur">
           </div>
+          <div class="form-row">
+            <label class="form-label">Target Rata-Rata Tiket / Tamu (Rp)</label>
+            <input type="number" id="setAvgTicketTarget" class="form-control" value="0" min="0" placeholder="0 = belum diatur">
+          </div>
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+          Tip Barber &amp; Gainshare dinonaktifkan permanen sesuai SOP kontrak baru.
         </div>
         <button type="button" class="btn-gold-action" onclick="saveBranchConfig()" style="margin-top: 8px;">
           Simpan Konfigurasi Cabang
@@ -7918,13 +7948,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       <div id="setSectionPasskey" style="display: none;">
         <div class="acc-mgr-banner">
           <div>
-            <strong>Manajemen 9 Akun Privat Pegawai</strong><br>
+            <strong>Manajemen 8 Akun Privat Pegawai</strong><br>
             <span style="font-size: 11.5px; color: var(--text-muted);">
-              Owner, Store Manager, Kasir Shift 1 &amp; 2, serta Barber 1 sampai 5 memiliki Username dan PIN terpisah (hash SHA-256).
+              Owner, Store Manager, Kasir Shift 1 &amp; 2, Bellboy, serta Barber 1 sampai 3 (Jay, Aden, Nando) memiliki Username dan PIN terpisah (hash SHA-256).
             </span>
           </div>
           <button type="button" class="btn-gold-action" onclick="closeSettingsModal(); openPinModal();">
-            🔑 Buka Panel 9 Akun &amp; PIN
+            🔑 Buka Panel 8 Akun &amp; PIN
           </button>
         </div>
         <div id="settingsAccountsQuickList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;"></div>
@@ -8157,7 +8187,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           </label>
           <label style="display: flex; align-items: center; gap: 8px; background: #040e09; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--card-border); cursor: pointer;">
             <input type="radio" name="waTemplateType" value="reminder" onchange="updateWhatsAppMessagePreview()">
-            <span style="font-size: 12px; color: #fff;">2. Pengingat Sesi H-2 Jam (No-Show Prevention)</span>
+            <span style="font-size: 12px; color: #fff;">2. Pengingat H-1 (Kirim Sehari Sebelumnya pkl 17:00 WIB)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; background: #040e09; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--card-border); cursor: pointer;">
+            <input type="radio" name="waTemplateType" value="reminder_h2" onchange="updateWhatsAppMessagePreview()">
+            <span style="font-size: 12px; color: #fff;">2b. Pengingat Tambahan H-2 Jam (Opsional)</span>
           </label>
           <label style="display: flex; align-items: center; gap: 8px; background: #040e09; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--card-border); cursor: pointer;">
             <input type="radio" name="waTemplateType" value="followup" onchange="updateWhatsAppMessagePreview()">
@@ -8876,10 +8910,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div class="form-row">
           <label class="form-label">Paket Perawatan *</label>
           <select id="walkinPackage" class="form-control" onchange="updateWalkinPrice()" required>
-            <option value="240000" data-name="The Cut">The Cut : Rp 240.000 (45 mnt)</option>
+            <option value="240000" data-name="The Cut">The Cut : Rp 240.000 (50 mnt)</option>
             <option value="180000" data-name="The Shave / Trim">The Shave / Trim : Rp 180.000 (30 mnt)</option>
-            <option value="420000" data-name="The Cut &amp; Shave / Trim">The Cut &amp; Shave / Trim : Rp 420.000 (75 mnt)</option>
-            <option value="590000" data-name="The Ritual">The Ritual : Rp 590.000 (95 mnt)</option>
+            <option value="420000" data-name="The Cut &amp; Shave / Trim">The Cut &amp; Shave / Trim : Rp 420.000 (80 mnt)</option>
+            <option value="590000" data-name="The Ritual">The Ritual : Rp 590.000 (100 mnt)</option>
           </select>
         </div>
         <div class="form-row">
@@ -8899,7 +8933,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
   <div class="portal-modal-backdrop" id="modalPin">
     <div class="portal-modal-box" style="max-width: 980px; width: 95vw;">
       <h3 class="modal-title" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-        <span>🔑 Manajemen 9 Akun Pegawai &amp; Reset PIN</span>
+        <span>🔑 Manajemen 8 Akun Pegawai &amp; Reset PIN</span>
         <button type="button" class="modal-close-btn" onclick="closePinModal()" aria-label="Tutup modal">&times;</button>
       </h3>
       <div class="acc-mgr-banner">
@@ -9047,6 +9081,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
 
         <div class="form-row">
+          <label class="form-label">Disaksikan oleh (Nama Saksi ditunjuk Store Manager) *</label>
+          <input type="text" id="shiftWitnessInput" class="form-control" placeholder="Nama lengkap saksi penutupan kas (wajib sesuai kontrak)">
+        </div>
+        <div class="form-row">
           <label class="form-label">Catatan Penutupan Shift</label>
           <input type="text" id="shiftCloseNotesInput" class="form-control" placeholder="Contoh: Kas fisik cocok, setoran siap diserahkan">
         </div>
@@ -9113,10 +9151,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     // Catalog Data (diselaraskan dengan harga resmi GREENWOOD_CONFIG / booking.html)
     const CATALOG_ITEMS = [
       // Layanan (Services)
-      { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 45, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
+      { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 50, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
       { id: "srv-shave-trim", type: "service", name: "The Shave / Trim", price: 180000, duration: 30, desc: "Cukur bersih pisau lurus atau perapian janggut dengan handuk hangat & balsem." },
-      { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 75, desc: "The Cut dilanjutkan cukur/rapikan janggut handuk hangat & pijat punggung 15 menit." },
-      { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 95, desc: "Paket lengkap: The Cut, cukur/janggut, Hair Spa, Black Mask & pijat punggung-bahu." },
+      { id: "srv-cut-shave", type: "service", name: "The Cut & Shave / Trim", price: 420000, duration: 80, desc: "The Cut dilanjutkan cukur/rapikan janggut handuk hangat & pijat punggung 15 menit." },
+      { id: "srv-ritual", type: "service", name: "The Ritual", price: 590000, duration: 100, desc: "Paket lengkap: The Cut, cukur/janggut, Hair Spa, Black Mask & pijat punggung-bahu." },
 
       // Produk (Apothecary)
       { id: "prd-shave-cream", type: "product", name: "Mayfair Sandalwood Shaving Cream", price: 220000, duration: 0, desc: "190g Tub • Mysore Sandalwood lather kaya busa." },
@@ -9242,6 +9280,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           if (pinInp) pinInp.value = '';
           if (acc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
           if (acc.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          if (acc.role === 'Bellboy') { window.location.href = 'bellboy.html'; return; }
           showPortalContent();
           if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
             GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(() => {
@@ -9267,7 +9306,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function showPortalContent() {
-      document.getElementById('gateOverlay').style.display = 'none';
+      // Security checklist #5: remove hidden login form from DOM after login so saved PIN cannot sit on shared terminal
+      const gateEl = document.getElementById('gateOverlay');
+      if (gateEl) gateEl.remove();
       document.getElementById('portalMainContent').style.display = 'flex';
       applySavedPortalTheme();
 
@@ -9370,11 +9411,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const pinInp = document.getElementById('masterPinInput');
       if (userInp) userInp.value = '';
       if (pinInp) pinInp.value = '';
-      document.getElementById('gateOverlay').style.display = 'flex';
-      document.getElementById('portalMainContent').style.display = 'none';
-      setTimeout(() => {
-        if (userInp) userInp.focus();
-      }, 50);
+      window.location.reload();
     }
 
     // Multi-language localization (ID / EN - Defaults strictly to Indonesian 'id')
@@ -9658,7 +9695,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       ["Kunci", "Lock"],
       // Long sentences & descriptions
       ["Start saat Kasir Check-In • Stop otomatis & terkunci saat Pembayaran POS selesai (Slot selesai cepat otomatis Hijau, molor otomatis Merah).", "Starts on Cashier Check-In • Auto-stops & locks on POS Payment (Early finish turns Green, overtime turns Red)."],
-      ["Gunakan Terminal Kasir terpisah untuk Check-In Resepsionis & 4 Open Bill kursi paralel.", "Use the separate Cashier Terminal for Reception Check-In & 4 parallel chair Open Bills."],
+      ["Gunakan Terminal Kasir terpisah untuk Check-In Resepsionis & 3 Open Bill kursi paralel.", "Use the separate Cashier Terminal for Reception Check-In & 3 parallel chair Open Bills."],
       ["Menghapus seluruh reservasi, pelanggan CRM, transaksi POS, shift, absensi, dan log audit uji coba hingga kembali nol (0).", "Clears all test reservations, CRM guests, POS transactions, shifts, attendance, and audit logs back to zero (0)."],
       ["Daftar 3 barber aktif (Jay, Aden, Nando), katalog layanan/produk, dan akun PIN tetap aman.", "Active 3 barbers (Jay, Aden, Nando), service/product catalog, and staff PIN accounts remain safe."],
       ["Setelah klik Selesaikan Pembayaran, buka halaman Kartu Kredit lalu putar tablet ke tamu untuk input Nomor Kartu, CVV & OTP 3DS.", "After clicking Complete Payment, open the Credit Card page and turn the tablet to the guest to enter Card Number, CVV & 3DS OTP."],
@@ -9682,10 +9719,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       ["Pilih layanan atau produk di panel kiri.", "Select a service or product from the left panel."],
       ["Buka Halaman Kartu Kredit (Putar Tablet ke Tamu)", "Open Credit Card Page (Turn Tablet to Guest)"],
       ["Log Absensi & Jam Kerja Real-Time (Cloud)", "Real-Time Attendance & Work Hours Log (Cloud)"],
-      ["Manajemen 9 Akun Pegawai & Reset PIN", "Manage 9 Staff Accounts & PIN Reset"],
+      ["Manajemen 8 Akun Pegawai & Reset PIN", "Manage 8 Staff Accounts & PIN Reset"],
       ["Selesaikan Pembayaran & Cetak Nota", "Complete Payment & Print Receipt"],
       ["-- Tamu Walk-In (Tanpa Data) --", "-- Walk-In Guest (No Profile) --"],
-      ["Mode Multi-Kursi (4 Barber Paralel)", "Multi-Chair Mode (4 Parallel Barbers)"],
+      ["Mode Multi-Kursi (3 Barber Paralel)", "Multi-Chair Mode (3 Parallel Barbers)"],
       ["Buka Terminal Kasir (kasir.html)", "Open Cashier Terminal (kasir.html)"],
       ["Kunjungan Terakhir (Terlama / Pasif)", "Last Visit (Oldest / Dormant)"],
       ["Nama Tamu (opsional jika Walk-In)", "Guest Name (optional if Walk-In)"],
@@ -9714,7 +9751,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       ["Inventori & Stok Produk", "Inventory & Product Stock"],
       ["Laporan Pendapatan & Omzet", "Revenue & Sales Report"],
       ["Laci Kas & Tutup Shift", "Cash Drawer & Close Shift"],
-      ["Terminal Kasir (4 Kursi)", "Cashier Terminal (4 Chairs)"],
+      ["Terminal Kasir (3 Kursi)", "Cashier Terminal (3 Chairs)"],
       ["Total Belanja Tertinggi", "Highest Total Spend"],
       ["Menunggu Pembayaran PG", "Awaiting PG Payment"],
       ["Pelanggan Pasif (> 35 Hari)", "Dormant Guests (> 35 Days)"],
@@ -10677,7 +10714,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       // Refresh specific tab data
       if (tabId === 'crm') renderCrmTable();
-      if (tabId === 'staff') { renderStaffCards(); renderStaffAttendanceTable(); renderStaffCommissionTable(); syncStaffAttendanceNow(false); }
+      if (tabId === 'staff') { renderStaffCards(); renderStaffAttendanceTable(); renderStaffCommissionTable(); renderIncidentsTable(); syncStaffAttendanceNow(false); syncIncidentsNow(); }
       if (tabId === 'analytics') renderAnalyticsDashboard();
       if (tabId === 'pos') { refreshPosCustomerDropdown(); if (typeof renderPosIncomingBookings === 'function') renderPosIncomingBookings(); }
       if (tabId === 'reservations') { filterLedger(); updateMetrics(); }
@@ -10952,10 +10989,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (!customerId) {
         banner.style.display = 'none';
         if (ccEmailInput) ccEmailInput.value = '';
+        renderPosGuestStylingPrompt(null);
         return;
       }
 
       const cust = GreenwoodAdminDB.getCustomerById(customerId);
+      renderPosGuestStylingPrompt(cust);
       if (cust) {
         if (ccEmailInput) ccEmailInput.value = cust.email || '';
         // Client Spec Page 4: Auto-suggest & default to last / preferred barber
@@ -11258,6 +11297,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const rbTime = document.getElementById('posRebookTime')?.value || '11:00';
         const rbBarberRaw = (document.getElementById('posRebookBarber')?.value || `${barberId}|${barberName}`).split('|');
         const rbSvc = document.getElementById('posRebookService')?.value || 'pkg-cut';
+        const rbDurMap = { 'pkg-cut': 50, 'pkg-shave-trim': 30, 'pkg-cut-shave-trim': 80, 'pkg-ritual': 100 };
+        if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.validateBookingRule) {
+          const rbChk = GreenwoodBookingStore.validateBookingRule(rbDate, rbTime, rbDurMap[rbSvc] || 50, String(rbBarberRaw[0] || '').replace(/^barber-/, ''));
+          if (!rbChk.ok) {
+            alert(`Jadwal Rebooking ditolak: ${rbChk.reason}`);
+            return;
+          }
+        }
         const rbName = (document.getElementById('posRebookGuestName')?.value || '').trim() || custName;
         const rbPhone = (document.getElementById('posRebookGuestPhone')?.value || '').trim() || (custPhone !== '-' ? custPhone : '');
         rebookRes = GreenwoodAdminDB.createRebookingFromCheckout({
@@ -11346,7 +11393,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           txRecord.bookingCode = completedSession.bookingCode;
           txRecord.linkedBookingCode = completedSession.bookingCode;
           txRecord.actualDuration = completedSession.actualDuration;
-          txRecord.standardDuration = completedSession.totalDuration || 45;
+          txRecord.standardDuration = completedSession.totalDuration || 50;
         }
         const curMatch = (currentBookings || []).find(b => b.bookingCode === completedSession.bookingCode);
         if (curMatch) Object.assign(curMatch, completedSession);
@@ -11354,7 +11401,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
           GreenwoodAdminDB.logActivity(
             'Auto-Stop Timer POS',
-            `Sesi ${completedSession.bookingCode} (${completedSession.assignedBarberName || (txRecord && txRecord.barberName) || 'Barber'}) terkunci via ${(txRecord && txRecord.receiptNumber) || 'PG'}: Aktual ${completedSession.actualDuration} mnt (Standar ${completedSession.totalDuration || 45} mnt).`
+            `Sesi ${completedSession.bookingCode} (${completedSession.assignedBarberName || (txRecord && txRecord.barberName) || 'Barber'}) terkunci via ${(txRecord && txRecord.receiptNumber) || 'PG'}: Aktual ${completedSession.actualDuration} mnt (Standar ${completedSession.totalDuration || 50} mnt).`
           );
         }
       }
@@ -11481,7 +11528,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             return cUser ? (cName + " (@" + cUser + ")") : cName;
           })())}</strong>
         </div>
-        ${tx.actualDuration ? `<div class="thermal-receipt-row"><span>Durasi Kursi:</span><strong>${tx.actualDuration} mnt (Est. ${tx.standardDuration || 45} mnt)</strong></div>` : ''}
+        ${tx.actualDuration ? `<div class="thermal-receipt-row"><span>Durasi Kursi:</span><strong>${tx.actualDuration} mnt (Est. ${tx.standardDuration || 50} mnt)</strong></div>` : ''}
         <div class="thermal-receipt-row">
           <span>Pelanggan:</span>
           <strong>${escapeHtml(tx.customerName)}</strong>
@@ -12060,6 +12107,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
 
       const actualCash = Number(actualVal) || 0;
+      const witnessName = (document.getElementById('shiftWitnessInput')?.value || '').trim();
+      if (!witnessName) {
+        alert('Kolom "Disaksikan oleh" wajib diisi (orang yang ditunjuk Store Manager).');
+        document.getElementById('shiftWitnessInput')?.focus();
+        return;
+      }
       const notes = document.getElementById('shiftCloseNotesInput').value.trim();
 
       if (!confirm('Apakah Anda yakin ingin menutup shift kasir saat ini? Tindakan ini akan mengunci pembukuan shift ini.')) {
@@ -12068,6 +12121,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const closed = GreenwoodAdminDB.closeShift({
         actualCash: actualCash,
+        witnessName: witnessName,
         closingNotes: notes
       });
 
@@ -13850,8 +13904,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const txCountEl = document.getElementById('anTotalServicesCount');
       if (txCountEl) txCountEl.textContent = String(totalCount);
+      const todayInc = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getTodayIncidentCount) ? GreenwoodAdminDB.getTodayIncidentCount() : 0;
       const todayNoteEl = document.getElementById('anTodayQuickNote');
-      if (todayNoteEl) todayNoteEl.textContent = `Hari ini: ${formatRupiah(todayRevenue)} (${todayRecords.length} tx)`;
+      if (todayNoteEl) todayNoteEl.textContent = `Hari ini: ${formatRupiah(todayRevenue)} (${todayRecords.length} tx) • Kejadian hari ini: ${todayInc}`;
 
       const revTodayHidden = document.getElementById('anRevenueToday');
       if (revTodayHidden) revTodayHidden.textContent = formatRupiah(todayRevenue);
@@ -13859,24 +13914,38 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const avgEl = document.getElementById('anAvgTicket');
       if (avgEl) avgEl.textContent = formatRupiah(avgTicket);
 
-      // Break-even status (aligned cleanly with monthly operational target Rp 35jt & Gainshare Rp 45jt)
-      const breakEvenTarget = 35000000;
-      const gainshareTarget = 45000000;
+      const cfgTargets = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getConfig) ? GreenwoodAdminDB.getConfig() : {};
+      const targetAvg = Math.max(0, Number(cfgTargets.targetAvgTicket) || 0);
+      const avgSub = document.getElementById('anAvgTicketTargetSub');
+      if (avgSub) {
+        avgSub.textContent = targetAvg > 0
+          ? `Target: ${formatRupiah(targetAvg)} / tamu (${Math.round((avgTicket / targetAvg) * 100)}%)`
+          : 'Target belum diatur (ubah di Pengaturan)';
+      }
+
+      // Break-even status configurable by Owner (Gainshare removed per new pay scheme)
+      const breakEvenTarget = Math.max(0, Number(cfgTargets.breakEvenTarget) || 0);
       const revForBe = (period === 'month' || period === 'all') ? totalRevenue : buildSalesReportDataset('month').reduce((s, r) => s + r.total, 0);
-      const bePct = Math.min(100, Math.round((revForBe / breakEvenTarget) * 100));
+      const bePct = breakEvenTarget > 0 ? Math.min(100, Math.round((revForBe / breakEvenTarget) * 100)) : 0;
+      const beTitle = document.getElementById('anBreakEvenTitle');
+      if (beTitle) beTitle.textContent = breakEvenTarget > 0 ? `Break-Even (${formatRupiah(breakEvenTarget)})` : 'Target Break-Even Bulanan';
       const beStatusEl = document.getElementById('anBreakEvenStatus');
       if (beStatusEl) {
-        beStatusEl.textContent = revForBe >= breakEvenTarget ? `Tercapai (${bePct}%)` : `${bePct}% Tercapai`;
-        beStatusEl.style.color = revForBe >= breakEvenTarget ? 'var(--mn-val-green)' : 'var(--mn-val-gold)';
+        if (breakEvenTarget > 0) {
+          beStatusEl.textContent = revForBe >= breakEvenTarget ? `Tercapai (${bePct}%)` : `${bePct}% Tercapai`;
+          beStatusEl.style.color = revForBe >= breakEvenTarget ? 'var(--mn-val-green)' : 'var(--mn-val-gold)';
+        } else {
+          beStatusEl.textContent = formatRupiah(revForBe);
+          beStatusEl.style.color = 'var(--mn-val-gold)';
+        }
       }
       const beBar = document.getElementById('gainshareBarFill');
       if (beBar) beBar.style.width = `${bePct}%`;
       const gsBadge = document.getElementById('gainsharePoolBadge');
       if (gsBadge) {
-        const pool = revForBe > gainshareTarget ? Math.round((revForBe - gainshareTarget) * 0.15) : 0;
-        gsBadge.textContent = pool > 0
-          ? `Pool Gainshare Aktif: ${formatRupiah(pool)}`
-          : `Sisa ke Break-Even: ${formatRupiah(Math.max(0, breakEvenTarget - revForBe))}`;
+        gsBadge.textContent = breakEvenTarget > 0
+          ? (revForBe >= breakEvenTarget ? '✓ Target Break-Even bulanan tercapai' : `Sisa ke Break-Even: ${formatRupiah(Math.max(0, breakEvenTarget - revForBe))}`)
+          : 'Atur angka Break-Even di Pengaturan Sistem';
       }
 
       // Aggregate per Barber
@@ -14604,30 +14673,38 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         return;
       }
 
-      const staffList = GreenwoodAdminDB.getStaff();
+      // SOP #12: tampilkan semua staf yang wajib absen (Barber, Kasir, Bellboy) + jadwal masuk & edit shift oleh Manager/Owner
+      const allMembers = GreenwoodAdminDB.getAllClockableMembers ? GreenwoodAdminDB.getAllClockableMembers() : GreenwoodAdminDB.getStaff();
       const isBarber = activeRole === 'Barber';
+      const canEditSched = activeRole === 'Owner' || activeRole === 'Manager';
       const activeBarberId = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberId() : 'barber-jay';
       const activeBarberName = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveBarberName() : 'Jay';
+      const weekNum = GreenwoodAdminDB.getIsoWeekNumber ? GreenwoodAdminDB.getIsoWeekNumber() : 1;
 
-      let displayStaff = staffList;
+      let displayStaff = allMembers;
       if (isBarber) {
-        // Barber strictly only sees their OWN card
-        displayStaff = staffList.filter(s => s.id === activeBarberId || s.name.toLowerCase().includes(activeBarberName.toLowerCase()));
+        displayStaff = allMembers.filter(s => s.id === activeBarberId || s.name.toLowerCase().includes(activeBarberName.toLowerCase()));
       }
 
-      container.innerHTML = displayStaff.map(s => `
+      container.innerHTML = displayStaff.map(s => {
+        const keyForClock = s.role === 'Barber' ? s.id : s.username;
+        const lateChip = s.isLateToday ? `<span style="display:inline-block; margin-left:6px; font-size:10px; background:rgba(239,68,68,0.18); color:#fca5a5; padding:1px 6px; border-radius:4px; border:1px solid rgba(239,68,68,0.45); font-weight:700;">⚠️ Terlambat +${s.lateMinutesToday}m</span>` : '';
+        const editSchedBtn = (canEditSched && s.role === 'Cashier')
+          ? `<button type="button" onclick="editCashierShiftSchedule('${s.username}','${s.scheduledStart}')" style="background:none; border:none; color:#7dd3fc; font-size:10.5px; cursor:pointer; text-decoration:underline; margin-left:4px;">Ubah Shift</button>`
+          : '';
+        return `
         <div class="staff-card">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
               <div>
                 <span class="staff-status-dot ${s.isClockedIn ? 'status-clocked-in' : 'status-clocked-out'}"></span>
                 <strong class="staff-card-name" style="color:#fff; font-size:14.5px;">${escapeHtml(s.name)}</strong>
-                ${isBarber ? '<span style="display:inline-block; margin-left:6px; font-size:10px; background:rgba(56,189,248,0.15); color:#38bdf8; padding:1px 6px; border-radius:4px; border:1px solid rgba(56,189,248,0.3);">Profil Anda</span>' : ''}
+                ${lateChip}
               </div>
-              <span class="staff-card-role-pill" style="font-size:11px; color:var(--accent-gold); font-weight:600;">${s.role}</span>
+              <span class="staff-card-role-pill" style="font-size:11px; color:var(--accent-gold); font-weight:600;">${escapeHtml(s.role)}</span>
             </div>
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Shift: <strong>${s.shift}</strong></div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">Komisi: Jasa <strong>${s.serviceCommissionRate}%</strong> &bull; Produk <strong>${s.productCommissionRate}%</strong></div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Jadwal Masuk: <strong>${escapeHtml(s.scheduledStart || '09:30')} WIB</strong> (${escapeHtml(s.shift || '-')})${editSchedBtn}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">${s.role === 'Barber' ? `Komisi Layanan: <strong>${s.serviceCommissionRate ?? 10}%</strong> (Produk 0%)` : (s.role === 'Cashier' ? `Minggu ISO #${weekNum} (${weekNum % 2 === 1 ? 'Ganjil' : 'Genap'})` : 'Prep Station (Bellboy)')}</div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--card-border); padding-top:10px;">
             <span class="staff-clock-status ${s.isClockedIn ? 'clocked-in' : ''}" style="font-size:11.5px; color:${s.isClockedIn ? '#4ade80' : 'var(--text-muted)'}; font-weight:600; line-height:1.35;">
@@ -14637,12 +14714,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
                     ? `Keluar: ${s.lastClockOutTime}${s.lastDurationMinutes ? ` (${Math.floor(s.lastDurationMinutes / 60)}j ${s.lastDurationMinutes % 60}m)` : ''}`
                     : 'Belum Absen')}
             </span>
-            <button type="button" class="btn-portal-action" onclick="toggleStaffClock('${s.id}')" style="font-size:11px; padding:4px 10px; white-space:nowrap;">
+            <button type="button" class="btn-portal-action" onclick="toggleStaffClock('${keyForClock}')" style="font-size:11px; padding:4px 10px; white-space:nowrap;">
               ${s.isClockedIn ? 'Absen Keluar' : 'Absen Masuk'}
             </button>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
 
     function formatLiveShiftDuration(clockInTs) {
@@ -14670,13 +14747,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         logs = logs.filter(r => r.staffId === myId || String(r.staffName || '').toLowerCase().includes(myName));
       }
       if (!logs.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada riwayat absensi Clock-In / Clock-Out.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada riwayat absensi Clock-In / Clock-Out.</td></tr>`;
         return;
       }
-      const staffList = GreenwoodAdminDB.getStaff() || [];
-      tbody.innerHTML = logs.slice(0, 50).map(r => {
+      const allMembers = GreenwoodAdminDB.getAllClockableMembers ? GreenwoodAdminDB.getAllClockableMembers() : (GreenwoodAdminDB.getStaff() || []);
+      tbody.innerHTML = logs.slice(0, 60).map(r => {
         const isIn = String(r.action || '').toLowerCase() === 'clock-in';
-        const staffObj = staffList.find(s => s.id === r.staffId);
+        const staffObj = allMembers.find(s => s.id === r.staffId || s.username === r.staffId);
         const isStillActive = isIn && staffObj && staffObj.isClockedIn && Number(staffObj.clockInTimestamp) === Number(r.clockInTimestamp);
         let durHtml = '-';
         if (isStillActive) {
@@ -14685,11 +14762,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           const dm = Number(r.durationMinutes);
           durHtml = `<strong style="color:#4ade80;">${Math.floor(dm / 60)}j ${dm % 60}m</strong>`;
         }
+        const lateBadge = (isIn && r.isLate)
+          ? ` <span style="display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.45);">⚠️ TERLAMBAT +${Number(r.lateMinutes) || 0}m</span>`
+          : (isIn && r.scheduledStart ? ` <span style="font-size:10.5px; color:#86efac;">✓ Tepat Waktu</span>` : '');
         return `
           <tr>
             <td>${escapeHtml(r.date || '-')}</td>
-            <td><strong>${escapeHtml(r.staffName || '-')}</strong></td>
-            <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:${isIn ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.16)'}; color:${isIn ? '#4ade80' : '#cbd5e1'};">${isIn ? '🟢 Clock-In' : '⚪ Clock-Out'}</span></td>
+            <td><strong>${escapeHtml(r.staffName || '-')}</strong> <span style="font-size:10.5px; color:var(--text-muted);">(${escapeHtml(r.role || 'Barber')})</span></td>
+            <td>${escapeHtml(r.scheduledStart || '-')}</td>
+            <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:${isIn ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.16)'}; color:${isIn ? '#4ade80' : '#cbd5e1'};">${isIn ? '🟢 Clock-In' : '⚪ Clock-Out'}</span>${lateBadge}</td>
             <td>${escapeHtml(r.time || '-')}</td>
             <td>${durHtml}</td>
           </tr>
@@ -14771,11 +14852,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <tr>
           <td><strong style="color:#fff;">${escapeHtml(r.staffName)}</strong></td>
           <td><strong>${r.totalServicesDone}</strong> layanan</td>
-          <td>${r.totalProductsSold} item</td>
-          <td>${formatRupiah(r.totalGrossRevenue)}</td>
+          <td>${r.totalProductsSold} item <span style="font-size:10.5px; color:var(--text-muted);">(Rp 0 komisi)</span></td>
+          <td>${formatRupiah(r.serviceNetRevenue !== undefined ? r.serviceNetRevenue : r.totalGrossRevenue)}</td>
           <td>${formatRupiah(r.earnedServiceCommission)} <span style="font-size:10.5px; color:var(--text-muted);">(${r.serviceCommissionRate}%)</span></td>
-          <td>${formatRupiah(r.earnedProductCommission)} <span style="font-size:10.5px; color:var(--text-muted);">(${r.productCommissionRate}%)</span></td>
-          <td style="color:var(--accent-gold-bright);">${formatRupiah(r.totalTipsReceived)}</td>
           <td><strong style="color:#4ade80; font-size:14px;">${formatRupiah(r.totalPayoutCommission)}</strong></td>
         </tr>
       `).join('') + filterNotice;
@@ -14789,16 +14868,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const period = document.getElementById('staffPeriodSelect').value;
       const report = GreenwoodAdminDB.getCommissionReport(period);
 
-      const headers = ["Barber ID", "Nama Barber", "Layanan Selesai", "Produk Terjual", "Omzet Kotor (Rp)", "Komisi Jasa (Rp)", "Komisi Produk (Rp)", "Uang Tip (Rp)", "Total Payout Komisi (Rp)"];
+      const headers = ["Barber ID", "Nama Barber", "Layanan Selesai", "Produk Terjual (0%)", "Omzet Layanan Net (Rp)", "Komisi Layanan (Rp)", "Total Payout Komisi (Rp)"];
       const rows = report.map(r => [
         `"${r.staffId}"`,
         `"${r.staffName}"`,
         r.totalServicesDone,
         r.totalProductsSold,
-        r.totalGrossRevenue,
+        r.serviceNetRevenue !== undefined ? r.serviceNetRevenue : r.totalGrossRevenue,
         r.earnedServiceCommission,
-        r.earnedProductCommission,
-        r.totalTipsReceived,
         r.totalPayoutCommission
       ]);
 
@@ -14938,8 +15015,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (branchNameInput && cfg.branchName) branchNameInput.value = cfg.branchName;
         if (branchIdInput && cfg.branchId) branchIdInput.value = cfg.branchId;
         if (passiveDaysInput && cfg.passiveThresholdDays) passiveDaysInput.value = cfg.passiveThresholdDays;
-        const tipToggle = document.getElementById('setEnableTips');
-        if (tipToggle) tipToggle.checked = cfg.enableBarberTips !== false;
+        const svcCommEl = document.getElementById('setServiceCommRate');
+        if (svcCommEl) svcCommEl.value = (cfg.defaultServiceCommission !== undefined ? cfg.defaultServiceCommission : 10);
+        const beEl = document.getElementById('setBreakEvenTarget');
+        if (beEl) beEl.value = Number(cfg.breakEvenTarget) || 0;
+        const avgEl = document.getElementById('setAvgTicketTarget');
+        if (avgEl) avgEl.value = Number(cfg.targetAvgTicket) || 0;
 
         populateSettingsPinInputs();
         if (typeof populatePgSettingsInputs === 'function') populatePgSettingsInputs();
@@ -15016,15 +15097,103 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     function saveBranchConfig() {
       const branchName = document.getElementById('setBranchName')?.value.trim();
       const passiveDays = parseInt(document.getElementById('setPassiveDays')?.value || '35', 10);
+      const svcCommRate = Math.max(0, Math.min(100, Number(document.getElementById('setServiceCommRate')?.value ?? 10)));
+      const breakEvenTarget = Math.max(0, Number(document.getElementById('setBreakEvenTarget')?.value) || 0);
+      const targetAvgTicket = Math.max(0, Number(document.getElementById('setAvgTicketTarget')?.value) || 0);
 
       if (typeof GreenwoodAdminDB !== 'undefined') {
         GreenwoodAdminDB.saveConfig({
           branchName: branchName || "Greenwood Barbers, Kota Baru Parahyangan",
-          passiveThresholdDays: passiveDays > 0 ? passiveDays : 35
+          passiveThresholdDays: passiveDays > 0 ? passiveDays : 35,
+          defaultServiceCommission: isNaN(svcCommRate) ? 10 : svcCommRate,
+          defaultProductCommission: 0,
+          enableBarberTips: false,
+          breakEvenTarget: breakEvenTarget,
+          targetAvgTicket: targetAvgTicket
         });
-        alert('Konfigurasi cabang & CRM berhasil disimpan!');
+        alert('Konfigurasi cabang, komisi & target laporan berhasil disimpan!');
         if (typeof renderCustomersTable === 'function') renderCustomersTable();
+        if (typeof renderStaffCards === 'function') renderStaffCards();
+        if (typeof renderStaffCommissionTable === 'function') renderStaffCommissionTable();
+        if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
       }
+    }
+
+    function renderPosGuestStylingPrompt(cust) {
+      const box = document.getElementById('posGuestStylingPrompt');
+      if (!box || typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getGuestStylingProductMatches) return;
+      const m = GreenwoodAdminDB.getGuestStylingProductMatches(cust);
+      if (!m || !m.stylingText) { box.style.display = 'none'; return; }
+      const rows = m.products.length > 0
+        ? m.products.map(p => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--card-border);">
+              <div>
+                <strong style="color:#fff;">${escapeHtml(p.name)}</strong>
+                <div style="font-size:11px; color:var(--text-muted);">${formatRupiah(p.price)} &bull; Stok: ${p.stock}</div>
+              </div>
+              <button type="button" class="btn-portal-action" style="padding:4px 10px; font-size:11px; border-color:var(--accent-gold); color:var(--accent-gold-bright);" onclick="addToPosCart('${escapeHtml(p.id)}')" ${p.stock <= 0 ? 'disabled' : ''}>+ Tambah</button>
+            </div>`).join('')
+        : `<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Catatan Field 8: "${escapeHtml(m.stylingText)}"</div>`;
+      box.innerHTML = `<div style="font-size:11px; font-weight:700; color:var(--accent-gold-bright);">🧴 Produk Penataan di Kartu Tamu</div>${rows}`;
+      box.style.display = 'block';
+    }
+
+    function editCashierShiftSchedule(username, currentStart) {
+      const next = prompt(`Atur jam masuk untuk @${username} (09:00 untuk Pagi, 14:00 untuk Sore, atau kosongkan untuk rotasi mingguan otomatis):`, currentStart || '09:00');
+      if (next === null) return;
+      const clean = next.trim();
+      if (clean && !/^\d{2}:\d{2}$/.test(clean)) {
+        alert('Format jam harus HH:MM (contoh: 09:00 atau 14:00).');
+        return;
+      }
+      GreenwoodAdminDB.setShiftScheduleOverride(username, clean);
+      renderStaffCards();
+    }
+
+    function renderIncidentsTable() {
+      const tbody = document.getElementById('incidentsLogTableBody');
+      const cntEl = document.getElementById('staffTodayIncidentCount');
+      if (cntEl && GreenwoodAdminDB.getTodayIncidentCount) cntEl.textContent = String(GreenwoodAdminDB.getTodayIncidentCount());
+      if (!tbody || typeof GreenwoodAdminDB === 'undefined' || !GreenwoodAdminDB.getIncidents) return;
+      const list = GreenwoodAdminDB.getIncidents();
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada keluhan atau kejadian tercatat.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.slice(0, 80).map(i => `
+        <tr>
+          <td>${escapeHtml(i.date || '-')}</td>
+          <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(239,68,68,0.16); color:#fca5a5;">${escapeHtml(i.type || 'Kejadian')}</span></td>
+          <td><strong>${escapeHtml(i.guestName || '-')}</strong></td>
+          <td>${escapeHtml(i.staffName || '-')}</td>
+          <td style="max-width:260px; white-space:normal;">${escapeHtml(i.description || '-')}</td>
+          <td style="max-width:220px; white-space:normal; color:#86efac;">${escapeHtml(i.actionTaken || '-')}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function syncIncidentsNow() {
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncIncidentsFromCloud) {
+        await GreenwoodAdminDB.syncIncidentsFromCloud();
+      }
+      renderIncidentsTable();
+      if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
+    }
+
+    function openAdminIncidentModal() {
+      const type = prompt('Jenis laporan (ketik 1 = Keluhan Tamu, 2 = Kejadian/Insiden mis. tamu tergores):', '1');
+      if (type === null) return;
+      const typeStr = String(type).trim() === '2' ? 'Kejadian / Insiden' : 'Keluhan Tamu';
+      const guestName = prompt('Nama Tamu:', '');
+      if (guestName === null) return;
+      const staffName = prompt('Nama Staf / Barber terkait:', '');
+      if (staffName === null) return;
+      const description = prompt('Apa yang terjadi (wajib diisi):', '');
+      if (!description || !description.trim()) return;
+      const actionTaken = prompt('Tindakan yang diambil:', '') || '';
+      GreenwoodAdminDB.addIncident({ type: typeStr, guestName, staffName, description, actionTaken });
+      renderIncidentsTable();
+      if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
     }
 
     function handleSaveNewPinFromSettings(e) {
@@ -15543,7 +15712,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
         const effDur = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.getEffectiveBookingDuration)
           ? GreenwoodBookingStore.getEffectiveBookingDuration(b)
-          : (b.actualDuration || b.totalDuration || 45);
+          : (b.actualDuration || b.totalDuration || 50);
         const span = Math.max(1, Math.min(slots.length - startIdx, Math.ceil(effDur / 15)));
 
         if (!occupancy[targetBarber.id][startIdx]) {
@@ -15585,7 +15754,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           if (cell && cell.type === 'start') {
             const b = cell.booking;
             const st = (b.status || 'Confirmed').toLowerCase();
-            const stdDur = Number(b.totalDuration) || 45;
+            const stdDur = Number(b.totalDuration) || 50;
             const guestName = escapeHtml(b.guestName || 'Tamu');
             const svcName = escapeHtml(b.packageName || b.serviceName || 'The Cut');
             const code = escapeHtml(b.bookingCode || '');
@@ -15748,7 +15917,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           statusBadgeHtml = 'Selesai (POS)';
           statusBadgeClass = 'badge-reguler';
         } else if (b.status === 'Completed') {
-          statusBadgeHtml = b.actualDuration ? `Selesai (${b.actualDuration}/${b.totalDuration || 45} mnt)` : 'Selesai';
+          statusBadgeHtml = b.actualDuration ? `Selesai (${b.actualDuration}/${b.totalDuration || 50} mnt)` : 'Selesai';
           statusBadgeClass = 'badge-reguler';
         } else if (b.status === 'In-Progress') {
           statusBadgeHtml = `Berjalan (<span class="live-stopwatch-clock" data-started-at="${b.startedAt || ''}">${formatStopwatchElapsed(b.startedAt)}</span>)`;
@@ -15867,7 +16036,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (type === 'confirm') {
         msg = `Halo ${name},\n\nTerima kasih telah melakukan reservasi di Greenwood Barbers Kota Baru Parahyangan.\n\nBerikut rincian sesi Anda:\n• Layanan: ${svc}\n• Barber: ${barber}\n• Tanggal: ${dateStr}\n• Waktu: ${timeStr}\n• Lokasi: Ruko PancaTengah No. 87, Kota Baru Parahyangan (Tersedia parkir gratis tepat di depan pintu).\n\nSampai jumpa di kursi Anda. Jika ada perubahan jadwal, mohon kabari kami melalui chat ini.`;
       } else if (type === 'reminder') {
-        msg = `Halo ${name},\n\nKami mengingatkan bahwa sesi perawatan rambut Anda di Greenwood Barbers akan dimulai 2 jam lagi pukul ${timeStr} bersama ${barber}.\n\nKursi, handuk dingin, dan barista bar kami telah siap menyambut Anda. Sampai bertemu sebentar lagi!`;
+        msg = `Halo ${name},\n\nPengingat ramah untuk jadwal Anda besok (${dateStr}) pukul ${timeStr} bersama ${barber} di Greenwood Barbers Kota Baru Parahyangan.\n\nParkir gratis tersedia tepat di depan pintu. Jika perlu penyesuaian jadwal, silakan balas pesan ini.`;
+      } else if (type === 'reminder_h2') {
+        msg = `Halo ${name},\n\nSesi perawatan rambut Anda di Greenwood Barbers akan dimulai 2 jam lagi pukul ${timeStr} bersama ${barber}.\n\nKursi dan handuk dingin kami telah siap menyambut Anda. Sampai bertemu sebentar lagi!`;
       } else if (type === 'followup') {
         msg = `Halo ${name},\n\nTerima kasih telah singgah dan mempercayakan perawatan rambut Anda di Greenwood Barbers hari ini.\n\nSeluruh formula potongan rambut dan preferensi Anda telah kami catat di Kartu Tamu digital agar dapat diulang dengan presisi yang sama di kunjungan berikutnya.\n\nSemoga hari Anda menyenangkan!`;
       }
@@ -16151,8 +16322,15 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       const targetDateKey = activeMatrixDateKey || todayKey;
       const startNow = Boolean(document.getElementById('walkinStartNow')?.checked);
-      const durByPkg = { 'The Cut': 45, 'The Shave / Trim': 30, 'The Cut & Shave / Trim': 75, 'The Ritual': 95 };
-      const stdDuration = durByPkg[pkgName] || 45;
+      const durByPkg = { 'The Cut': 50, 'The Shave / Trim': 30, 'The Cut & Shave / Trim': 80, 'The Ritual': 100 };
+      const stdDuration = durByPkg[pkgName] || 50;
+      if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.validateBookingRule) {
+        const ruleCheck = GreenwoodBookingStore.validateBookingRule(targetDateKey, timeSlot, stdDuration, String(barberId || '').replace(/^barber-/, ''));
+        if (!ruleCheck.ok) {
+          alert(`Tidak dapat menyimpan jadwal: ${ruleCheck.reason}`);
+          return;
+        }
+      }
 
       const newBooking = {
         bookingCode: (typeof GreenwoodBookingStore !== 'undefined' ? GreenwoodBookingStore.generateBookingCode(targetDateKey) : "GW-WALKIN-" + Date.now().toString().slice(-4)),

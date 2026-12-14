@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Papan Persiapan Bellboy · Greenwood Barbers</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="assets/greenwood_monogram_official.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+  <script src="assets/config.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261213_v33"></script>
+  <style>
+    :root {
+      --bg: #05110b;
+      --panel: #0a1f15;
+      --panel-2: #0f2b1d;
+      --border: rgba(197, 155, 72, 0.28);
+      --gold: #c59b48;
+      --gold-bright: #e6c278;
+      --text: #eef2ef;
+      --muted: #98aea1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .gate-overlay {
+      position: fixed; inset: 0; z-index: 9000;
+      background: radial-gradient(circle at top, #0d2a1b 0%, #040d08 75%);
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .gate-card {
+      width: 100%; max-width: 400px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 26px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .gate-title { font-family: 'Lora', serif; color: var(--gold-bright); font-size: 20px; margin: 0 0 6px; text-align: center; }
+    .gate-sub { color: var(--muted); font-size: 12.5px; text-align: center; margin: 0 0 18px; }
+    .field-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--gold); margin: 10px 0 5px; font-weight: 700; }
+    .input-ctrl {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    .input-ctrl:focus { border-color: var(--gold-bright); }
+    .btn-gold {
+      width: 100%; margin-top: 14px; background: linear-gradient(135deg, #c59b48, #e6c278);
+      color: #07140d; border: none; border-radius: 8px; padding: 11px 14px;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .gate-err { display: none; color: #fca5a5; font-size: 12px; text-align: center; margin-top: 10px; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 18px; background: rgba(7, 22, 15, 0.96); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { height: 34px; width: 34px; object-fit: contain; }
+    .brand h1 { margin: 0; font-family: 'Lora', serif; font-size: 18px; color: var(--gold-bright); }
+    .brand small { display: block; font-size: 11.5px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .sync-dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sync-dot.err { background: var(--red); }
+    .btn-sm {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    .btn-clock-in { background: rgba(34,197,94,0.18); border-color: #22c55e; color: #86efac; }
+    .btn-clock-out { background: rgba(245,158,11,0.18); border-color: #f59e0b; color: #fde68a; }
+
+    .main { max-width: 1200px; margin: 0 auto; padding: 18px; }
+    .att-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 18px;
+    }
+    .board-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    @media (max-width: 900px) { .board-grid { grid-template-columns: 1fr; } }
+
+    .chair-card {
+      background: var(--panel); border: 2px solid var(--border); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      transition: transform 0.2s, border-color 0.25s, box-shadow 0.25s;
+      min-height: 280px;
+    }
+    .chair-card.needs-prep {
+      border-color: #f59e0b;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.25);
+    }
+    .chair-card.ready {
+      border-color: #22c55e;
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.10), var(--panel));
+    }
+    .chair-card.flash-alert {
+      animation: prepFlash 0.7s ease-in-out 5;
+    }
+    @keyframes prepFlash {
+      0%, 100% { box-shadow: 0 0 0 rgba(245, 158, 11, 0); transform: scale(1); }
+      50% { box-shadow: 0 0 36px rgba(245, 158, 11, 0.85); border-color: #fde047; transform: scale(1.015); }
+    }
+    .chair-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .chair-barber { font-family: 'Lora', serif; font-size: 20px; color: var(--gold-bright); font-weight: 700; }
+    .chair-tag { font-size: 11px; color: var(--muted); }
+    .status-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase;
+    }
+    .st-idle { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .st-consult { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+    .st-prep { background: rgba(245,158,11,0.22); color: #fde047; }
+    .st-ready { background: rgba(34,197,94,0.22); color: #86efac; }
+
+    .guest-first { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 0.2px; }
+    .service-pill {
+      display: inline-block; padding: 6px 12px; border-radius: 8px;
+      background: rgba(197, 155, 72, 0.16); border: 1px solid var(--gold);
+      color: var(--gold-bright); font-weight: 700; font-size: 15px;
+    }
+    .shave-choice {
+      display: inline-block; margin-left: 6px; padding: 5px 10px; border-radius: 8px;
+      background: rgba(56, 189, 248, 0.18); border: 1px solid #38bdf8;
+      color: #bae6fd; font-weight: 800; font-size: 13px;
+    }
+    .addon-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .addon-chip {
+      padding: 6px 11px; border-radius: 8px; background: rgba(245, 158, 11, 0.18);
+      border: 1px solid #f59e0b; color: #fef08a; font-weight: 700; font-size: 13.5px;
+    }
+    .meta-row { font-size: 12.5px; color: var(--muted); margin-top: auto; }
+    .btn-siap {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e, #16a34a); color: #031509;
+      font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .btn-siap:disabled { opacity: 0.5; cursor: default; }
+    .empty-chair { color: var(--muted); font-size: 13.5px; padding: 24px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="gateOverlay" class="gate-overlay">
+    <div class="gate-card">
+      <div style="text-align:center; margin-bottom:10px;">
+        <img src="assets/greenwood_monogram_official.png" alt="Greenwood" style="height:46px;">
+      </div>
+      <h2 class="gate-title">Papan Persiapan Bellboy</h2>
+      <p class="gate-sub">Masuk dengan akun <strong>@bellboy</strong> (hanya tampilan persiapan kursi — tanpa harga, nomor HP, atau pembayaran).</p>
+      <form id="bellboyLoginForm" onsubmit="handleBellboyLogin(event)" autocomplete="off">
+        <label class="field-label" for="bbUser">Username</label>
+        <input id="bbUser" class="input-ctrl" type="text" value="bellboy" autocomplete="off" required>
+        <label class="field-label" for="bbPin">PIN / Password</label>
+        <input id="bbPin" class="input-ctrl" type="password" placeholder="••••" autocomplete="new-password" required>
+        <button type="submit" class="btn-gold" id="bbSubmitBtn">Masuk Papan Persiapan</button>
+        <div id="bbErr" class="gate-err"></div>
+      </form>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/greenwood_monogram_official.png" alt="Greenwood">
+      <div>
+        <h1>Papan Persiapan Bellboy</h1>
+        <small id="bbActorSub">Prep Station · Hanya Baca (Tanpa Harga/Kontak)</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Sinkron Cloud</span></span>
+      <button type="button" class="btn-sm" onclick="toggleSound()" id="btnSound">🔊 Suara Aktif</button>
+      <button type="button" class="btn-sm" onclick="syncBoard(true)">🔄 Refresh</button>
+      <button type="button" class="btn-sm" onclick="logoutBellboy()">🔒 Keluar</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="att-bar">
+      <div>
+        <strong style="color:var(--gold-bright);" id="bbAttTitle">Absensi Harian — Bellboy</strong>
+        <div style="font-size:12.5px; color:var(--muted); margin-top:2px;" id="bbAttMeta">Jadwal masuk: 10:30 WIB</div>
+      </div>
+      <button type="button" class="btn-sm btn-clock-in" id="btnBbClock" onclick="handleBellboyClock()">Clock-In (Mulai Shift)</button>
+    </section>
+
+    <section class="board-grid" id="prepBoardGrid">
+      <div class="chair-card"><div class="empty-chair">Memuat papan persiapan...</div></div>
+    </section>
+  </main>
+
+  <script>
+    const SESSION_KEY = 'greenwood_bellboy_unlocked_v1';
+    let soundEnabled = true;
+    let pollTimer = null;
+    let tickTimer = null;
+    let knownOrderSnapshots = {};
+    let currentOrders = [];
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [880, 1174.66, 1318.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + idx * 0.13 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.13 + 0.25);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.13);
+          osc.stop(ctx.currentTime + idx * 0.13 + 0.28);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btnSound').textContent = soundEnabled ? '🔊 Suara Aktif' : '🔇 Suara Mati';
+      if (soundEnabled) playChime();
+    }
+
+    function removeLoginFormFromDom() {
+      const gate = document.getElementById('gateOverlay');
+      if (gate) gate.remove();
+    }
+
+    async function handleBellboyLogin(ev) {
+      ev.preventDefault();
+      const u = (document.getElementById('bbUser').value || '').trim().toLowerCase();
+      const p = (document.getElementById('bbPin').value || '').trim();
+      const errEl = document.getElementById('bbErr');
+      const btn = document.getElementById('bbSubmitBtn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      try {
+        const res = await GreenwoodAdminDB.authenticateAccountServer(u, p);
+        if (!res || !res.ok || !res.account) {
+          errEl.textContent = (res && res.error) || 'Username atau PIN tidak sesuai.';
+          errEl.style.display = 'block';
+          return;
+        }
+        if (!['Bellboy', 'Manager', 'Owner'].includes(res.account.role)) {
+          errEl.textContent = 'Akun ini bukan Bellboy / Manager / Owner.';
+          errEl.style.display = 'block';
+          return;
+        }
+        GreenwoodAdminDB.setActiveAccount(res.account);
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        removeLoginFormFromDom();
+        bootBellboyPortal();
+      } catch (e) {
+        errEl.textContent = 'Gagal menghubungi server autentikasi.';
+        errEl.style.display = 'block';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Masuk Papan Persiapan'; }
+      }
+    }
+
+    function logoutBellboy() {
+      sessionStorage.removeItem(SESSION_KEY);
+      GreenwoodAdminDB.clearActiveAccount();
+      window.location.reload();
+    }
+
+    function formatTimeWib(ts) {
+      if (!ts) return '-';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return '-';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} WIB`;
+    }
+
+    function formatElapsed(ts) {
+      if (!ts) return '';
+      const sec = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}m ${String(s).padStart(2, '0')}d`;
+    }
+
+    function renderBellboyAttendance() {
+      const acc = GreenwoodAdminDB.getActiveAccount() || { username: 'bellboy', displayName: 'Bellboy', role: 'Bellboy' };
+      const all = GreenwoodAdminDB.getAllClockableMembers ? GreenwoodAdminDB.getAllClockableMembers() : [];
+      const me = all.find(m => m.username === acc.username || m.username === 'bellboy');
+      const titleEl = document.getElementById('bbAttTitle');
+      const metaEl = document.getElementById('bbAttMeta');
+      const btn = document.getElementById('btnBbClock');
+      if (titleEl) titleEl.textContent = `Absensi Harian — ${me ? me.name : acc.displayName}`;
+      if (me && me.isClockedIn) {
+        const lateTag = me.isLateToday ? ` · ⚠️ Terlambat +${me.lateMinutesToday} mnt` : '';
+        metaEl.textContent = `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'}${lateTag}) · Jadwal masuk ${me.scheduledStart || '10:30'} WIB`;
+        btn.textContent = 'Clock-Out (Selesai Shift)';
+        btn.className = 'btn-sm btn-clock-out';
+      } else {
+        metaEl.textContent = `⚪ Belum Clock-In (Jadwal masuk: ${(me && me.scheduledStart) || '10:30'} WIB${me && me.lastClockOutTime ? ' · Keluar terakhir: ' + me.lastClockOutTime : ''})`;
+        btn.textContent = 'Clock-In (Mulai Shift)';
+        btn.className = 'btn-sm btn-clock-in';
+      }
+    }
+
+    function handleBellboyClock() {
+      const acc = GreenwoodAdminDB.getActiveAccount();
+      const targetKey = (acc && acc.role === 'Bellboy') ? acc.username : 'bellboy';
+      GreenwoodAdminDB.toggleClockIn(targetKey);
+      renderBellboyAttendance();
+    }
+
+    function markPrepReady(bookingCode) {
+      const order = currentOrders.find(o => o && o.bookingCode === bookingCode);
+      if (!order) return;
+      GreenwoodAdminDB.savePrepOrder(Object.assign({}, order, {
+        bellboyReadyAt: Date.now(),
+        status: 'READY'
+      }), true);
+      currentOrders = GreenwoodAdminDB.getPrepOrders();
+      renderBoard(false);
+    }
+
+    function renderBoard(detectChanges) {
+      const grid = document.getElementById('prepBoardGrid');
+      if (!grid) return;
+      const chairs = GreenwoodAdminDB.getChairSlots().slice(0, 3);
+      const activeOrders = (currentOrders || []).filter(o => o && o.status !== 'COMPLETED');
+      let shouldBeep = false;
+
+      const html = chairs.map(ch => {
+        const ord = activeOrders.find(o =>
+          o.chairId === ch.chairId ||
+          String(o.barberName || '').toLowerCase() === String(ch.barberName || '').toLowerCase()
+        );
+        if (!ord) {
+          return `
+            <article class="chair-card">
+              <div class="chair-head">
+                <div>
+                  <div class="chair-barber">${esc(ch.barberName)}</div>
+                  <div class="chair-tag">${esc(ch.chairLabel)}</div>
+                </div>
+                <span class="status-badge st-idle">Kosong</span>
+              </div>
+              <div class="empty-chair">Belum ada tamu aktif di kursi ini.</div>
+            </article>`;
+        }
+
+        const sig = `${ord.bookingCode}|${ord.serviceName}|${(ord.addons || []).join(',')}|${ord.shaveOrTrim || ''}|${ord.consultationDoneAt || 0}|${ord.status}`;
+        const prevSig = knownOrderSnapshots[ch.chairId];
+        const isNewOrChanged = Boolean(detectChanges && ord.consultationDoneAt && prevSig !== sig && ord.status !== 'READY');
+        if (isNewOrChanged) shouldBeep = true;
+        knownOrderSnapshots[ch.chairId] = sig;
+
+        const isReady = ord.status === 'READY' || Boolean(ord.bellboyReadyAt && ord.bellboyReadyAt >= (ord.consultationDoneAt || 0));
+        const isConsultDone = Boolean(ord.consultationDoneAt);
+        const cardCls = isReady ? 'chair-card ready' : (isConsultDone ? 'chair-card needs-prep' : 'chair-card');
+        const badgeCls = isReady ? 'st-ready' : (isConsultDone ? 'st-prep' : 'st-consult');
+        const badgeText = isReady ? '✓ Siap di Kursi' : (isConsultDone ? '🔔 Siapkan Alat!' : 'Konsultasi');
+        const addons = Array.isArray(ord.addons) ? ord.addons : [];
+        const guestFirst = String(ord.guestFirstName || 'Tamu').split(/\s+/)[0];
+
+        return `
+          <article class="${cardCls}${isNewOrChanged ? ' flash-alert' : ''}" data-chair="${esc(ch.chairId)}">
+            <div class="chair-head">
+              <div>
+                <div class="chair-barber">${esc(ch.barberName)}</div>
+                <div class="chair-tag">${esc(ch.chairLabel)}</div>
+              </div>
+              <span class="status-badge ${badgeCls}">${badgeText}</span>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px;">Tamu</div>
+              <div class="guest-first">${esc(guestFirst)}</div>
+            </div>
+            <div>
+              <span class="service-pill">${esc(ord.serviceName || 'The Cut')}</span>
+              ${ord.shaveOrTrim ? `<span class="shave-choice">${esc(ord.shaveOrTrim)}</span>` : ''}
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">Add-on / Persiapan Tambahan</div>
+              ${addons.length > 0
+                ? `<div class="addon-list">${addons.map(a => `<span class="addon-chip">+ ${esc(a)}</span>`).join('')}</div>`
+                : `<div style="font-size:13px; color:var(--muted);">${isConsultDone ? 'Tidak ada add-on tambahan.' : 'Menunggu barber tap "Konsultasi selesai"...'}</div>`
+              }
+            </div>
+            <div class="meta-row">
+              Mulai: <strong>${formatTimeWib(ord.startedAt)}</strong>
+              ${ord.startedAt ? ` · <span data-started-at="${ord.startedAt}">${formatElapsed(ord.startedAt)}</span>` : ''}
+            </div>
+            <button type="button" class="btn-siap" onclick="markPrepReady('${esc(ord.bookingCode)}')" ${(!isConsultDone || isReady) ? 'disabled' : ''}>
+              ${isReady ? '✓ Sudah Siap di Kursi' : '✓ Siap (Barang Sudah di Kursi)'}
+            </button>
+          </article>`;
+      }).join('');
+
+      grid.innerHTML = html;
+      if (shouldBeep) playChime();
+    }
+
+    function syncBoard(isManual) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (lbl && isManual) lbl.textContent = 'Menyinkronkan...';
+      GreenwoodAdminDB.syncPrepBoardFromCloud().then(res => {
+        if (res && res.ok) {
+          currentOrders = res.orders || [];
+          if (dot) dot.className = 'sync-dot live';
+          const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (lbl) lbl.textContent = `Sinkron Cloud (${t})`;
+          renderBoard(true);
+        } else {
+          currentOrders = GreenwoodAdminDB.getPrepOrders();
+          if (dot) dot.className = 'sync-dot err';
+          if (lbl) lbl.textContent = 'Menyambung ulang...';
+          renderBoard(false);
+        }
+      }).catch(() => {
+        currentOrders = GreenwoodAdminDB.getPrepOrders();
+        if (dot) dot.className = 'sync-dot err';
+        if (lbl) lbl.textContent = 'Menyambung ulang...';
+      });
+      if (GreenwoodAdminDB.syncAttendanceFromCloud) {
+        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderBellboyAttendance()).catch(() => {});
+      }
+    }
+
+    function bootBellboyPortal() {
+      const acc = GreenwoodAdminDB.getActiveAccount();
+      if (acc) {
+        document.getElementById('bbActorSub').textContent = `${acc.displayName} (@${acc.username}) · Hanya Baca (Tanpa Harga/Kontak)`;
+      }
+      currentOrders = GreenwoodAdminDB.getPrepOrders();
+      renderBellboyAttendance();
+      renderBoard(false);
+      syncBoard(false);
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncBoard(false);
+      }, 10000);
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        document.querySelectorAll('[data-started-at]').forEach(el => {
+          const ts = Number(el.getAttribute('data-started-at'));
+          if (ts > 0) el.textContent = formatElapsed(ts);
+        });
+      }, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (sessionStorage.getItem(SESSION_KEY) === 'true' && GreenwoodAdminDB.getAuthToken()) {
+        const ver = await GreenwoodAdminDB.verifyServerSession();
+        if (ver && ver.ok && ver.account && ['Bellboy', 'Manager', 'Owner'].includes(ver.account.role)) {
+          GreenwoodAdminDB.setActiveAccount(ver.account);
+          removeLoginFormFromDom();
+          bootBellboyPortal();
+          return;
+        }
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    });
+  </script>
+</body>
+</html>
