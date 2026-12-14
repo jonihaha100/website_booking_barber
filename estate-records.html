@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v36"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v37"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -11394,11 +11394,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const curMatch = (currentBookings || []).find(b => b.bookingCode === completedSession.bookingCode);
         if (curMatch) Object.assign(curMatch, completedSession);
         pushBookingSessionToCloud(completedSession, 'checkout');
-        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getPrepOrderByBooking && GreenwoodAdminDB.savePrepOrder) {
-          const linkedPrep = GreenwoodAdminDB.getPrepOrderByBooking(completedSession.bookingCode);
-          if (linkedPrep) {
-            GreenwoodAdminDB.savePrepOrder(Object.assign({}, linkedPrep, { status: 'COMPLETED', completedAt: Date.now() }));
-          }
+        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.savePrepOrder) {
+          GreenwoodAdminDB.savePrepOrder({ bookingCode: completedSession.bookingCode, status: 'COMPLETED', completedAt: Date.now() }, true);
         }
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
           GreenwoodAdminDB.logActivity(

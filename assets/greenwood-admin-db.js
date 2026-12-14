@@ -5155,6 +5155,26 @@
       return this.getPrepOrders().find(o => o && o.bookingCode === bookingCode) || null;
     },
 
+    createPrepOrderOnCheckIn: function(booking) {
+      if (!booking || !booking.bookingCode) return null;
+      const rawBarber = String(booking.assignedBarberName || booking.barberName || booking.assignedBarberId || booking.barberId || 'Jay').trim();
+      const low = rawBarber.toLowerCase();
+      let chairId = 'barber-jay';
+      let barberName = 'Jay';
+      if (low.includes('aden')) { chairId = 'barber-aden'; barberName = 'Aden'; }
+      else if (low.includes('nando')) { chairId = 'barber-nando'; barberName = 'Nando'; }
+      else if (low.includes('jay')) { chairId = 'barber-jay'; barberName = 'Jay'; }
+      return this.savePrepOrder({
+        bookingCode: booking.bookingCode,
+        chairId: chairId,
+        barberName: barberName,
+        guestFirstName: String(booking.guestName || 'Tamu').split(/\s+/)[0],
+        serviceName: booking.packageName || booking.serviceName || 'The Cut',
+        startedAt: booking.startedAt || Date.now(),
+        status: 'CHECKED_IN'
+      }, true);
+    },
+
     savePrepOrder: function(orderPatch, pushToCloud) {
       if (!orderPatch || !orderPatch.bookingCode) return null;
       const list = this.getPrepOrders();
