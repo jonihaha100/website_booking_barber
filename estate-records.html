@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v37"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v38"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -11762,25 +11762,22 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       };
       window.addEventListener("afterprint", restoreAfterPrint);
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          try { window.print(); } catch (e) {
-            const fb = document.getElementById("ownerPrintFallbackBox");
-            if (fb) fb.style.display = "block";
+      void root.offsetHeight;
+      try { window.print(); } catch (e) {
+        const fb = document.getElementById("ownerPrintFallbackBox");
+        if (fb) fb.style.display = "block";
+      }
+      if (isInAppWebView) {
+        const fb = document.getElementById("ownerPrintFallbackBox");
+        if (fb) {
+          fb.style.display = "block";
+          const prev = document.getElementById("ownerPrintFallbackPreview");
+          if (prev) {
+            const c = buildOwnerReceiptCanvas();
+            prev.innerHTML = "<img src=\"" + c.toDataURL("image/png") + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
           }
-          if (isInAppWebView) {
-            const fb = document.getElementById("ownerPrintFallbackBox");
-            if (fb) {
-              fb.style.display = "block";
-              const prev = document.getElementById("ownerPrintFallbackPreview");
-              if (prev) {
-                const c = buildOwnerReceiptCanvas();
-                prev.innerHTML = "<img src=\"" + c.toDataURL("image/png") + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
-              }
-            }
-          }
-        });
-      });
+        }
+      }
     }
 
     function printReceipt() {
@@ -14320,11 +14317,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         window.removeEventListener('afterprint', restoreTitle);
       };
       window.addEventListener('afterprint', restoreTitle);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.print();
-        });
-      });
+      void document.body.offsetHeight;
+      window.print();
     }
 
     window.addEventListener('beforeprint', () => {

@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v37"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v38"></script>
   <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -3019,30 +3019,28 @@
       };
       window.addEventListener('afterprint', restoreAfterPrint);
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          try {
-            window.print();
-          } catch (e) {
-            const fb = document.getElementById('receiptPrintFallbackBox');
-            if (fb) fb.style.display = 'block';
-          }
-          if (isInAppWebView) {
-            const fb = document.getElementById('receiptPrintFallbackBox');
-            if (fb) {
-              fb.style.display = 'block';
-              if (currentReceiptTx) {
-                renderThermalReceiptCanvas(currentReceiptTx).then(canvas => {
-                  const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
-                  if (prevWrap) {
-                    prevWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
-                  }
-                }).catch(() => {});
+      const root = document.getElementById('printReceiptRoot');
+      if (root) void root.offsetHeight;
+      try {
+        window.print();
+      } catch (e) {
+        const fb = document.getElementById('receiptPrintFallbackBox');
+        if (fb) fb.style.display = 'block';
+      }
+      if (isInAppWebView) {
+        const fb = document.getElementById('receiptPrintFallbackBox');
+        if (fb) {
+          fb.style.display = 'block';
+          if (currentReceiptTx) {
+            renderThermalReceiptCanvas(currentReceiptTx).then(canvas => {
+              const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
+              if (prevWrap) {
+                prevWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
               }
-            }
+            }).catch(() => {});
           }
-        });
-      });
+        }
+      }
     }
 
     function printDigitalReceipt() {
