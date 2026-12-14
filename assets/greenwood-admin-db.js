@@ -1689,7 +1689,7 @@
       const localTxs = this.getTransactions();
       const existingIds = new Set(localTxs.map(t => t.receiptNumber || t.id));
       const staffList = this.getStaff();
-      const catalog = this.getCatalog();
+      const catalog = (typeof this.getCatalogItems === 'function') ? this.getCatalogItems() : [];
       const catalogByName = new Map();
       catalog.forEach(c => {
         if (c && c.name) catalogByName.set(String(c.name).trim().toLowerCase(), c);
