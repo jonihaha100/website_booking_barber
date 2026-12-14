@@ -2151,6 +2151,11 @@
         list = buildDefaultAccounts();
         setStorage(KEYS.ACCOUNTS, list);
       }
+      const filtered = list.filter(a => a && a.username !== 'barber4' && a.username !== 'barber5');
+      if (filtered.length !== list.length) {
+        setStorage(KEYS.ACCOUNTS, filtered);
+        return filtered;
+      }
       return list;
     },
 
@@ -2399,6 +2404,7 @@
       cloudAccounts.forEach(ca => {
         if (!ca || !ca.username) return;
         const key = String(ca.username).trim().toLowerCase();
+        if (key === 'barber4' || key === 'barber5') return; // Retired standby slots (3 chairs only per SOP #8)
         const ex = byUser.get(key);
         const caTime = Date.parse(ca.updatedAt || '') || 0;
         const exTime = ex ? (Date.parse(ex.updatedAt || '') || 0) : 0;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v34"></script>
   <style>
     :root {
       --bg: #05110b;
@@ -204,7 +204,7 @@
   </main>
 
   <script>
-    const SESSION_KEY = 'greenwood_bellboy_unlocked_v1';
+    const SESSION_KEY = 'gw_prepboard_session_v1';
     let soundEnabled = true;
     let pollTimer = null;
     let tickTimer = null;
@@ -467,13 +467,21 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      if (sessionStorage.getItem(SESSION_KEY) === 'true' && GreenwoodAdminDB.getAuthToken()) {
+      if (typeof GreenwoodAdminDB !== 'undefined') GreenwoodAdminDB.init();
+      const hasTok = Boolean(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getAuthToken && GreenwoodAdminDB.getAuthToken());
+      if (hasTok) {
         const ver = await GreenwoodAdminDB.verifyServerSession();
-        if (ver && ver.ok && ver.account && ['Bellboy', 'Manager', 'Owner'].includes(ver.account.role)) {
-          GreenwoodAdminDB.setActiveAccount(ver.account);
-          removeLoginFormFromDom();
-          bootBellboyPortal();
-          return;
+        if (ver && ver.ok && ver.account) {
+          if (ver.account.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
+          if (ver.account.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          if (['Bellboy', 'Manager', 'Owner'].includes(ver.account.role)) {
+            sessionStorage.setItem(SESSION_KEY, 'true');
+            sessionStorage.setItem('greenwood_authenticated_role', ver.account.role);
+            GreenwoodAdminDB.setActiveAccount(ver.account);
+            removeLoginFormFromDom();
+            bootBellboyPortal();
+            return;
+          }
         }
         sessionStorage.removeItem(SESSION_KEY);
       }

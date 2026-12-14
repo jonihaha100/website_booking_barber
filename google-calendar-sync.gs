@@ -52,7 +52,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-10_v16";
+var GAS_ENGINE_VERSION     = "2026-12-14_v17";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 

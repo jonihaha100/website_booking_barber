@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261213_v33"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v34"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -9225,6 +9225,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           sessionStorage.setItem('greenwood_authenticated_role', activeAcc.role);
           if (activeAcc.role === 'Cashier') { window.location.href = 'kasir.html'; return; }
           if (activeAcc.role === 'Barber') { window.location.href = 'barber.html'; return; }
+          if (activeAcc.role === 'Bellboy') { window.location.href = 'bellboy.html'; return; }
           showPortalContent();
           if (typeof GreenwoodAdminDB.syncAccountsAndCardsFromCloud === 'function') {
             GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((res) => {
