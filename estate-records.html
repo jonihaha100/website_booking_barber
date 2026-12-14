@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v34"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v35"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -6749,7 +6749,6 @@
                 <div>
                   <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Jam Sesi (WIB)</label>
                   <select id="posRebookTime" class="form-control" style="padding: 6px 8px; font-size: 12px;">
-                    <option value="10:00">10:00 WIB</option>
                     <option value="11:00" selected>11:00 WIB</option>
                     <option value="12:00">12:00 WIB</option>
                     <option value="13:00">13:00 WIB</option>
@@ -8793,9 +8792,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <!-- Dynamically generated receipt -->
       </div>
 
-      <!-- TOGGLE PANEL CEK PG (TERLIPAT RAPI SAAT NOTA CASH, OTOMATIS TERBUKA SAAT NOTA iPay88) -->
+      <!-- TOGGLE PANEL CEK PG -->
       <button type="button" id="btnTogglePosPgPanel" onclick="togglePosPgCheckPanel()" style="display:none; width:100%; margin:0 0 12px; padding:8px 12px; border-radius:8px; border:1px dashed rgba(56,189,248,0.45); background:rgba(3,12,8,0.55); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer; text-align:left;">
-        ⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾
+        ⚡ Cek Status Transaksi Non-Tunai ▾
       </button>
       <!-- PANEL CEK TRANSAKSI PAYMENT GATEWAY (TERINTEGRASI DI NOTA KASIR, TIDAK IKUT TERCETAK) -->
       <div class="pg-panel-box" id="posPgCheckPanel" style="margin-top: 10px; margin-bottom: 14px;">
@@ -8827,13 +8826,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <button type="button" class="btn-portal-action" onclick="closeReceiptModal()">Selesai</button>
         </div>
       </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        <button type="button" class="btn-portal-action" style="flex:1; min-width:140px; justify-content:center; padding:6px 10px; font-size:11.5px;" onclick="downloadOrShareOwnerReceiptPng()">⬇️ Simpan Struk PNG</button>
+        <button type="button" class="btn-portal-action" style="flex:1; min-width:120px; justify-content:center; padding:6px 10px; font-size:11.5px;" onclick="copyOwnerReceiptText()">📋 Salin Teks Struk</button>
+      </div>
       <div id="ownerPrintFallbackBox" style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(229,185,95,0.1); border:1px solid rgba(229,185,95,0.45); font-size:12px;">
-        <div style="font-weight:700; color:#e5b95f; margin-bottom:5px;">🖨️ Dialog print browser tidak terbuka otomatis (WebView / HP)</div>
-        <div style="color:#93a89c; font-size:11.5px; margin-bottom:8px;">Simpan / bagikan struk sebagai gambar PNG (bisa langsung dicetak via Bluetooth Printer / Galeri) atau salin teks struk:</div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn-gold-action" style="flex:1; min-width:140px; padding:8px 10px; font-size:12px;" onclick="downloadOrShareOwnerReceiptPng()">⬇️ Simpan / Bagikan Struk PNG</button>
-          <button type="button" class="btn-portal-action" style="padding:8px 10px; font-size:12px;" onclick="copyOwnerReceiptText()">📋 Salin Teks</button>
-        </div>
+        <div style="font-weight:700; color:#e5b95f; margin-bottom:4px;">🖨️ Mode WebView Terdeteksi</div>
+        <div style="color:#93a89c; font-size:11.5px;">Gunakan tombol <strong>Simpan Struk PNG</strong> (untuk Printer Bluetooth / Galeri) atau buka di Chrome/Safari utama.</div>
         <div id="ownerPrintFallbackPreview" style="margin-top:8px; text-align:center;"></div>
       </div>
     </div>
@@ -8864,10 +8863,6 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div>
             <label class="form-label">Jam Sesi (Per 15 Menit) *</label>
             <select id="walkinTime" class="form-control" required>
-              <option value="10:00">10:00 WIB</option>
-              <option value="10:15">10:15 WIB</option>
-              <option value="10:30">10:30 WIB</option>
-              <option value="10:45">10:45 WIB</option>
               <option value="11:00">11:00 WIB</option>
               <option value="11:15">11:15 WIB</option>
               <option value="11:30">11:30 WIB</option>
@@ -11399,6 +11394,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const curMatch = (currentBookings || []).find(b => b.bookingCode === completedSession.bookingCode);
         if (curMatch) Object.assign(curMatch, completedSession);
         pushBookingSessionToCloud(completedSession, 'checkout');
+        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getPrepOrderByBooking && GreenwoodAdminDB.savePrepOrder) {
+          const linkedPrep = GreenwoodAdminDB.getPrepOrderByBooking(completedSession.bookingCode);
+          if (linkedPrep) {
+            GreenwoodAdminDB.savePrepOrder(Object.assign({}, linkedPrep, { status: 'COMPLETED', completedAt: Date.now() }));
+          }
+        }
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
           GreenwoodAdminDB.logActivity(
             'Auto-Stop Timer POS',
@@ -11450,7 +11451,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ipay88ReceiptBlock = `
             <div class="thermal-receipt-divider"></div>
             <div class="thermal-receipt-center" style="background:#ecfdf5; border:1.5px solid #16a34a; border-radius:6px; padding:8px; margin:8px 0; color:#14532d;">
-              <div style="font-weight:800; font-size:12px;">✓ PEMBAYARAN iPay88 LUNAS (SUCCESS)</div>
+              <div style="font-weight:800; font-size:12px;">✓ PEMBAYARAN NON-TUNAI LUNAS</div>
               ${tx.pgApiTitle ? `<div style="font-size:10px; margin-top:2px;">${escapeHtml(tx.pgApiTitle)}</div>` : ''}
               <div style="font-size:10.5px; margin-top:4px;">RefNo: <strong>${escapeHtml(tx.pgOrderId)}</strong></div>
               ${tx.pgReference ? `<div style="font-size:10px;">TransId: ${escapeHtml(tx.pgReference)}${tx.pgAuthCode ? ` &bull; Auth: ${escapeHtml(tx.pgAuthCode)}` : ''}</div>` : ''}
@@ -11463,7 +11464,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ipay88ReceiptBlock = `
             <div class="thermal-receipt-divider"></div>
             <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
-              <div style="font-weight:800; font-size:12px; letter-spacing:0.6px;">SCAN QRIS · iPay88</div>
+              <div style="font-weight:800; font-size:12px; letter-spacing:0.6px;">SCAN QRIS</div>
               <div style="font-size:10px; color:#475569; margin-bottom:6px;">${escapeHtml(tx.pgApiTitle || 'Payment Request - QRIS (Seamless)')}</div>
               ${qrSrc ? `<img src="${qrSrc}" alt="QRIS ${escapeHtml(tx.pgOrderId)}" style="width:185px; height:185px; display:block; margin:4px auto 6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; padding:4px;">` : '<div style="font-size:11px; color:#b45309; padding:8px;">QR String belum tersedia</div>'}
               <div style="font-weight:800; font-size:13px;">${formatRupiah(tx.total)}</div>
@@ -11477,7 +11478,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           ipay88ReceiptBlock = `
             <div class="thermal-receipt-divider"></div>
             <div class="thermal-receipt-center" style="background:#f8fafc; border:1.5px dashed #0f172a; border-radius:8px; padding:10px; margin:8px 0; color:#0f172a;">
-              <div style="font-weight:800; font-size:12px;">VIRTUAL ACCOUNT · iPay88</div>
+              <div style="font-weight:800; font-size:12px;">VIRTUAL ACCOUNT</div>
               <div style="font-size:10px; color:#475569;">${escapeHtml(tx.pgApiTitle || 'Payment Request - Virtual Account (Seamless)')}</div>
               <div style="font-size:11px; font-weight:700; margin-top:6px;">${escapeHtml(tx.pgChannel || 'Virtual Account')} (ID: ${escapeHtml(tx.pgPaymentId || '140')})</div>
               <div style="font-size:16px; font-weight:800; letter-spacing:1.2px; margin:6px 0; padding:6px; background:#fff; border:1px solid #cbd5e1; border-radius:4px;">${escapeHtml(tx.pgVaNumber || tx.pgCheckoutId || '-')}</div>
@@ -11561,7 +11562,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         </div>
         <div class="thermal-receipt-row">
           <span>Pembayaran:</span>
-          <strong>${escapeHtml(tx.paymentMethod)}</strong>
+          <strong>${escapeHtml((typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.formatPaymentDisplay) ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod) : String(tx.paymentMethod || "Tunai").replace(/\s*\(iPay88\)/gi, ""))}</strong>
         </div>
         ${tx.pgOrderId ? `
         <div class="thermal-receipt-row">
@@ -11610,7 +11611,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         } else {
           pgPanel.style.display = 'none';
           pgToggleBtn.style.display = 'block';
-          pgToggleBtn.textContent = '⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾';
+          pgToggleBtn.textContent = '⚡ Cek Status Transaksi Non-Tunai ▾';
         }
       }
       const resBox = document.getElementById('posPgCheckResult');
@@ -11678,7 +11679,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       panel.style.display = isHidden ? 'block' : 'none';
       if (btn) btn.textContent = isHidden
         ? '⚡ Sembunyikan Panel Cek Payment Gateway ▴'
-        : '⚡ Cek Status Transaksi Payment Gateway (iPay88) ▾';
+        : '⚡ Cek Status Transaksi Non-Tunai ▾';
       if (isHidden && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
     }
 
@@ -11745,54 +11746,52 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     }
 
-    function printReceipt() {
-      const el = document.getElementById("thermalReceiptContent");
+    let ownerPrevPrintTitle = document.title;
+    function triggerOwnerPrintRoot(htmlContent, printTitle) {
       const root = document.getElementById("gwOwnerPrintRoot");
-      if (!el || !root) { window.print(); return; }
-      const receiptNo = (typeof lastCompletedTransaction !== "undefined" && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
-        ? lastCompletedTransaction.receiptNumber : "Greenwood";
-
-      root.innerHTML = el.innerHTML;
+      if (!root) { window.print(); return; }
+      root.innerHTML = htmlContent;
+      document.body.classList.remove("printing-thermal-receipt");
       document.body.classList.add("gw-owner-printing");
-      const prevTitle = document.title;
-      document.title = "Struk " + receiptNo + " · Greenwood Barbers";
+      ownerPrevPrintTitle = document.title;
+      if (printTitle) document.title = printTitle;
 
-      let printDialogTriggered = false;
-      const onBeforePrint = () => { printDialogTriggered = true; };
+      const isInAppWebView = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|\bwv\b/i.test(navigator.userAgent || "");
       const restoreAfterPrint = () => {
-        document.title = prevTitle;
+        document.title = ownerPrevPrintTitle;
         document.body.classList.remove("gw-owner-printing");
-        window.removeEventListener("beforeprint", onBeforePrint);
+        document.body.classList.remove("printing-thermal-receipt");
         window.removeEventListener("afterprint", restoreAfterPrint);
       };
-      window.addEventListener("beforeprint", onBeforePrint);
       window.addEventListener("afterprint", restoreAfterPrint);
 
-      const t0 = Date.now();
-      try { window.print(); } catch (e) { printDialogTriggered = false; }
-      const elapsed = Date.now() - t0;
-
-      setTimeout(() => {
-        if (!printDialogTriggered && elapsed < 120) {
-          document.body.classList.remove("gw-owner-printing");
-          document.title = prevTitle;
-          const fb = document.getElementById("ownerPrintFallbackBox");
-          if (fb) {
-            fb.style.display = "block";
-            fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            const prev = document.getElementById("ownerPrintFallbackPreview");
-            if (prev) {
-              const c = buildOwnerReceiptCanvas();
-              prev.innerHTML = "<img src=\"" + c.toDataURL("image/png") + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          try { window.print(); } catch (e) {
+            const fb = document.getElementById("ownerPrintFallbackBox");
+            if (fb) fb.style.display = "block";
+          }
+          if (isInAppWebView) {
+            const fb = document.getElementById("ownerPrintFallbackBox");
+            if (fb) {
+              fb.style.display = "block";
+              const prev = document.getElementById("ownerPrintFallbackPreview");
+              if (prev) {
+                const c = buildOwnerReceiptCanvas();
+                prev.innerHTML = "<img src=\"" + c.toDataURL("image/png") + "\" alt=\"Struk Greenwood\" style=\"max-width:240px;width:100%;border-radius:6px;border:1px solid rgba(255,255,255,0.2);\">";
+              }
             }
           }
-        }
-      }, 450);
+        });
+      });
+    }
 
-      setTimeout(() => {
-        document.title = prevTitle;
-        document.body.classList.remove("gw-owner-printing");
-      }, 3000);
+    function printReceipt() {
+      const el = document.getElementById("thermalReceiptContent");
+      if (!el) { window.print(); return; }
+      const receiptNo = (typeof lastCompletedTransaction !== "undefined" && lastCompletedTransaction && lastCompletedTransaction.receiptNumber)
+        ? lastCompletedTransaction.receiptNumber : "Greenwood";
+      triggerOwnerPrintRoot(el.innerHTML, "Struk " + receiptNo + " · Greenwood Barbers");
     }
 
     function sendReceiptWhatsapp() {
@@ -11823,8 +11822,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
       if (tx.discount > 0) msg += `• Diskon : -${formatRupiah(tx.discount)}\n`;
       if (tx.tip > 0) msg += `• Tip Barber : ${formatRupiah(tx.tip)}\n`;
+      const cleanPayLabel = (typeof GreenwoodAdminDB !== "undefined" && GreenwoodAdminDB.formatPaymentDisplay) ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod) : String(tx.paymentMethod || "Tunai").replace(/\s*\(iPay88\)/gi, "");
       msg += `\n*TOTAL : ${formatRupiah(tx.total)}*\n` +
-        `Metode : ${tx.paymentMethod}\n` +
+        `Metode : ${cleanPayLabel}\n` +
         (tx.rebookScheduleLabel ? `\n📅 *Jadwal Kunjungan Berikutnya:*\n${tx.rebookScheduleLabel}\nKode Booking: *${tx.rebookBookingCode || '-'}*\n` : '') + `\n` +
         `Terima kasih atas kunjungan Anda di Greenwood Barbers.\n\n` +
         `Bagaimana pengalaman grooming Anda hari ini? Berikan ulasan singkat Anda di sini:\n` +
@@ -11836,6 +11836,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     function closeReceiptModal() {
       stopReceiptPgAutoPoll();
+      document.body.classList.remove("gw-owner-printing");
+      document.body.classList.remove("printing-thermal-receipt");
       document.getElementById('modalReceipt').style.display = 'none';
     }
 
@@ -11860,63 +11862,13 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     }
 
-    // Multi-Device Cloud Sync: Import POS Transactions from Cloud to Local DB
+    // Multi-Device Cloud Sync: Import POS Transactions from Cloud to Local DB (Shared 10% Service / 0% Product Engine)
     function syncCloudTransactionsToLocalDB(bookings) {
       if (!bookings || !Array.isArray(bookings) || typeof GreenwoodAdminDB === 'undefined') return;
-      const localTxs = GreenwoodAdminDB.getTransactions();
-      const existingIds = new Set(localTxs.map(t => t.receiptNumber || t.id));
-      let hasNewTx = false;
-
-      bookings.forEach(b => {
-        const code = (b.bookingCode || "").trim();
-        const isPos = code.startsWith("RCP-") || (b.calendarStatus && b.calendarStatus.includes("POS")) || (b.guestNotes && b.guestNotes.includes("[POS"));
-        if (!isPos || existingIds.has(code)) return;
-
-        let method = "Cash";
-        if (b.calendarStatus && b.calendarStatus.includes("Transfer")) method = "Transfer";
-        else if (b.calendarStatus && b.calendarStatus.includes("QRIS")) method = "QRIS Statis";
-        else if (b.calendarStatus && b.calendarStatus.includes("Card")) method = "Card";
-        else if (b.guestNotes && b.guestNotes.includes("[POS Transfer]")) method = "Transfer";
-        else if (b.guestNotes && b.guestNotes.includes("[POS QRIS")) method = "QRIS Statis";
-        else if (b.guestNotes && b.guestNotes.includes("[POS Card]")) method = "Card";
-
-        const staffList = GreenwoodAdminDB.getStaff();
-        const barber = staffList.find(s => s.name === b.barberName) || staffList[0];
-
-        const record = {
-          id: "TX-CLOUD-" + code.replace(/[^a-zA-Z0-9]/g, ""),
-          receiptNumber: code,
-          timestamp: b.timestamp || Date.now(),
-          dateFormatted: b.dateKey || new Date().toISOString().slice(0, 10),
-          timeFormatted: b.timeSlot || "10:00 WIB",
-          customerId: null,
-          customerName: b.guestName || "Walk-In Guest",
-          customerPhone: b.guestPhone || "-",
-          barberId: barber ? barber.id : "barber-jay",
-          barberName: b.barberName || "Jay",
-          items: [{ type: "service", name: b.serviceName || b.packageName || "The Cut", price: Number(b.totalPrice) || 0, qty: 1 }],
-          subtotal: Number(b.totalPrice) || 0,
-          discount: 0,
-          tip: 0,
-          total: Number(b.totalPrice) || 0,
-          paymentMethod: method,
-          cashTendered: Number(b.totalPrice) || 0,
-          changeDue: 0,
-          barberServiceCommission: Math.round((Number(b.totalPrice) || 0) * ((barber ? barber.serviceCommissionRate : 40) / 100)),
-          barberProductCommission: 0,
-          totalBarberCommission: Math.round((Number(b.totalPrice) || 0) * ((barber ? barber.serviceCommissionRate : 40) / 100)),
-          status: "Paid",
-          notes: b.guestNotes || "Sinkronisasi Cloud POS Multi-Perangkat",
-          branch_id: GreenwoodAdminDB.DEFAULT_BRANCH_ID
-        };
-
-        localTxs.unshift(record);
-        existingIds.add(code);
-        hasNewTx = true;
-      });
-
+      const hasNewTx = GreenwoodAdminDB.syncCloudTransactionsFromRows
+        ? GreenwoodAdminDB.syncCloudTransactionsFromRows(bookings)
+        : false;
       if (hasNewTx) {
-        localStorage.setItem('greenwood_pos_crm_transactions_v1', JSON.stringify(localTxs));
         renderStaffCommissionTable();
         renderAnalyticsDashboard();
       }
@@ -12169,13 +12121,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           </div>
         </div>
       `;
-      const win = window.open('', '_blank', 'width=380,height=600');
-      if (win) {
-        win.document.title = 'Rekap Shift Kasir - Greenwood';
-        win.document.body.innerHTML = content;
-        win.focus();
-        setTimeout(() => { win.print(); win.close(); }, 250);
-      }
+      const witnessStr = (document.getElementById('shiftWitnessInput')?.value || '').trim();
+      const contentWithWitness = witnessStr
+        ? content.replace('( .......................... )', '( ' + escapeHtml(witnessStr) + ' )')
+        : content;
+      triggerOwnerPrintRoot(contentWithWitness, 'Rekap Shift ' + (summary.shift.id || 'Kasir') + ' · Greenwood Barbers');
     }
 
     // =========================================================================
@@ -14355,6 +14305,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function printExecutiveReport() {
+      document.body.classList.remove('gw-owner-printing');
       document.body.classList.remove('printing-thermal-receipt');
       prepareExecutivePrintHeader();
       const prevTitle = document.title;
@@ -14367,21 +14318,37 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }[activeAnalyticsSubTab || 'sales'] || 'Laporan';
       const dateSlug = new Date().toISOString().slice(0, 10);
       document.title = `Greenwood_Ledger_${subSlug}_${dateSlug}`;
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => { document.title = prevTitle; }, 600);
-      }, 60);
+      const restoreTitle = () => {
+        document.title = prevTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.print();
+        });
+      });
     }
 
     window.addEventListener('beforeprint', () => {
+      if (document.body.classList.contains('gw-owner-printing')) return;
       const receiptModal = document.getElementById('modalReceipt');
       const isReceiptOpen = receiptModal && receiptModal.style.display && receiptModal.style.display !== 'none';
-      document.body.classList.toggle('printing-thermal-receipt', Boolean(isReceiptOpen));
-      if (!isReceiptOpen) prepareExecutivePrintHeader();
+      if (isReceiptOpen) {
+        const el = document.getElementById('thermalReceiptContent');
+        const root = document.getElementById('gwOwnerPrintRoot');
+        if (el && root) {
+          root.innerHTML = el.innerHTML;
+          document.body.classList.add('gw-owner-printing');
+          return;
+        }
+      }
+      prepareExecutivePrintHeader();
     });
 
     window.addEventListener('afterprint', () => {
       document.body.classList.remove('printing-thermal-receipt');
+      document.body.classList.remove('gw-owner-printing');
     });
 
     function handleResetAllTestData() {
@@ -15555,6 +15522,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         currentBookings.unshift(updated);
       }
       pushBookingSessionToCloud(updated, 'checkin');
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.createPrepOrderOnCheckIn) {
+        GreenwoodAdminDB.createPrepOrderOnCheckIn(updated);
+      }
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.logActivity) {
         GreenwoodAdminDB.logActivity(
           'Mulai Timer Kursi',
@@ -16251,6 +16221,26 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
               GreenwoodAdminDB.syncPgTransactionsFromCloud().then((pgUpdated) => {
                 if (pgUpdated && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
               }).catch(() => {});
+            }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
+              GreenwoodAdminDB.syncAttendanceFromCloud().then(() => {
+                if (typeof renderStaffDirectory === 'function') renderStaffDirectory();
+                if (typeof renderStaffAttendanceTable === 'function') renderStaffAttendanceTable();
+              }).catch(() => {});
+            }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncIncidentsFromCloud) {
+              GreenwoodAdminDB.syncIncidentsFromCloud().then(() => {
+                if (typeof renderIncidentsTable === 'function') renderIncidentsTable();
+                if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
+              }).catch(() => {});
+            }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncShiftEventsFromCloud) {
+              GreenwoodAdminDB.syncShiftEventsFromCloud().then(() => {
+                if (typeof updatePosShiftToolbar === 'function') updatePosShiftToolbar();
+              }).catch(() => {});
+            }
+            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
+              GreenwoodAdminDB.syncPrepBoardFromCloud().catch(() => {});
             }
           } else {
             if (dot) dot.className = 'sync-dot dot-offline';

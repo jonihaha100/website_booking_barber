@@ -1064,7 +1064,7 @@ function doGet(e) {
         var colStatus = totalCols >= 15 ? String(row[14] || "").trim() : "";
         var colStartedAt = totalCols >= 16 && row[15] ? Number(row[15]) || null : null;
         var colCompletedAt = totalCols >= 17 && row[16] ? Number(row[16]) || null : null;
-        var colStdDur = totalCols >= 18 && row[17] ? Number(row[17]) || 45 : 45;
+        var colStdDur = totalCols >= 18 && row[17] ? Number(row[17]) || 50 : 50;
         var colActDur = totalCols >= 19 && row[18] ? Number(row[18]) || null : null;
         var colReceiptLock = totalCols >= 20 ? String(row[19] || "").trim() : "";
 

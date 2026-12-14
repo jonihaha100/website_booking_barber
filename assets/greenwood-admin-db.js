@@ -1307,6 +1307,26 @@
 
       setStorage(KEYS.ACTIVE_SHIFT, shift);
       this.logActivity("Buka Shift Kasir", `${shift.cashierName} membuka kasir dengan modal awal Rp ${Number(shift.openingCashFloat).toLocaleString('id-ID')}`, "shift");
+      if (this.saveShiftEventToCloud) {
+        const openEvt = {
+          id: shift.id + "-OPEN",
+          shiftId: shift.id,
+          timestamp: shift.openedAt,
+          date: now.toISOString().slice(0, 10),
+          timeFormatted: UtilitiesFormatTime(now),
+          eventType: 'OPEN_SHIFT',
+          outgoingCashier: shift.cashierName,
+          incomingCashier: shift.cashierUsername,
+          physicalCash: shift.openingCashFloat,
+          expectedCash: shift.openingCashFloat,
+          notes: shift.notes,
+          payload: shift
+        };
+        const evts = getStorage(KEYS.SHIFT_EVENTS, []);
+        evts.unshift(openEvt);
+        setStorage(KEYS.SHIFT_EVENTS, evts.slice(0, 120));
+        this.saveShiftEventToCloud(openEvt);
+      }
       return shift;
     },
 
@@ -1342,6 +1362,24 @@
       shift.totalExpenses = (shift.totalExpenses || 0) + expAmt;
       setStorage(KEYS.ACTIVE_SHIFT, shift);
       this.logActivity("Kas Keluar Laci", `Pengeluaran Rp ${expAmt.toLocaleString('id-ID')} (${expenseItem.note})`);
+      if (this.saveShiftEventToCloud) {
+        const expEvt = {
+          id: expenseItem.id,
+          shiftId: shift.id,
+          timestamp: expenseItem.timestamp,
+          date: new Date().toISOString().slice(0, 10),
+          timeFormatted: expenseItem.timeFormatted,
+          eventType: 'EXPENSE',
+          outgoingCashier: shift.cashierName,
+          physicalCash: expAmt,
+          notes: expenseItem.note,
+          payload: { shiftId: shift.id, expense: expenseItem }
+        };
+        const evts = getStorage(KEYS.SHIFT_EVENTS, []);
+        evts.unshift(expEvt);
+        setStorage(KEYS.SHIFT_EVENTS, evts.slice(0, 120));
+        this.saveShiftEventToCloud(expEvt);
+      }
       return expenseItem;
     },
 
@@ -1548,10 +1586,219 @@
         data.events.forEach(e => { if (e && e.id) byId.set(e.id, Object.assign({}, byId.get(e.id) || {}, e)); });
         const merged = Array.from(byId.values()).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)).slice(0, 120);
         setStorage(KEYS.SHIFT_EVENTS, merged);
+        // Reconcile active shift state across kasir1 / kasir2 / owner devices
+        this._reconcileShiftFromEvents(merged);
         return { ok: true, events: merged };
       } catch (e) {
         return { ok: false, error: e.message };
       }
+    },
+
+    _reconcileShiftFromEvents: function(events) {
+      if (!Array.isArray(events) || events.length === 0) return;
+      const asc = events.slice().sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+      let active = this.getActiveShift();
+      const history = getStorage(KEYS.SHIFTS, []);
+      const closedIds = new Set(history.map(h => h && h.id).filter(Boolean));
+      let activeChanged = false;
+      let historyChanged = false;
+
+      asc.forEach(ev => {
+        if (!ev || !ev.eventType) return;
+        const t = String(ev.eventType).toUpperCase();
+        const ts = Number(ev.timestamp) || 0;
+        const p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : null;
+
+        if (t === 'OPEN_SHIFT') {
+          const sid = (p && p.id) || ev.shiftId || String(ev.id || '').replace(/-OPEN$/, '');
+          if (!sid || closedIds.has(sid)) return;
+          if (!active || (active.id !== sid && ts > (Number(active.openedAt) || 0))) {
+            active = p ? Object.assign({}, p, { status: 'OPEN' }) : {
+              id: sid,
+              cashierId: ev.incomingCashier || 'kasir1',
+              cashierUsername: ev.incomingCashier || 'kasir1',
+              cashierName: ev.outgoingCashier || 'Kasir Greenwood',
+              openedAt: ts || Date.now(),
+              openedAtFormatted: `${ev.date || ''} ${ev.timeFormatted || ''}`.trim(),
+              openingCashFloat: Number(ev.physicalCash) || 0,
+              expenses: [],
+              totalExpenses: 0,
+              status: 'OPEN',
+              notes: ev.notes || 'Sinkronisasi Cloud Shift',
+              branch_id: DEFAULT_BRANCH_ID
+            };
+            activeChanged = true;
+          }
+        } else if (t === 'EXPENSE' && active && active.status === 'OPEN') {
+          const expShiftId = (p && p.shiftId) || ev.shiftId || '';
+          if (expShiftId && expShiftId !== active.id) return;
+          const expObj = (p && p.expense) || { id: ev.id, amount: Number(ev.physicalCash) || 0, note: ev.notes || 'Kas Keluar', timeFormatted: ev.timeFormatted || '', timestamp: ts };
+          active.expenses = active.expenses || [];
+          if (expObj.id && !active.expenses.some(x => x && x.id === expObj.id)) {
+            active.expenses.push(expObj);
+            active.totalExpenses = active.expenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            activeChanged = true;
+          }
+        } else if (t === 'HANDOVER' && active && active.status === 'OPEN') {
+          if (ts >= (Number(active.openedAt) || 0)) {
+            active.handovers = active.handovers || [];
+            if (!active.handovers.some(h => h && h.id === ev.id)) {
+              active.handovers.push(ev);
+              active.lastHandoverTo = ev.incomingCashier || active.lastHandoverTo;
+              const mUser = String(ev.incomingCashier || '').match(/@([a-z0-9_]+)/i);
+              if (mUser) {
+                active.cashierUsername = mUser[1].toLowerCase();
+                active.cashierId = mUser[1].toLowerCase();
+                active.cashierName = ev.incomingCashier;
+              }
+              activeChanged = true;
+            }
+          }
+        } else if (t === 'CLOSE_SHIFT') {
+          const sid = (p && p.id) || ev.shiftId || ev.id;
+          if (sid && !closedIds.has(sid)) {
+            closedIds.add(sid);
+            if (p && p.id) {
+              history.unshift(p);
+              historyChanged = true;
+            }
+          }
+          if (active && (active.id === sid || ts >= (Number(active.openedAt) || 0))) {
+            active = null;
+            activeChanged = true;
+          }
+        }
+      });
+
+      if (historyChanged) setStorage(KEYS.SHIFTS, history.slice(0, 120));
+      if (activeChanged) setStorage(KEYS.ACTIVE_SHIFT, active);
+    },
+
+    formatPaymentDisplay: function(method) {
+      const raw = String(method || 'Cash').trim();
+      const low = raw.toLowerCase();
+      if (low === 'cash' || low.includes('tunai')) return 'Tunai';
+      if (low.includes('qris')) return 'QRIS';
+      if (low.includes('credit') || low.includes('card') || low.includes('kartu')) return 'Credit';
+      if (low.includes('voucher') || low.includes('gift')) return 'Voucher / Gift Card';
+      return raw.replace(/\s*\(iPay88\)/gi, '').trim() || 'Tunai';
+    },
+
+    syncCloudTransactionsFromRows: function(bookings) {
+      if (!Array.isArray(bookings) || bookings.length === 0) return false;
+      const localTxs = this.getTransactions();
+      const existingIds = new Set(localTxs.map(t => t.receiptNumber || t.id));
+      const staffList = this.getStaff();
+      const catalog = this.getCatalog();
+      const catalogByName = new Map();
+      catalog.forEach(c => {
+        if (c && c.name) catalogByName.set(String(c.name).trim().toLowerCase(), c);
+      });
+      const defaultSvcRate = (typeof this.getServiceCommissionRate === 'function') ? this.getServiceCommissionRate() : 10;
+      let hasNewTx = false;
+
+      bookings.forEach(b => {
+        if (!b) return;
+        const code = String(b.bookingCode || '').trim();
+        const calSt = String(b.calendarStatus || '');
+        const gNotes = String(b.guestNotes || '');
+        const isPos = b.isPosReceipt === true || code.startsWith('RCP-') || calSt.includes('POS') || gNotes.includes('[POS');
+        if (!isPos || !code || existingIds.has(code)) return;
+
+        let method = 'Cash';
+        const mSrc = (calSt + ' ' + gNotes).toLowerCase();
+        if (mSrc.includes('qris')) method = 'QRIS';
+        else if (mSrc.includes('credit') || mSrc.includes('card')) method = 'Credit';
+        else if (mSrc.includes('voucher') || mSrc.includes('gift')) method = 'Voucher / Gift Card';
+
+        const rawBarber = String(b.barberName || b.assignedBarberName || '').trim();
+        const barberLow = rawBarber.toLowerCase();
+        const barber = staffList.find(s => {
+          const sn = String(s.name || '').toLowerCase();
+          return sn && (barberLow === sn || barberLow.includes(sn) || sn.includes(barberLow));
+        }) || staffList[0];
+
+        const totalNum = Number(b.totalPrice) || 0;
+        const rawSvcStr = String(b.serviceName || b.packageName || 'The Cut').trim();
+        const parts = rawSvcStr.split(/\s*,\s*|\s+\+\s+/).map(s => s.trim()).filter(Boolean);
+        let parsedItems = [];
+        let serviceSub = 0;
+        let productSub = 0;
+
+        parts.forEach(part => {
+          const qm = part.match(/^(.*?)\s*\(x(\d+)\)$/i);
+          const itemName = (qm ? qm[1] : part).trim();
+          const qty = qm ? Math.max(1, parseInt(qm[2], 10) || 1) : 1;
+          const catMatch = catalogByName.get(itemName.toLowerCase()) ||
+            catalog.find(c => c && c.name && itemName.toLowerCase().includes(c.name.toLowerCase()));
+          const itemType = catMatch ? catMatch.type : 'service';
+          const unitPrice = catMatch ? (Number(catMatch.price) || 0) : 0;
+          parsedItems.push({
+            id: catMatch ? catMatch.id : ('cloud-' + itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+            type: itemType,
+            name: itemName,
+            price: unitPrice,
+            qty: qty
+          });
+          if (itemType === 'product') productSub += unitPrice * qty;
+          else serviceSub += unitPrice * qty;
+        });
+
+        // Reconcile parsed subtotals with actual paid total (handles discounts or custom items)
+        const parsedSum = serviceSub + productSub;
+        if (parsedItems.length === 0) {
+          parsedItems = [{ type: 'service', name: rawSvcStr || 'The Cut', price: totalNum, qty: 1 }];
+          serviceSub = totalNum;
+        } else if (parsedSum === 0 && totalNum > 0) {
+          parsedItems[0].price = totalNum;
+          serviceSub = parsedItems[0].type === 'product' ? 0 : totalNum;
+        } else if (parsedSum > 0 && totalNum < parsedSum) {
+          // Pro-rate discount across service vs product fairly
+          const ratio = totalNum / parsedSum;
+          serviceSub = Math.round(serviceSub * ratio);
+        } else if (parsedSum > 0 && totalNum > parsedSum && productSub === 0) {
+          serviceSub = totalNum;
+        }
+
+        const svcRate = (barber && Number(barber.serviceCommissionRate) >= 0) ? Number(barber.serviceCommissionRate) : defaultSvcRate;
+        const svcComm = Math.round(serviceSub * (svcRate / 100));
+
+        const record = {
+          id: 'TX-CLOUD-' + code.replace(/[^a-zA-Z0-9]/g, ''),
+          receiptNumber: code,
+          timestamp: Number(b.timestamp) || Date.now(),
+          dateFormatted: b.dateKey || new Date().toISOString().slice(0, 10),
+          timeFormatted: b.timeSlot || '11:00 WIB',
+          customerId: null,
+          customerName: b.guestName || 'Walk-In Guest',
+          customerPhone: b.guestPhone || '-',
+          barberId: barber ? barber.id : 'barber-jay',
+          barberName: barber ? barber.name : (rawBarber || 'Jay'),
+          items: parsedItems,
+          subtotal: totalNum,
+          discount: 0,
+          tip: 0,
+          total: totalNum,
+          paymentMethod: method,
+          cashTendered: method === 'Cash' ? totalNum : 0,
+          changeDue: 0,
+          barberServiceCommission: svcComm,
+          barberProductCommission: 0,
+          totalBarberCommission: svcComm,
+          status: 'Paid',
+          notes: gNotes || 'Sinkronisasi Cloud POS Multi-Perangkat',
+          branch_id: DEFAULT_BRANCH_ID
+        };
+
+        localTxs.unshift(record);
+        existingIds.add(code);
+        hasNewTx = true;
+      });
+
+      if (hasNewTx) {
+        setStorage(KEYS.TRANSACTIONS, localTxs);
+      }
+      return hasNewTx;
     },
 
     getShiftHistory: function() {
@@ -4738,7 +4985,7 @@
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       let notesWithSession = txRecord.notes || 'Kasir POS';
       if (txRecord.linkedBookingCode && txRecord.actualDuration) {
-        const stdDur = txRecord.standardDuration || 45;
+        const stdDur = txRecord.standardDuration || 50;
         notesWithSession = `${notesWithSession} [SESSION:${txRecord.linkedBookingCode}|ACT:${txRecord.actualDuration}|STD:${stdDur}]`.trim();
       }
       const payload = {

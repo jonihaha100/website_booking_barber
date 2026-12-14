@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v34"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v35"></script>
   <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -1322,7 +1322,6 @@
                 <div>
                   <label style="font-size:10px; color:var(--muted); display:block;">Jam Sesi (WIB)</label>
                   <select id="billRebookTime" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;">
-                    <option value="10:00">10:00 WIB</option>
                     <option value="11:00" selected>11:00 WIB</option>
                     <option value="12:00">12:00 WIB</option>
                     <option value="13:00">13:00 WIB</option>
@@ -1551,19 +1550,19 @@
         <a id="receiptWaBtn" href="#" target="_blank" rel="noopener" class="btn-outline"
           style="flex:1; justify-content:center; border-color:#25d366; color:#4ade80;">💬 Kirim WA</a>
       </div>
+      <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="flex:1; justify-content:center; font-size:11.5px; padding:6px 10px;"
+          onclick="downloadOrShareReceiptPng()">⬇️ Simpan Struk PNG</button>
+        <button type="button" class="btn-outline" style="flex:1; justify-content:center; font-size:11.5px; padding:6px 10px;"
+          onclick="copyReceiptPlainText()">📋 Salin Teks Struk</button>
+      </div>
       <div id="receiptPrintFallbackBox"
         style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; background:rgba(229,185,95,0.1); border:1px solid rgba(229,185,95,0.45); font-size:12px;">
-        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:6px;">
-          🖨️ Dialog print browser ini tidak terbuka otomatis (WebView / HP)
+        <div style="font-weight:700; color:var(--gold-bright); margin-bottom:4px;">
+          🖨️ Mode WebView Terdeteksi
         </div>
-        <div style="color:var(--muted); font-size:11.5px; margin-bottom:8px; line-height:1.45;">
-          Gunakan tombol di bawah untuk <strong>Simpan / Bagikan Struk PNG</strong> (bisa langsung dicetak ke Printer Bluetooth / RawBT / Galeri) atau buka halaman ini di Chrome/Safari utama.
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn-gold" style="flex:1; min-width:140px; padding:8px 10px; font-size:12px;"
-            onclick="downloadOrShareReceiptPng()">⬇️ Simpan / Bagikan Struk PNG</button>
-          <button type="button" class="btn-outline" style="padding:8px 10px; font-size:12px;"
-            onclick="copyReceiptPlainText()">📋 Salin Teks</button>
+        <div style="color:var(--muted); font-size:11.5px; line-height:1.45;">
+          Gunakan tombol <strong>Simpan Struk PNG</strong> (untuk Printer Bluetooth / RawBT / Galeri) atau buka di Chrome/Safari utama.
         </div>
         <div id="receiptFallbackPreviewWrap" style="margin-top:8px; text-align:center;"></div>
       </div>
@@ -1787,6 +1786,9 @@
         if (res && res.status === 'success') {
           currentBookings = res.bookings || [];
           currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+          if (GreenwoodAdminDB.syncCloudTransactionsFromRows) {
+            GreenwoodAdminDB.syncCloudTransactionsFromRows(res.cloudBookings || currentBookings);
+          }
           GreenwoodAdminDB.syncOpenBillsFromBookings(currentBookings);
           if (dot) dot.className = 'sync-dot live';
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1800,6 +1802,10 @@
         if (dot) dot.className = 'sync-dot err';
         if (lbl) lbl.textContent = 'Menyambung ulang...';
       });
+
+      if (GreenwoodAdminDB.syncShiftEventsFromCloud) {
+        GreenwoodAdminDB.syncShiftEventsFromCloud().then(() => renderShiftStrip()).catch(() => { });
+      }
 
       if (GreenwoodAdminDB.syncPrepBoardFromCloud) {
         GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => {
@@ -2715,12 +2721,15 @@
         `;
       }).join('');
 
+      const displayPayMethod = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.formatPaymentDisplay)
+        ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod)
+        : String(tx.paymentMethod || 'Tunai').replace(/\s*\(iPay88\)/gi, '');
       let pgPrintHtml = '';
       if (tx.pgOrderId) {
         const qrSrc = qrDataUrl || tx.pgQrImageUrl || '';
         pgPrintHtml = `
           <div class="pr-pg-box">
-            <div style="font-weight:700; font-size:10px;">${esc(tx.pgApiTitle || tx.paymentMethod)}</div>
+            <div style="font-weight:700; font-size:10px;">${esc(displayPayMethod)}</div>
             <div style="font-size:9.5px; margin-top:2px;">RefNo: <strong>${esc(tx.pgOrderId)}</strong></div>
             ${(isPending && tx.pgVaNumber && !tx.pgQrString) ? `<div style="font-size:9.5px; margin-top:4px;">NO. VIRTUAL ACCOUNT</div><div class="pr-va-num">${esc(tx.pgVaNumber)}</div>` : ''}
             ${(isPending && qrSrc) ? `<img src="${esc(qrSrc)}" alt="QRIS" class="pr-qr-img"><div style="font-size:9px;">Scan QRIS untuk menyelesaikan pembayaran</div>` : ''}
@@ -2744,7 +2753,7 @@
         <div class="pr-meta-row"><span class="pr-meta-label">Tanggal</span><span class="pr-meta-val">${esc(tx.dateFormatted)} ${esc(tx.timeFormatted)}</span></div>
         <div class="pr-meta-row"><span class="pr-meta-label">Kasir</span><span class="pr-meta-val">${esc(cashier)}</span></div>
         ${bookingCode ? `<div class="pr-meta-row"><span class="pr-meta-label">Booking</span><span class="pr-meta-val">${esc(bookingCode)}</span></div>` : ''}
-        ${tx.actualDuration ? `<div class="pr-meta-row"><span class="pr-meta-label">Durasi Kursi</span><strong class="pr-meta-val">${esc(tx.actualDuration)} mnt (Est. ${esc(tx.standardDuration || 45)} mnt)</strong></div>` : ''}
+        ${tx.actualDuration ? `<div class="pr-meta-row"><span class="pr-meta-label">Durasi Kursi</span><strong class="pr-meta-val">${esc(tx.actualDuration)} mnt (Est. ${esc(tx.standardDuration || 50)} mnt)</strong></div>` : ''}
         <div class="pr-meta-row"><span class="pr-meta-label">Tamu</span><strong class="pr-meta-val">${esc(tx.customerName)}</strong></div>
         ${phoneStr ? `<div class="pr-meta-row"><span class="pr-meta-label">No. HP</span><span class="pr-meta-val">${esc(phoneStr)}</span></div>` : ''}
         <div class="pr-meta-row"><span class="pr-meta-label">Barber</span><span class="pr-meta-val">${esc(tx.barberName || '-')}</span></div>
@@ -2756,9 +2765,8 @@
         <div class="pr-sum-row"><span>Subtotal</span><span>${rupiah(subtotal)}</span></div>
         ${Number(tx.voucherDiscount) > 0 ? `<div class="pr-sum-row"><span>Voucher (${esc(tx.voucherCode || 'Promo')})</span><span>-${rupiah(tx.voucherDiscount)}</span></div>` : ''}
         ${discount > 0 ? `<div class="pr-sum-row"><span>Diskon / Potongan</span><span>-${rupiah(discount)}</span></div>` : ''}
-        ${tip > 0 ? `<div class="pr-sum-row"><span>Tip Barber</span><span>${rupiah(tip)}</span></div>` : ''}
         <div class="pr-total-row"><span>TOTAL</span><span>${rupiah(total)}</span></div>
-        <div class="pr-sum-row"><span>Pembayaran</span><strong>${esc(tx.paymentMethod)}</strong></div>
+        <div class="pr-sum-row"><span>Pembayaran</span><strong>${esc(displayPayMethod)}</strong></div>
         ${tx.paymentMethod === 'Cash' ? `
           <div class="pr-sum-row"><span>Tunai</span><span>${rupiah(tx.cashTendered)}</span></div>
           <div class="pr-sum-row"><span>Kembalian</span><span>${rupiah(tx.changeDue)}</span></div>
@@ -2798,7 +2806,7 @@
         `Kasir    : ${cashier}`,
         `Tamu     : ${tx.customerName || 'Walk-In Guest'}`,
         `Barber   : ${tx.barberName || '-'}`,
-        `Metode   : ${tx.paymentMethod || '-'}`,
+        `Metode   : ${GreenwoodAdminDB.formatPaymentDisplay ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod) : String(tx.paymentMethod || 'Tunai').replace(/\s*\(iPay88\)/gi, '')}`,
         sep
       ];
       (tx.items || []).forEach(it => {
@@ -2852,7 +2860,7 @@
         addText('Kasir', cashier);
         addText('Tamu', `${tx.customerName || 'Walk-In Guest'}${tx.customerPhone && tx.customerPhone !== '-' ? ' (' + tx.customerPhone + ')' : ''}`);
         addText('Barber', tx.barberName || '-');
-        addText('Metode', tx.paymentMethod || '-', { boldRight: true });
+        addText('Metode', GreenwoodAdminDB.formatPaymentDisplay ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod) : String(tx.paymentMethod || 'Tunai').replace(/\s*\(iPay88\)/gi, ''), { boldRight: true });
         addRule();
         (tx.items || []).forEach(it => {
           const qty = Number(it.qty || 1);
@@ -2873,8 +2881,8 @@
         if (tx.pgOrderId) {
           addRule();
           const st = String(tx.pgStatus || 'PENDING').toUpperCase();
-          addCenter(st === 'PAID' ? '✓ PEMBAYARAN iPay88 LUNAS' : '⏳ MENUNGGU PEMBAYARAN iPay88', { bold: true, size: 19, gap: 26 });
-          addText('RefNo PG', tx.pgOrderId, { size: 16 });
+          addCenter(st === 'PAID' ? '✓ PEMBAYARAN LUNAS' : '⏳ MENUNGGU PEMBAYARAN', { bold: true, size: 19, gap: 26 });
+          addText('RefNo', tx.pgOrderId, { size: 16 });
           if (tx.pgVaNumber) addCenter(`VA: ${tx.pgVaNumber}`, { bold: true, size: 24, gap: 34 });
         }
 
@@ -2996,55 +3004,96 @@
       }
     }
 
+    let kasirPrevTitle = document.title;
+    function triggerKasirPrintRoot(printTitle) {
+      document.body.classList.add('receipt-print-active');
+      kasirPrevTitle = document.title;
+      if (printTitle) document.title = printTitle;
+
+      const isInAppWebView = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|\bwv\b/i.test(navigator.userAgent || '');
+      const restoreAfterPrint = () => {
+        document.title = kasirPrevTitle;
+        const receiptOpen = document.getElementById('modalReceipt')?.style.display === 'flex';
+        if (!receiptOpen) document.body.classList.remove('receipt-print-active');
+        window.removeEventListener('afterprint', restoreAfterPrint);
+      };
+      window.addEventListener('afterprint', restoreAfterPrint);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          try {
+            window.print();
+          } catch (e) {
+            const fb = document.getElementById('receiptPrintFallbackBox');
+            if (fb) fb.style.display = 'block';
+          }
+          if (isInAppWebView) {
+            const fb = document.getElementById('receiptPrintFallbackBox');
+            if (fb) {
+              fb.style.display = 'block';
+              if (currentReceiptTx) {
+                renderThermalReceiptCanvas(currentReceiptTx).then(canvas => {
+                  const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
+                  if (prevWrap) {
+                    prevWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
+                  }
+                }).catch(() => {});
+              }
+            }
+          }
+        });
+      });
+    }
+
     function printDigitalReceipt() {
       if (!currentReceiptTx) return;
       renderPrintableReceipt(currentReceiptTx);
-      document.body.classList.add('receipt-print-active');
-      const prevTitle = document.title;
-      document.title = `Struk ${currentReceiptTx.receiptNumber || 'Greenwood'} · Greenwood Barbers`;
+      triggerKasirPrintRoot(`Struk ${currentReceiptTx.receiptNumber || 'Greenwood'} · Greenwood Barbers`);
+    }
 
-      let printDialogTriggered = false;
-      const onBeforePrint = () => { printDialogTriggered = true; };
-      const restoreAfterPrint = () => {
-        document.title = prevTitle;
-        document.body.classList.remove('receipt-print-active');
-        window.removeEventListener('beforeprint', onBeforePrint);
-        window.removeEventListener('afterprint', restoreAfterPrint);
-      };
-      window.addEventListener('beforeprint', onBeforePrint);
-      window.addEventListener('afterprint', restoreAfterPrint);
-
-      const t0 = Date.now();
-      try {
-        window.print();
-      } catch (e) {
-        printDialogTriggered = false;
+    function printKasirShiftSummary() {
+      const sum = GreenwoodAdminDB.getShiftCurrentSummary();
+      if (!sum || !sum.active) {
+        alert('Tidak ada shift kasir aktif untuk dicetak.');
+        return;
       }
-      const elapsed = Date.now() - t0;
-
-      // Deteksi otomatis bila browser HP / WebView (WhatsApp, Telegram, dll.) mengabaikan window.print() secara diam-diam
-      setTimeout(() => {
-        if (!printDialogTriggered && elapsed < 120) {
-          document.body.classList.remove('receipt-print-active');
-          document.title = prevTitle;
-          const fb = document.getElementById('receiptPrintFallbackBox');
-          if (fb) {
-            fb.style.display = 'block';
-            fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            renderThermalReceiptCanvas(currentReceiptTx).then(canvas => {
-              const prevWrap = document.getElementById('receiptFallbackPreviewWrap');
-              if (prevWrap) {
-                prevWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Struk Greenwood" style="max-width:240px; width:100%; border-radius:6px; border:1px solid rgba(255,255,255,0.2); margin-top:4px;">`;
-              }
-            }).catch(() => {});
-          }
-        }
-      }, 450);
-
-      setTimeout(() => {
-        document.title = prevTitle;
-        document.body.classList.remove('receipt-print-active');
-      }, 3000);
+      const root = document.getElementById('printReceiptRoot');
+      if (!root) { window.print(); return; }
+      const actualVal = Number(document.getElementById('shActual')?.value);
+      const actualCash = !isNaN(actualVal) && document.getElementById('shActual')?.value !== '' ? actualVal : sum.expectedCashInDrawer;
+      const variance = actualCash - sum.expectedCashInDrawer;
+      const witness = (document.getElementById('shWitness')?.value || '').trim();
+      const handovers = Array.isArray(sum.shift.handovers) ? sum.shift.handovers : [];
+      const lastHo = handovers.length ? handovers[handovers.length - 1] : null;
+      root.innerHTML = `
+        <div class="pr-header">
+          <div class="pr-brand-fallback" style="display:block;">GREENWOOD BARBERS</div>
+          <div class="pr-addr">REKAP REKONSILIASI SHIFT KASIR<br>Kota Baru Parahyangan</div>
+        </div>
+        <hr class="pr-rule">
+        <div class="pr-meta-row"><span class="pr-meta-label">Shift ID</span><strong class="pr-meta-val">${esc(sum.shift.id)}</strong></div>
+        <div class="pr-meta-row"><span class="pr-meta-label">Kasir</span><span class="pr-meta-val">${esc(sum.shift.cashierName)}</span></div>
+        <div class="pr-meta-row"><span class="pr-meta-label">Waktu Buka</span><span class="pr-meta-val">${esc(sum.shift.openedAtFormatted)}</span></div>
+        <div class="pr-meta-row"><span class="pr-meta-label">Waktu Rekap</span><span class="pr-meta-val">${esc(new Date().toLocaleString('id-ID'))}</span></div>
+        <hr class="pr-rule">
+        <div class="pr-sum-row"><span>Modal Awal (Float)</span><span>${rupiah(sum.openingCashFloat)}</span></div>
+        <div class="pr-sum-row"><span>Penjualan Tunai</span><span>${rupiah(sum.cashSales)}</span></div>
+        <div class="pr-sum-row"><span>Kas Keluar</span><span>-${rupiah(sum.totalExpenses || 0)}</span></div>
+        <div class="pr-sum-row"><span>Penjualan Non-Tunai</span><span>${rupiah(sum.nonCashSales)}</span></div>
+        <div class="pr-total-row"><span>TOTAL OMZET (${sum.txCount} tx)</span><span>${rupiah(sum.totalSales)}</span></div>
+        <hr class="pr-rule">
+        <div class="pr-sum-row"><span>Kas Seharusnya</span><strong>${rupiah(sum.expectedCashInDrawer)}</strong></div>
+        <div class="pr-sum-row"><span>Kas Fisik di Laci</span><strong>${rupiah(actualCash)}</strong></div>
+        <div class="pr-sum-row"><span>Selisih</span><strong>${variance >= 0 ? '+' : ''}${rupiah(variance)}</strong></div>
+        <div class="pr-status-bar">${variance === 0 ? 'SEIMBANG (COCOK 100%)' : (variance > 0 ? 'SURPLUS KAS' : 'DEFISIT KAS')}</div>
+        ${lastHo ? `<div class="pr-cut-box" style="margin-top:6px;"><div class="pr-cut-title">Serah Terima Shift</div><div style="font-size:9.5px;">${esc(lastHo.outgoingCashier)} → ${esc(lastHo.incomingCashier)} (${rupiah(lastHo.physicalCash)})</div></div>` : ''}
+        <hr class="pr-rule">
+        <div style="display:flex; justify-content:space-between; text-align:center; font-size:9.5px; margin-top:14px;">
+          <div>Kasir,<br><br><br>( ${esc(sum.shift.cashierName)} )</div>
+          <div>Disaksikan oleh,<br><br><br>( ${esc(witness || '........................')} )</div>
+        </div>
+      `;
+      triggerKasirPrintRoot(`Rekap Shift ${sum.shift.id} · Greenwood Barbers`);
     }
 
     function openReceiptModal(tx, completedSession, chairIdForPending) {
@@ -3054,7 +3103,7 @@
       }
       if (completedSession && !tx.actualDuration) {
         tx.actualDuration = completedSession.actualDuration;
-        tx.standardDuration = completedSession.totalDuration || 45;
+        tx.standardDuration = completedSession.totalDuration || 50;
       }
       currentReceiptTx = tx;
       const fbBox = document.getElementById('receiptPrintFallbackBox');
@@ -3075,7 +3124,7 @@
            </div>`
         : '';
       const durInfo = (completedSession || tx.actualDuration)
-        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Durasi Kursi STOP &amp; Terkunci: <strong>${tx.actualDuration || completedSession.actualDuration} mnt</strong> (Est. ${tx.standardDuration || (completedSession && completedSession.totalDuration) || 45} mnt)</div>`
+        ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Durasi Kursi STOP &amp; Terkunci: <strong>${tx.actualDuration || completedSession.actualDuration} mnt</strong> (Est. ${tx.standardDuration || (completedSession && completedSession.totalDuration) || 50} mnt)</div>`
         : '';
 
       const displayMethod = String(tx.paymentMethod || 'Cash').replace(/\s*\(iPay88\)/gi, '');
@@ -3534,8 +3583,9 @@
             <div style="font-weight:800; font-size:12.5px; color:var(--gold-bright); margin-bottom:6px;">🔒 Tutup Shift Akhir Hari (Rekonsiliasi)</div>
             <div class="field-group"><label class="field-label">Hasil Hitung Fisik Kas di Laci (Rp) *</label><input id="shActual" class="input-ctrl" type="number" placeholder="${sum.expectedCashInDrawer}"></div>
             <div class="field-group"><label class="field-label">Disaksikan oleh (Nama Saksi ditunjuk Store Manager) *</label><input id="shWitness" class="input-ctrl" placeholder="Nama lengkap saksi penutupan kas"></div>
-            <div style="display:flex; gap:8px; margin-top:8px;">
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
               <button type="button" class="btn-outline" style="flex:1;" onclick="recordPettyCash()">+ Kas Keluar</button>
+              <button type="button" class="btn-outline" style="flex:1; border-color:var(--gold); color:var(--gold-bright);" onclick="printKasirShiftSummary()">🖨️ Cetak Rekap</button>
               <button type="button" class="btn-gold" style="flex:1;" onclick="submitCloseShift()">🔒 Tutup Shift</button>
             </div>
           </div>

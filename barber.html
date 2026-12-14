@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v34"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261214_v35"></script>
   <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -719,6 +719,9 @@
           prevBookingFingerprints = nextFp;
           currentBookings = nextBookings;
           currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
+          if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncCloudTransactionsFromRows) {
+            GreenwoodAdminDB.syncCloudTransactionsFromRows(res.cloudBookings || currentBookings);
+          }
           if (dot) dot.className = 'sync-dot live';
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           if (lbl) lbl.textContent = `Sinkron Cloud (${t})`;
@@ -734,6 +737,9 @@
 
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
         GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
+      }
+      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
+        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
       }
       if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
         GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
@@ -1175,8 +1181,11 @@
       const staffList = GreenwoodAdminDB.getStaff() || [];
       const me = staffList.find(s => s.id === activeBarberId || String(s.name || '').toLowerCase() === activeBarberName.toLowerCase());
       if (!me) return;
-      GreenwoodAdminDB.toggleClockIn(me.id);
+      const res = GreenwoodAdminDB.toggleClockIn(me.id);
       renderShiftView();
+      if (res && res.isClockedIn && res.isLate) {
+        alert(`Absen Masuk tercatat pukul ${res.clockInTime} (Terlambat +${res.lateMinutes} menit dari jadwal ${res.scheduledStart || '10:45'} WIB).`);
+      }
     }
 
     // Live 1-second shift duration ticker & initial cloud attendance sync
