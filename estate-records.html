@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v42"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261215_v43"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -13672,25 +13672,50 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const txs = GreenwoodAdminDB.getTransactions() || [];
       const customers = GreenwoodAdminDB.getCustomers() || [];
       const staffList = GreenwoodAdminDB.getStaff() || [];
+      const defaultSvcRate = (typeof GreenwoodAdminDB.getServiceCommissionRate === 'function')
+        ? GreenwoodAdminDB.getServiceCommissionRate()
+        : 10;
       const rateMap = {};
-      staffList.forEach(s => { rateMap[s.name] = s.serviceCommissionRate || 40; });
+      staffList.forEach(s => {
+        rateMap[s.name] = (typeof s.serviceCommissionRate === 'number' && !isNaN(s.serviceCommissionRate))
+          ? s.serviceCommissionRate
+          : defaultSvcRate;
+      });
 
       const now = new Date();
       const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
       const records = [];
       const seenKey = new Set();
+      const seenReceipts = new Set();
+      const seenBookings = new Set();
+      const seenCustDate = new Set();
 
-      // 1. Live POS transactions
+      // 1. Authoritative Live POS transactions (local + cloud-synced RCP-*)
       txs.forEach(tx => {
         const d = new Date(tx.timestamp || Date.now());
-        const key = `${tx.customerName || ''}|${d.toISOString().slice(0, 10)}|${tx.total || 0}`;
+        const dKey = d.toISOString().slice(0, 10);
+        const cNorm = String(tx.customerName || '').trim().toLowerCase();
+        const key = `${cNorm}|${dKey}|${tx.total || 0}`;
         seenKey.add(key);
+        if (cNorm && cNorm !== 'walk-in guest') seenCustDate.add(`${cNorm}|${dKey}`);
+        if (tx.receiptNumber) seenReceipts.add(String(tx.receiptNumber).trim());
+        if (tx.id) seenReceipts.add(String(tx.id).trim());
+        if (tx.bookingCode) seenBookings.add(String(tx.bookingCode).trim());
+        if (tx.linkedBookingCode) seenBookings.add(String(tx.linkedBookingCode).trim());
+        const noteSess = String(tx.notes || '').match(/GWB-[A-Z0-9-]+/i);
+        if (noteSess) seenBookings.add(noteSess[0]);
+
         const itemsList = (tx.items || []).map(it => ({
           name: it.name || 'Layanan',
           type: it.type || 'service',
           price: (it.price || 0) * (it.qty || 1),
           qty: it.qty || 1
         }));
+        const rate = (rateMap[tx.barberName] !== undefined) ? rateMap[tx.barberName] : defaultSvcRate;
+        const serviceOnlySum = itemsList.filter(i => i.type !== 'product').reduce((s, i) => s + (Number(i.price) || 0), 0);
+        const computedComm = (typeof tx.totalBarberCommission === 'number' && !isNaN(tx.totalBarberCommission))
+          ? tx.totalBarberCommission
+          : Math.round(serviceOnlySum * (rate / 100));
         records.push({
           timestamp: d.getTime(),
           dateLabel: tx.dateFormatted || d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -13699,37 +13724,56 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           barberName: tx.barberName || 'Jay',
           items: itemsList,
           itemsText: itemsList.map(i => i.name).join(', ') || 'Layanan Ritual',
-          paymentMethod: tx.paymentMethod || 'QRIS',
-          commission: tx.totalBarberCommission || Math.round((tx.total || 0) * ((rateMap[tx.barberName] || 40) / 100)),
-          total: tx.total || 0
+          paymentMethod: (typeof GreenwoodAdminDB.formatPaymentDisplay === 'function')
+            ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod)
+            : (tx.paymentMethod || 'Tunai'),
+          commission: computedComm,
+          total: Number(tx.total) || 0
         });
       });
 
-      // 2. Historical customer visit records (deduplicated against live POS)
+      // 2. Historical customer visit records ONLY for standalone paid receipts not already in live POS
+      //    (Never double-count booking reservations GWB-* or unpaid/future appointments!)
       customers.forEach(c => {
+        const cNorm = String(c.name || '').trim().toLowerCase();
         (c.visitHistory || []).forEach((v, idx) => {
+          if (!v) return;
+          const vCode = String(v.bookingCode || '').trim();
+          const vRcp = String(v.receiptId || '').trim();
+          const vStatus = String(v.status || '').trim().toLowerCase();
+          // Skip booking records (not paid POS receipts) & non-paid statuses
+          if (vCode.startsWith('GWB-') || vRcp.startsWith('GWB-')) return;
+          if (vStatus && vStatus !== 'completed' && vStatus !== 'paid') return;
+          if (vRcp && seenReceipts.has(vRcp)) return;
+          if (vCode && seenBookings.has(vCode)) return;
+
           const parsed = v.date ? new Date(v.date + 'T12:00:00') : new Date(now.getTime() - (idx + 3) * 86400000);
           const ts = isNaN(parsed.getTime()) ? now.getTime() : parsed.getTime();
           const d = new Date(ts);
-          const amount = v.total || 180000;
-          const key = `${c.name || ''}|${d.toISOString().slice(0, 10)}|${amount}`;
+          const dKey = d.toISOString().slice(0, 10);
+          const amount = Number(v.total) || 0;
+          if (amount <= 0) return;
+          if (cNorm && seenCustDate.has(`${cNorm}|${dKey}`)) return;
+          const key = `${cNorm}|${dKey}|${amount}`;
           if (seenKey.has(key)) return;
           seenKey.add(key);
 
           const barberName = v.barberName || c.preferredBarber || 'Jay';
-          const rate = rateMap[barberName] || 40;
-          const serviceName = v.service || 'The Cut';
-          const isProduct = /pomade|clay|tonic|oil|brush|cream/i.test(serviceName);
+          const rate = (rateMap[barberName] !== undefined) ? rateMap[barberName] : defaultSvcRate;
+          const serviceName = v.serviceName || v.service || 'The Cut';
+          const isProduct = /pomade|clay|tonic|oil|brush|cream|balm/i.test(serviceName);
           records.push({
             timestamp: ts,
             dateLabel: d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-            receipt: v.visitId || `VST-${c.id || 'G'}-${idx + 1}`,
+            receipt: vRcp || v.visitId || `VST-${c.id || 'G'}-${idx + 1}`,
             customerName: c.name || 'Tamu Greenwood',
             barberName: barberName,
             items: [{ name: serviceName, type: isProduct ? 'product' : 'service', price: amount, qty: 1 }],
             itemsText: serviceName,
-            paymentMethod: v.paymentMethod || 'QRIS',
-            commission: Math.round(amount * (rate / 100)),
+            paymentMethod: (typeof GreenwoodAdminDB.formatPaymentDisplay === 'function')
+              ? GreenwoodAdminDB.formatPaymentDisplay(v.paymentMethod)
+              : (v.paymentMethod || 'Tunai'),
+            commission: isProduct ? 0 : Math.round(amount * (rate / 100)),
             total: amount
           });
         });
