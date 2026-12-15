@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v40"></script>
+  <script src="assets/greenwood-admin-db.js?v=41_v40"></script>
   <script src="assets/greenwood-guest-card.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -473,6 +473,8 @@
     let userPickedDate = false;
     let syncTimer = null;
     let clockTimer = null;
+    let isCloudSyncing = false;
+    let cloudSyncCycle = 0;
     let prevBookingFingerprints = {};
     let changedBookingCodes = new Set();
     let alertedCheckinCodes = new Set();
@@ -648,7 +650,7 @@
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
         if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
-      }, 10000);
+      }, 15000);
 
       if (clockTimer) clearInterval(clockTimer);
       clockTimer = setInterval(() => {
@@ -695,13 +697,19 @@
       currentBookings.forEach(b => GreenwoodAdminDB.upsertCustomerFromBooking(b));
     }
 
-    function syncFromCloud(isManual) {
+    async function syncFromCloud(isManual) {
+      if (isCloudSyncing && !isManual) return;
+      isCloudSyncing = true;
+      cloudSyncCycle += 1;
+      const runSecondary = Boolean(isManual) || cloudSyncCycle === 1 || (cloudSyncCycle % 4 === 0);
+
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
-      if (dot) dot.className = 'sync-dot';
+      if (dot && (isManual || !dot.classList.contains('live'))) dot.className = 'sync-dot';
       if (lbl && isManual) lbl.textContent = 'Menyinkronkan...';
 
-      GreenwoodBookingStore.syncFromCloud().then(res => {
+      try {
+        const res = await GreenwoodBookingStore.syncFromCloud();
         if (res && res.status === 'success') {
           const prevInitialized = Object.keys(prevBookingFingerprints).length > 0;
           const nextBookings = res.bookings || [];
@@ -730,23 +738,29 @@
           if (dot) dot.className = 'sync-dot err';
           lbl.textContent = 'Menyambung ulang...';
         }
-      }).catch(() => {
+      } catch (e) {
         if (dot) dot.className = 'sync-dot err';
         if (lbl) lbl.textContent = 'Menyambung ulang...';
-      });
+      }
 
-      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
-        GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
-      }
-      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
-      }
-      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
-        GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
-          if (syncRes && (syncRes.cards || syncRes.accounts)) {
-            renderAll();
+      try {
+        if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
+          await GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
+        }
+        if (runSecondary) {
+          if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
+            await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
           }
-        }).catch(() => {});
+          if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
+            await GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
+              if (syncRes && (syncRes.cards || syncRes.accounts)) {
+                renderAll();
+              }
+            }).catch(() => {});
+          }
+        }
+      } finally {
+        isCloudSyncing = false;
       }
     }
 
@@ -1188,7 +1202,7 @@
       }
     }
 
-    // Live 1-second shift duration ticker & initial cloud attendance sync
+    // Live 1-second shift duration ticker
     setInterval(() => {
       const meta = document.getElementById('attStaffMeta');
       if (!meta || typeof GreenwoodAdminDB === 'undefined') return;
@@ -1198,11 +1212,6 @@
         meta.textContent = `🟢 Sedang Bertugas (Clock-In: ${me.clockInTime || '-'} · Berjalan ${formatLiveShiftElapsed(me.clockInTimestamp)})`;
       }
     }, 1000);
-    setTimeout(() => {
-      if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
-      }
-    }, 1200);
 
     function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
   </script>

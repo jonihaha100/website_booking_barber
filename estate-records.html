@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v40"></script>
+  <script src="assets/greenwood-admin-db.js?v=41_v40"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -16092,7 +16092,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     // Real-Time Auto Sync Engine & CRM Data Link
     let realTimeSyncTimer = null;
-    const REALTIME_SYNC_INTERVAL_MS = 10000; // Live auto-pulse every 10 seconds
+    let isLedgerCloudSyncing = false;
+    let ledgerSyncCycle = 0;
+    const REALTIME_SYNC_INTERVAL_MS = 15000; // Live auto-pulse every 15 seconds
 
     function startRealTimeSync() {
       if (realTimeSyncTimer) clearInterval(realTimeSyncTimer);
@@ -16147,10 +16149,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     }
 
-    function syncLedgerFromCloud(isManual) {
-      const webhookUrl = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
-        ? GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-        : 'https://script.google.com/macros/s/AKfycbxvB8JCpefyMPQZcOft7U381TAobFqFfZPURUHvVEqRrgL6dRNBthU8Rga-0n1iHoEW/exec';
+    async function syncLedgerFromCloud(isManual) {
+      if (isLedgerCloudSyncing && !isManual) return;
+      isLedgerCloudSyncing = true;
+      ledgerSyncCycle += 1;
+      const runSecondary = Boolean(isManual) || ledgerSyncCycle === 1 || (ledgerSyncCycle % 4 === 0);
 
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');
@@ -16158,97 +16161,104 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const spin = document.getElementById('syncIconSpin');
 
       if (spin && isManual) spin.style.animation = 'spin 0.8s linear infinite';
-      if (dot) dot.className = 'sync-dot dot-syncing';
-      if (txt) txt.textContent = isManual ? 'Mengambil data terbaru dari Google Sheets...' : 'Memperbarui data real-time...';
+      const alreadyLive = Boolean(dot && dot.classList.contains('dot-live'));
+      if (dot && (isManual || !alreadyLive)) dot.className = 'sync-dot dot-syncing';
+      if (txt && (isManual || !alreadyLive)) txt.textContent = isManual ? 'Mengambil data terbaru dari Google Sheets...' : 'Memperbarui data real-time...';
 
-      ((typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.adminProxyGet)
-        ? GreenwoodAdminDB.adminProxyGet('get_bookings')
-        : Promise.resolve(null))
-        .then(res => {
-          if (spin) spin.style.animation = 'none';
-          if (res && res.status === 'success') {
-            const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            if (dot) dot.className = 'sync-dot dot-live';
-            const rawCloud = Array.isArray(res.bookings) ? res.bookings : [];
-            const activeCloud = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.filterActiveCloudRows)
-              ? GreenwoodBookingStore.filterActiveCloudRows(rawCloud)
-              : rawCloud;
-            if (txt) txt.innerHTML = `Live Sync &bull; Terhubung ke Google Sheets (${activeCloud.length} entri aktif)`;
-            if (stamp) stamp.innerHTML = `&bull; Terakhir: <strong>${timeStr} WIB</strong>`;
+      let primaryOk = false;
+      try {
+        const res = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.adminProxyGet)
+          ? await GreenwoodAdminDB.adminProxyGet('get_bookings')
+          : null;
+        if (spin) spin.style.animation = 'none';
+        if (res && res.status === 'success') {
+          primaryOk = true;
+          const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (dot) dot.className = 'sync-dot dot-live';
+          const rawCloud = Array.isArray(res.bookings) ? res.bookings : [];
+          const activeCloud = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.filterActiveCloudRows)
+            ? GreenwoodBookingStore.filterActiveCloudRows(rawCloud)
+            : rawCloud;
+          if (txt) txt.innerHTML = `Live Sync &bull; Terhubung ke Google Sheets (${activeCloud.length} entri aktif)`;
+          if (stamp) stamp.innerHTML = `&bull; Terakhir: <strong>${timeStr} WIB</strong>`;
 
-            const activeRoleNow = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
-            const openSheetBtn = document.getElementById('btnOpenSheet');
-            if (openSheetBtn) {
-              if (res.sheetUrl) openSheetBtn.href = res.sheetUrl;
-              openSheetBtn.style.display = (activeRoleNow === 'Owner' || activeRoleNow === 'Manager') ? 'inline-flex' : 'none';
-            }
-            if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.mergeCloudBookings) {
-              currentBookings = GreenwoodBookingStore.mergeCloudBookings(activeCloud);
-            } else {
-              currentBookings = activeCloud;
-            }
-            if (currentBookings.length > 0) {
-              syncCloudCustomersToCRM(currentBookings);
-            }
-            if (activeCloud.length > 0) {
-              syncCloudTransactionsToLocalDB(activeCloud);
-            }
-            refreshPosCustomerDropdown();
-            renderPosIncomingBookings();
-            renderCrmTable();
-            filterLedger();
-            updateMetrics();
-            if (typeof renderDurationEfficiencyView === 'function') {
-              renderDurationEfficiencyView();
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
-              GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((syncRes) => {
-                if (syncRes && (syncRes.accounts || syncRes.cards)) {
-                  renderCrmTable();
-                  refreshPosCustomerDropdown();
-                  const r = GreenwoodAdminDB.getActiveRole();
-                  if (r === 'Owner' || r === 'Manager') {
-                    renderActivityLogs();
-                  }
-                }
-              }).catch(() => {});
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPgTransactionsFromCloud) {
-              GreenwoodAdminDB.syncPgTransactionsFromCloud().then((pgUpdated) => {
-                if (pgUpdated && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
-              }).catch(() => {});
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-              GreenwoodAdminDB.syncAttendanceFromCloud().then(() => {
-                if (typeof renderStaffDirectory === 'function') renderStaffDirectory();
-                if (typeof renderStaffAttendanceTable === 'function') renderStaffAttendanceTable();
-              }).catch(() => {});
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncIncidentsFromCloud) {
-              GreenwoodAdminDB.syncIncidentsFromCloud().then(() => {
-                if (typeof renderIncidentsTable === 'function') renderIncidentsTable();
-                if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
-              }).catch(() => {});
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncShiftEventsFromCloud) {
-              GreenwoodAdminDB.syncShiftEventsFromCloud().then(() => {
-                if (typeof updatePosShiftToolbar === 'function') updatePosShiftToolbar();
-              }).catch(() => {});
-            }
-            if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
-              GreenwoodAdminDB.syncPrepBoardFromCloud().catch(() => {});
-            }
-          } else {
-            if (dot) dot.className = 'sync-dot dot-offline';
-            if (txt) txt.textContent = 'Mode Penyimpanan Lokal (Offline Storage Aktif)';
+          const activeRoleNow = (typeof GreenwoodAdminDB !== 'undefined') ? GreenwoodAdminDB.getActiveRole() : 'Owner';
+          const openSheetBtn = document.getElementById('btnOpenSheet');
+          if (openSheetBtn) {
+            if (res.sheetUrl) openSheetBtn.href = res.sheetUrl;
+            openSheetBtn.style.display = (activeRoleNow === 'Owner' || activeRoleNow === 'Manager') ? 'inline-flex' : 'none';
           }
-        })
-        .catch(err => {
-          if (spin) spin.style.animation = 'none';
-          console.warn('Sync error:', err);
+          if (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.mergeCloudBookings) {
+            currentBookings = GreenwoodBookingStore.mergeCloudBookings(activeCloud);
+          } else {
+            currentBookings = activeCloud;
+          }
+          if (currentBookings.length > 0) {
+            syncCloudCustomersToCRM(currentBookings);
+          }
+          if (activeCloud.length > 0) {
+            syncCloudTransactionsToLocalDB(activeCloud);
+          }
+          refreshPosCustomerDropdown();
+          renderPosIncomingBookings();
+          renderCrmTable();
+          filterLedger();
+          updateMetrics();
+          if (typeof renderDurationEfficiencyView === 'function') {
+            renderDurationEfficiencyView();
+          }
+        } else {
           if (dot) dot.className = 'sync-dot dot-offline';
           if (txt) txt.textContent = 'Mode Penyimpanan Lokal (Offline Storage Aktif)';
-        });
+        }
+      } catch (err) {
+        if (spin) spin.style.animation = 'none';
+        console.warn('Sync error:', err);
+        if (dot) dot.className = 'sync-dot dot-offline';
+        if (txt) txt.textContent = 'Mode Penyimpanan Lokal (Offline Storage Aktif)';
+      }
+
+      try {
+        if (primaryOk && runSecondary && typeof GreenwoodAdminDB !== 'undefined') {
+          if (GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
+            await GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((syncRes) => {
+              if (syncRes && (syncRes.accounts || syncRes.cards)) {
+                renderCrmTable();
+                refreshPosCustomerDropdown();
+                const r = GreenwoodAdminDB.getActiveRole();
+                if (r === 'Owner' || r === 'Manager') renderActivityLogs();
+              }
+            }).catch(() => {});
+          }
+          if (GreenwoodAdminDB.syncPgTransactionsFromCloud) {
+            await GreenwoodAdminDB.syncPgTransactionsFromCloud().then((pgUpdated) => {
+              if (pgUpdated && typeof renderPosRecentPgList === 'function') renderPosRecentPgList();
+            }).catch(() => {});
+          }
+          if (GreenwoodAdminDB.syncAttendanceFromCloud) {
+            await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => {
+              if (typeof renderStaffDirectory === 'function') renderStaffDirectory();
+              if (typeof renderStaffAttendanceTable === 'function') renderStaffAttendanceTable();
+            }).catch(() => {});
+          }
+          if (GreenwoodAdminDB.syncIncidentsFromCloud) {
+            await GreenwoodAdminDB.syncIncidentsFromCloud().then(() => {
+              if (typeof renderIncidentsTable === 'function') renderIncidentsTable();
+              if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
+            }).catch(() => {});
+          }
+          if (GreenwoodAdminDB.syncShiftEventsFromCloud) {
+            await GreenwoodAdminDB.syncShiftEventsFromCloud().then(() => {
+              if (typeof updatePosShiftToolbar === 'function') updatePosShiftToolbar();
+            }).catch(() => {});
+          }
+          if (GreenwoodAdminDB.syncPrepBoardFromCloud) {
+            await GreenwoodAdminDB.syncPrepBoardFromCloud().catch(() => {});
+          }
+        }
+      } finally {
+        isLedgerCloudSyncing = false;
+      }
     }
 
     function exportLedgerCSV() {

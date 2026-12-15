@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v40"></script>
+  <script src="assets/greenwood-admin-db.js?v=41_v40"></script>
   <style>
     :root {
       --bg: #05110b;
@@ -210,6 +210,8 @@
     let tickTimer = null;
     let knownOrderSnapshots = {};
     let currentOrders = [];
+    let isBoardSyncing = false;
+    let boardSyncCycle = 0;
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -417,11 +419,17 @@
       if (shouldBeep) playChime();
     }
 
-    function syncBoard(isManual) {
+    async function syncBoard(isManual) {
+      if (isBoardSyncing && !isManual) return;
+      isBoardSyncing = true;
+      boardSyncCycle += 1;
+      const runAtt = Boolean(isManual) || boardSyncCycle === 1 || (boardSyncCycle % 4 === 0);
+
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
       if (lbl && isManual) lbl.textContent = 'Menyinkronkan...';
-      GreenwoodAdminDB.syncPrepBoardFromCloud().then(res => {
+      try {
+        const res = await GreenwoodAdminDB.syncPrepBoardFromCloud();
         if (res && res.ok) {
           currentOrders = res.orders || [];
           if (dot) dot.className = 'sync-dot live';
@@ -434,13 +442,18 @@
           if (lbl) lbl.textContent = 'Menyambung ulang...';
           renderBoard(false);
         }
-      }).catch(() => {
+      } catch (e) {
         currentOrders = GreenwoodAdminDB.getPrepOrders();
         if (dot) dot.className = 'sync-dot err';
         if (lbl) lbl.textContent = 'Menyambung ulang...';
-      });
-      if (GreenwoodAdminDB.syncAttendanceFromCloud) {
-        GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderBellboyAttendance()).catch(() => {});
+      }
+
+      try {
+        if (runAtt && GreenwoodAdminDB.syncAttendanceFromCloud) {
+          await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderBellboyAttendance()).catch(() => {});
+        }
+      } finally {
+        isBoardSyncing = false;
       }
     }
 
@@ -456,7 +469,7 @@
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {
         if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncBoard(false);
-      }, 10000);
+      }, 15000);
       if (tickTimer) clearInterval(tickTimer);
       tickTimer = setInterval(() => {
         document.querySelectorAll('[data-started-at]').forEach(el => {
