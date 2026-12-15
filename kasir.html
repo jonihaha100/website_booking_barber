@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v44"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261215_v45"></script>
   <script src="assets/greenwood-guest-card.js?v=20261215_v44"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -1260,15 +1260,15 @@
               <span id="billTotal" style="color:var(--gold-bright);">Rp 0</span>
             </div>
 
-            <!-- PAYMENT METHODS -->
+            <!-- PAYMENT METHODS (Tunai / Credit EDC / QRIS EDC — Langsung Lunas & Masuk Report Database) -->
             <label class="field-label" style="margin-top:10px;">Metode Pembayaran</label>
             <div class="pay-grid" id="payMethodsGrid" style="grid-template-columns:repeat(3,1fr);">
               <button type="button" class="pay-btn active" data-method="Cash" onclick="setBillPayment('Cash')">💵
                 Tunai</button>
-              <button type="button" class="pay-btn" data-method="Credit Card (iPay88)"
-                onclick="setBillPayment('Credit Card (iPay88)')">💳 Credit</button>
-              <button type="button" class="pay-btn" data-method="QRIS (iPay88)"
-                onclick="setBillPayment('QRIS (iPay88)')">📱 QRIS</button>
+              <button type="button" class="pay-btn" data-method="Credit"
+                onclick="setBillPayment('Credit')">💳 Credit</button>
+              <button type="button" class="pay-btn" data-method="QRIS"
+                onclick="setBillPayment('QRIS')">📱 QRIS</button>
             </div>
 
             <!-- PAYMENT GATEWAY OPTIONS (Hanya tampil untuk Credit: Email Tamu wajib) -->
@@ -2220,14 +2220,14 @@
         }
       }
 
-      // Payment method UI
-      const pm = bill.paymentMethod || 'Cash';
+      // Payment method UI (Tunai / Credit EDC / QRIS EDC — langsung lunas, panel PG Sandbox disembunyikan)
+      const rawPm = bill.paymentMethod || 'Cash';
+      const pm = rawPm.includes('Credit') ? 'Credit' : (rawPm.includes('QRIS') ? 'QRIS' : rawPm);
       document.querySelectorAll('#payMethodsGrid .pay-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-method') === pm);
       });
-      const isIpay = pm.includes('(iPay88)');
-      document.getElementById('pgOptionsBox').style.display = pm.includes('Credit') ? 'block' : 'none';
-      document.getElementById('pgCcWrap').style.display = pm.includes('Credit') ? 'block' : 'none';
+      document.getElementById('pgOptionsBox').style.display = 'none';
+      document.getElementById('pgCcWrap').style.display = 'none';
       document.getElementById('pgVaWrap').style.display = 'none';
       document.getElementById('pgQrisWrap').style.display = 'none';
       document.getElementById('cashCalcBox').style.display = (pm === 'Cash') ? 'block' : 'none';
@@ -2466,8 +2466,9 @@
       const discount = Math.max(0, Number(bill.discount) || 0);
       const tip = 0;
       const total = Math.max(0, subtotal - voucherDiscount - discount);
-      const pm = (total === 0 && voucherCode) ? 'Voucher / Gift Card' : (bill.paymentMethod || 'Cash');
-      const isIpay = total > 0 && pm.includes('(iPay88)');
+      const rawBillPm = (total === 0 && voucherCode) ? 'Voucher / Gift Card' : (bill.paymentMethod || 'Cash');
+      const pm = rawBillPm.includes('Credit') ? 'Credit' : (rawBillPm.includes('QRIS') ? 'QRIS' : rawBillPm);
+      const isIpay = false; // Credit & QRIS diproses di mesin EDC fisik -> langsung lunas & masuk report database
       const rebooked = Boolean(document.getElementById('billRebooked')?.checked);
       if (rebooked) {
         const rbDate = document.getElementById('billRebookDate')?.value || '';
@@ -3165,7 +3166,9 @@
         ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#86efac; font-size:12px;">✓ Durasi Kursi STOP &amp; Terkunci: <strong>${tx.actualDuration || completedSession.actualDuration} mnt</strong> (Est. ${tx.standardDuration || (completedSession && completedSession.totalDuration) || 50} mnt)</div>`
         : '';
 
-      const displayMethod = String(tx.paymentMethod || 'Cash').replace(/\s*\(iPay88\)/gi, '');
+      const displayMethod = (GreenwoodAdminDB.formatPaymentDisplay)
+        ? GreenwoodAdminDB.formatPaymentDisplay(tx.paymentMethod)
+        : String(tx.paymentMethod || 'Cash').replace(/\s*\(iPay88\)/gi, '');
       body.innerHTML = `
         <div style="text-align:center; border-bottom:1px dashed var(--border); padding-bottom:10px; margin-bottom:10px;">
           <strong style="font-family:'Lora',serif; color:var(--gold-bright); font-size:16px;">GREENWOOD BARBERS</strong><br>

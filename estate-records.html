@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v44"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261215_v45"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -6693,8 +6693,8 @@
               Kasir</label>
             <div class="payment-methods-grid" style="grid-template-columns: repeat(3, 1fr);">
               <button type="button" class="btn-payment-method active" onclick="setPosPayment('Cash', this)">💵 Tunai</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('Credit Card (iPay88)', this)">💳 Credit</button>
-              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS (iPay88)', this)">📱 QRIS</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('Credit', this)">💳 Credit</button>
+              <button type="button" class="btn-payment-method" onclick="setPosPayment('QRIS', this)">📱 QRIS</button>
             </div>
 
             <!-- iPay88 SEAMLESS CHECKOUT PANEL (CREDIT / VA / QRIS) -->
@@ -10912,10 +10912,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function getIpay88ChannelKeyFromMethod(method) {
-      const m = String(method || '').toLowerCase();
-      if (m.includes('credit')) return 'credit';
-      if (m.includes('virtual account') || m === 'va (ipay88)') return 'va';
-      if (m.includes('qris (ipay88)')) return 'qris';
+      // Credit & QRIS diproses lewat mesin EDC fisik -> langsung lunas & masuk report database (tanpa gateway online)
       return null;
     }
 
@@ -10936,10 +10933,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const envBadge = document.getElementById('posIpay88EnvBadge');
       const refInp = document.getElementById('posPgOrderIdInput');
 
-      if (pgBox) {
-        pgBox.style.display = (chKey === 'credit') ? 'block' : 'none';
-      }
-      if (ccWrap) ccWrap.style.display = (chKey === 'credit') ? 'block' : 'none';
+      if (pgBox) pgBox.style.display = 'none';
+      if (ccWrap) ccWrap.style.display = 'none';
       if (vaWrap) vaWrap.style.display = (chKey === 'va') ? 'block' : 'none';
       if (qrisWrap) qrisWrap.style.display = (chKey === 'qris') ? 'block' : 'none';
 
