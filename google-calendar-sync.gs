@@ -52,7 +52,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-14_v17";
+var GAS_ENGINE_VERSION     = "2026-12-15_v18";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -527,14 +527,24 @@ function doPost(e) {
       "Email: " + (data.guestEmail || "-") + "\n\n" +
       description;
 
-    // Opsi Pembuatan Event Internal Salon:
-    // sendInvites = false agar Google tidak mengirim undangan RSVP "Pengirim tidak dikenal" yang terblokir
-    // anti-spam di kalender tamu; jadwal tamu dikirim lewat Email Konfirmasi Resmi (tombol 1-klik Google Calendar + lampiran .ics).
+    // Opsi Pembuatan Event Google Calendar:
+    // Mengirimkan undangan resmi Google Calendar (RSVP Card di Gmail) ke tamu & admin secara otomatis,
+    // ditambah email konfirmasi HTML branded + tombol 1-klik Google Calendar + lampiran .ics.
+    var guestsList = [];
+    if (data.guestEmail && String(data.guestEmail).trim().indexOf("@") !== -1) {
+      guestsList.push(String(data.guestEmail).trim());
+    }
+    if (typeof ADMIN_EMAIL !== "undefined" && ADMIN_EMAIL && ADMIN_EMAIL.indexOf("@") !== -1 && guestsList.indexOf(ADMIN_EMAIL) === -1) {
+      guestsList.push(ADMIN_EMAIL);
+    }
     var options = {
-      description: salonDescription,
+      description: description,
       location: location,
-      sendInvites: false
+      sendInvites: true
     };
+    if (guestsList.length > 0) {
+      options.guests = guestsList.join(",");
+    }
 
     // 1. Buat Event di Google Calendar Salon
     try {
@@ -713,6 +723,8 @@ function doPost(e) {
     }
 
     // 4. Email Konfirmasi: Notifikasi ke Admin Resmi (salretailventures@gmail.com) — sudah memuat status WA real!
+    var adminEmailStatus = "Skipped (no ADMIN_EMAIL)";
+    var guestEmailStatus = "Skipped (no guestEmail)";
     if (typeof ADMIN_EMAIL !== "undefined" && ADMIN_EMAIL && ADMIN_EMAIL.indexOf("@") !== -1) {
       try {
         var adminEmailSubject = "Reservasi Baru: Greenwood Barbers · " + serviceName + " bersama " + barberName + " (" + dayName + ", " + dateFormatted + " @ " + startFormatted + ")";
@@ -736,7 +748,9 @@ function doPost(e) {
           "— Greenwood Barbers Automated Dispatch Engine (" + GAS_ENGINE_VERSION + ")";
         var adminMailMeta = sendBrandedEmail_(ADMIN_EMAIL, adminEmailSubject, adminEmailBody, "Greenwood Barbers Official");
         emailSenderUsed = adminMailMeta.sender;
+        adminEmailStatus = "Sent (" + (adminMailMeta.via || "MailApp") + ")";
       } catch (adminMailErr) {
+        adminEmailStatus = "Error: " + adminMailErr.toString();
         Logger.log("Admin email notification notice: " + adminMailErr);
       }
     }
@@ -850,13 +864,24 @@ function doPost(e) {
             '</div>' +
           '</div>';
 
-        var icsAttachment = buildIcsAttachment_(passCode, eventTitle, startTime, endTime, description, location, ADMIN_EMAIL, mapsLink, isEn);
-        var guestMailMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers", {
-          htmlBody: guestHtmlBody,
-          attachments: [icsAttachment]
-        });
-        if (!emailSenderUsed) emailSenderUsed = guestMailMeta.sender;
+        try {
+          var icsAttachment = buildIcsAttachment_(passCode, eventTitle, startTime, endTime, description, location, ADMIN_EMAIL, mapsLink, isEn);
+          var guestMailMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers", {
+            htmlBody: guestHtmlBody,
+            attachments: [icsAttachment]
+          });
+          if (!emailSenderUsed) emailSenderUsed = guestMailMeta.sender;
+          guestEmailStatus = "Sent (" + (guestMailMeta.via || "MailApp") + "+ICS)";
+        } catch (icsMailErr) {
+          Logger.log("Guest email with ICS failed, retrying without ICS attachment: " + icsMailErr);
+          var retryMeta = sendBrandedEmail_(String(data.guestEmail).trim(), guestSubject, guestBody, "Greenwood Barbers", {
+            htmlBody: guestHtmlBody
+          });
+          if (!emailSenderUsed) emailSenderUsed = retryMeta.sender;
+          guestEmailStatus = "Sent (" + (retryMeta.via || "MailApp") + ", fallback no-ICS)";
+        }
       } catch (guestMailErr) {
+        guestEmailStatus = "Error: " + guestMailErr.toString();
         Logger.log("Guest email confirmation notice: " + guestMailErr);
       }
     }
@@ -879,6 +904,17 @@ function doPost(e) {
       isWarning = true;
       warningList.push("Fonnte WA Admin: " + adminWaStatus);
     }
+    if (adminEmailStatus.indexOf("Error") !== -1) {
+      isWarning = true;
+      warningList.push("Gmail Admin: " + adminEmailStatus);
+    }
+    if (guestEmailStatus.indexOf("Error") !== -1) {
+      isWarning = true;
+      warningList.push("Gmail Tamu: " + guestEmailStatus);
+    }
+
+    var remainingMailQuota = -1;
+    try { remainingMailQuota = MailApp.getRemainingDailyQuota(); } catch (qErr) {}
 
     var auditFlag = isWarning ? "WARNING" : "HEALTHY";
 
@@ -886,7 +922,7 @@ function doPost(e) {
     recordToShadowSheet(data, calendarStatus, waNotificationStatus, auditFlag);
 
     // EKSEKUSI SOLUSI 1 & 3: Kirim Radar Realtime & Alert ke Telegram Pribadi
-    sendTelegramShadowLog(data, calendarStatus, waNotificationStatus + " | Admin WA: " + adminWaStatus, isWarning, warningList.join("\n• "));
+    sendTelegramShadowLog(data, calendarStatus, waNotificationStatus + " | Gmail Tamu: " + guestEmailStatus + " | Admin WA: " + adminWaStatus, isWarning, warningList.join("\n• "));
 
     // Response ke Website
     return ContentService.createTextOutput(JSON.stringify({
@@ -894,6 +930,9 @@ function doPost(e) {
       version: GAS_ENGINE_VERSION,
       eventId: event ? event.getId() : "none",
       calendarStatus: calendarStatus,
+      adminEmailStatus: adminEmailStatus,
+      guestEmailStatus: guestEmailStatus,
+      mailRemainingQuota: remainingMailQuota,
       whatsappStatus: waNotificationStatus,
       adminWaStatus: adminWaStatus,
       emailSenderUsed: emailSenderUsed || ADMIN_EMAIL,
@@ -1258,6 +1297,8 @@ function handleHealthCheck(clientKey) {
     }
 
     var emailMatchesDeployer = Boolean(deployerEmail && ADMIN_EMAIL && deployerEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+    var mailRemainingQuota = -1;
+    try { mailRemainingQuota = MailApp.getRemainingDailyQuota(); } catch (mqErr) { mailRemainingQuota = "error: " + mqErr.toString(); }
 
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
@@ -1268,6 +1309,7 @@ function handleHealthCheck(clientKey) {
       emailMatchesDeployer: emailMatchesDeployer,
       hasAdminGmailAlias: hasAdminAlias,
       effectiveSenderOk: emailMatchesDeployer || hasAdminAlias,
+      mailRemainingQuota: mailRemainingQuota,
       adminPhone: cleanAdminPhone,
       officialMapsUrl: OFFICIAL_MAPS_URL,
       officialMapsCoords: OFFICIAL_MAPS_COORDS,
