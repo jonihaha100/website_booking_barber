@@ -37,19 +37,19 @@
       // Package 1: The Cut
       pkg1Title: "The Cut",
       pkg1Price: "Rp 240.000",
-      pkg1Dur: "45 Menit",
+      pkg1Dur: "50 Menit",
       pkg1Desc: "Layanan pangkas rambut utama kami. Kami mendengarkan kebutuhan gaya Anda terlebih dahulu di depan cermin, kemudian mendedikasikan 50 menit untuk hasil presisi terbaik yang Anda dambakan.",
       
       // Package 2: The Cut & Shave / Trim
       pkg2Title: "The Cut & Shave / Trim",
       pkg2Price: "Rp 420.000",
-      pkg2Dur: "75 Menit",
+      pkg2Dur: "80 Menit",
       pkg2Desc: "Paket terfavorit para tamu. Pangkas rambut utama dilanjutkan dengan cukur handuk hangat atau perapian janggut di kursi yang sama, disempurnakan dengan pijat relaksasi punggung dan bahu selama 15 menit.",
       
       // Package 3: The Ritual
       pkg3Title: "The Ritual",
       pkg3Price: "Rp 590.000",
-      pkg3Dur: "95 Menit",
+      pkg3Dur: "100 Menit",
       pkg3Desc: "Perawatan paripurna untuk momen istimewa Anda. Seluruh layanan tercakup: pemotongan rambut presisi, cukur handuk hangat atau perapian janggut, spa rambut & kulit kepala, masker wajah hitam, dan pijat punggung & bahu.",
       
       btnReserve: "RESERVASI KURSI",
@@ -316,19 +316,19 @@
       // Package 1: The Cut
       pkg1Title: "The Cut",
       pkg1Price: "IDR 240,000",
-      pkg1Dur: "45 Mins",
+      pkg1Dur: "50 Mins",
       pkg1Desc: "Our flagship. We listen first at the mirror, then dedicate 50 minutes to craft the sharp, refined look you deserve.",
       
       // Package 2: The Cut & Shave / Trim
       pkg2Title: "The Cut & Shave / Trim",
       pkg2Price: "IDR 420,000",
-      pkg2Dur: "75 Mins",
+      pkg2Dur: "80 Mins",
       pkg2Desc: "Our go-to package. The Cut followed by a hot towel shave or beard trim in the same chair, finished with a 15-minute relaxing back and shoulder massage.",
       
       // Package 3: The Ritual
       pkg3Title: "The Ritual",
       pkg3Price: "IDR 590,000",
-      pkg3Dur: "95 Mins",
+      pkg3Dur: "100 Mins",
       pkg3Desc: "For the days that matter. Everything included: precision haircut, hot towel shave or beard trim, revitalising hair spa, cleansing facial mask, and an extended back & shoulder massage.",
       
       btnReserve: "RESERVE A CHAIR",

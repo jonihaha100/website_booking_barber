@@ -467,7 +467,7 @@ function doPost(e) {
     if (isCutShave && hasMask && hasSpa) {
       serviceName = "The Ritual";
       addons = "None";
-      durationMins = 95;
+      durationMins = 100;
       endTime = new Date(startTime.getTime() + (durationMins * 60 * 1000));
       endFormatted = Utilities.formatDate(endTime, "Asia/Jakarta", "HH:mm");
       timeRange = startFormatted + "–" + endFormatted;
@@ -3602,6 +3602,8 @@ function handleGetShiftEvents_(clientKey) {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r[0]) continue;
+      var parsedPayload = null;
+      try { if (r[12]) parsedPayload = JSON.parse(String(r[12])); } catch (pe) {}
       events.push({
         id: String(r[0] || ""),
         timestamp: Number(r[1]) || 0,
@@ -3609,12 +3611,15 @@ function handleGetShiftEvents_(clientKey) {
         eventType: String(r[3] || ""),
         outgoingCashier: String(r[4] || ""),
         secondPerson: String(r[5] || ""),
+        incomingCashier: String(r[5] || ""),
+        witnessName: String(r[5] || ""),
         physicalCash: Number(r[6]) || 0,
         expectedCash: Number(r[7]) || 0,
         variance: Number(r[8]) || 0,
         openBillsCount: Number(r[9]) || 0,
         pendingMessages: String(r[10] || ""),
-        notes: String(r[11] || "")
+        notes: String(r[11] || ""),
+        payload: parsedPayload
       });
     }
     events.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });

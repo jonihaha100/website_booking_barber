@@ -1609,14 +1609,19 @@
         const ts = Number(ev.timestamp) || 0;
         const p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : null;
 
+        const secondP = String(ev.incomingCashier || ev.secondPerson || '').trim();
+        const witnessP = String(ev.witnessName || ev.secondPerson || '').trim();
+
         if (t === 'OPEN_SHIFT') {
           const sid = (p && p.id) || ev.shiftId || String(ev.id || '').replace(/-OPEN$/, '');
           if (!sid || closedIds.has(sid)) return;
           if (!active || (active.id !== sid && ts > (Number(active.openedAt) || 0))) {
+            const openUserMatch = String(secondP || ev.outgoingCashier || '').match(/@([a-z0-9_]+)/i);
+            const openUser = (secondP && !secondP.includes(' ')) ? secondP.toLowerCase() : (openUserMatch ? openUserMatch[1].toLowerCase() : 'kasir1');
             active = p ? Object.assign({}, p, { status: 'OPEN' }) : {
               id: sid,
-              cashierId: ev.incomingCashier || 'kasir1',
-              cashierUsername: ev.incomingCashier || 'kasir1',
+              cashierId: openUser,
+              cashierUsername: openUser,
               cashierName: ev.outgoingCashier || 'Kasir Greenwood',
               openedAt: ts || Date.now(),
               openedAtFormatted: `${ev.date || ''} ${ev.timeFormatted || ''}`.trim(),
@@ -1643,13 +1648,13 @@
           if (ts >= (Number(active.openedAt) || 0)) {
             active.handovers = active.handovers || [];
             if (!active.handovers.some(h => h && h.id === ev.id)) {
-              active.handovers.push(ev);
-              active.lastHandoverTo = ev.incomingCashier || active.lastHandoverTo;
-              const mUser = String(ev.incomingCashier || '').match(/@([a-z0-9_]+)/i);
+              active.handovers.push(Object.assign({}, ev, { incomingCashier: secondP }));
+              active.lastHandoverTo = secondP || active.lastHandoverTo;
+              const mUser = secondP.match(/@([a-z0-9_]+)/i);
               if (mUser) {
                 active.cashierUsername = mUser[1].toLowerCase();
                 active.cashierId = mUser[1].toLowerCase();
-                active.cashierName = ev.incomingCashier;
+                active.cashierName = secondP;
               }
               activeChanged = true;
             }
@@ -1658,10 +1663,19 @@
           const sid = (p && p.id) || ev.shiftId || ev.id;
           if (sid && !closedIds.has(sid)) {
             closedIds.add(sid);
-            if (p && p.id) {
-              history.unshift(p);
-              historyChanged = true;
-            }
+            history.unshift((p && p.id) ? p : {
+              id: sid,
+              cashierName: ev.outgoingCashier || (active ? active.cashierName : 'Kasir'),
+              closedAt: ts || Date.now(),
+              closedAtFormatted: ev.date || '',
+              expectedCashInDrawer: Number(ev.expectedCash) || 0,
+              actualCashInDrawer: Number(ev.physicalCash) || 0,
+              variance: Number(ev.variance) || ((Number(ev.physicalCash) || 0) - (Number(ev.expectedCash) || 0)),
+              witnessName: witnessP,
+              closingNotes: ev.notes || '',
+              status: 'CLOSED'
+            });
+            historyChanged = true;
           }
           if (active && (active.id === sid || ts >= (Number(active.openedAt) || 0))) {
             active = null;

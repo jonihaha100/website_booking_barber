@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261214_v38"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261215_v40"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -6749,6 +6749,7 @@
                 <div>
                   <label style="font-size: 10px; color: var(--text-muted); display: block; margin-bottom: 2px;">Jam Sesi (WIB)</label>
                   <select id="posRebookTime" class="form-control" style="padding: 6px 8px; font-size: 12px;">
+                    <option value="10:00">10:00 WIB</option>
                     <option value="11:00" selected>11:00 WIB</option>
                     <option value="12:00">12:00 WIB</option>
                     <option value="13:00">13:00 WIB</option>
@@ -8863,6 +8864,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div>
             <label class="form-label">Jam Sesi (Per 15 Menit) *</label>
             <select id="walkinTime" class="form-control" required>
+              <option value="10:00">10:00 WIB</option>
+              <option value="10:15">10:15 WIB</option>
+              <option value="10:30">10:30 WIB</option>
+              <option value="10:45">10:45 WIB</option>
               <option value="11:00">11:00 WIB</option>
               <option value="11:15">11:15 WIB</option>
               <option value="11:30">11:30 WIB</option>
