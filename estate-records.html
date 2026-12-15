@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
   <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v43"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261215_v44"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -12561,12 +12561,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         }
       }
 
+      const safeCardPhoto = (url, fb) => (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(url)) ? url : fb;
       // 2. Zone 1: Header (Who He Is)
       const avatarImg = document.getElementById('zone1AvatarImg');
       if (avatarImg) {
-        avatarImg.src = (card.lastCut && card.lastCut.photos && card.lastCut.photos.front)
-          ? card.lastCut.photos.front
-          : 'assets/cuts/cust001_front.svg';
+        avatarImg.src = safeCardPhoto(card.lastCut && card.lastCut.photos && card.lastCut.photos.front, 'assets/cuts/cust001_front.svg');
       }
 
       const nameEl = document.getElementById('zone1GuestName');
@@ -12708,14 +12707,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const thumbR = document.getElementById('thumbAngleRight');
       const thumbB = document.getElementById('thumbAngleBack');
 
-      if (thumbF) thumbF.src = photos.front || 'assets/cuts/cust001_front.svg';
-      if (thumbL) thumbL.src = photos.left || 'assets/cuts/cust001_left.svg';
-      if (thumbR) thumbR.src = photos.right || 'assets/cuts/cust001_right.svg';
-      if (thumbB) thumbB.src = photos.back || 'assets/cuts/cust001_back.svg';
+      if (thumbF) thumbF.src = safeCardPhoto(photos.front, 'assets/cuts/cust001_front.svg');
+      if (thumbL) thumbL.src = safeCardPhoto(photos.left, 'assets/cuts/cust001_left.svg');
+      if (thumbR) thumbR.src = safeCardPhoto(photos.right, 'assets/cuts/cust001_right.svg');
+      if (thumbB) thumbB.src = safeCardPhoto(photos.back, 'assets/cuts/cust001_back.svg');
       const thumbT = document.getElementById('thumbAngleTop');
       const thumbBf = document.getElementById('thumbAngleBefore');
-      if (thumbT) thumbT.src = photos.top || 'assets/cuts/cust001_top.svg';
-      if (thumbBf) thumbBf.src = photos.before || 'assets/cuts/cust001_before.svg';
+      if (thumbT) thumbT.src = safeCardPhoto(photos.top, 'assets/cuts/cust001_top.svg');
+      if (thumbBf) thumbBf.src = safeCardPhoto(photos.before, 'assets/cuts/cust001_before.svg');
 
       // Dropdown Komparasi Kunjungan
       populateComparisonDropdowns(card.allVisits);
@@ -12793,13 +12792,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     function handleSaveCutRecord() {
       if (!activeCustomerDetail || !GreenwoodAdminDB) return;
 
+      const cleanPhotoSrc = (id) => {
+        const src = document.getElementById(id) ? document.getElementById(id).src : '';
+        return (GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(src)) ? src : '';
+      };
       const photos = {
-        front: document.getElementById('thumbAngleFront') ? document.getElementById('thumbAngleFront').src : '',
-        left: document.getElementById('thumbAngleLeft') ? document.getElementById('thumbAngleLeft').src : '',
-        right: document.getElementById('thumbAngleRight') ? document.getElementById('thumbAngleRight').src : '',
-        back: document.getElementById('thumbAngleBack') ? document.getElementById('thumbAngleBack').src : '',
-        top: document.getElementById('thumbAngleTop') ? document.getElementById('thumbAngleTop').src : '',
-        before: document.getElementById('thumbAngleBefore') ? document.getElementById('thumbAngleBefore').src : ''
+        front: cleanPhotoSrc('thumbAngleFront'),
+        left: cleanPhotoSrc('thumbAngleLeft'),
+        right: cleanPhotoSrc('thumbAngleRight'),
+        back: cleanPhotoSrc('thumbAngleBack'),
+        top: cleanPhotoSrc('thumbAngleTop'),
+        before: cleanPhotoSrc('thumbAngleBefore')
       };
 
       const recordData = {
@@ -13093,20 +13096,21 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // Kompresi optimal: max 800px & 0.72 quality (~40-50KB) untuk memastikan aman dalam batas storage browser
-          const maxDim = 800;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const resizedData = canvas.toDataURL('image/jpeg', 0.72);
+          // Kompresi adaptif agar seluruh 6 sudut muat permanen di database Google Sheets (Guest_Cards)
+          const resizedData = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.compressPhotoForCloud)
+            ? GreenwoodAdminDB.compressPhotoForCloud(img, 6400)
+            : (function() {
+                const maxDim = 300;
+                let w = img.width, h = img.height;
+                if (w > maxDim || h > maxDim) {
+                  if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                  else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', 0.62);
+              })();
 
           const thumbMap = {
             'front': 'thumbAngleFront',
@@ -13126,7 +13130,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             if (avatarImg) avatarImg.src = resizedData;
           }
 
-          // AUTO-SAVE LANGSUNG KE DATABASE
+          // AUTO-SAVE LANGSUNG KE DATABASE CLOUD PERMANEN
+          if (event && event.target) event.target.value = '';
           if (activeCustomerDetail && GreenwoodAdminDB && GreenwoodAdminDB.savePhotoAngle) {
             GreenwoodAdminDB.savePhotoAngle(activeCustomerDetail.id, angle, resizedData);
             
@@ -13192,7 +13197,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(v.barberName)}</span>
           </div>
           <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: #0a1410; margin-bottom: 8px;">
-            <img src="${(v.cutRecord.photos && v.cutRecord.photos.front) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg'}" style="width: 100%; height: 100%; object-fit: cover;">
+            <img src="${(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(v.cutRecord.photos && v.cutRecord.photos.front)) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg'}" style="width: 100%; height: 100%; object-fit: cover;">
           </div>
           <div style="font-size: 12px; font-weight: 600; color: #fff;">${escapeHtml(v.cutRecord.styleName || '-')}</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Samping: <strong>${escapeHtml(v.cutRecord.sidesBackGuard || '-')}</strong></div>

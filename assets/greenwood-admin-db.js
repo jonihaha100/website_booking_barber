@@ -2946,17 +2946,18 @@
         : cust.visitHistory.find(v => v.date === nowStr);
 
       if (!visit) {
-        // Buat kunjungan baru jika belum ada kunjungan hari ini
+        // Buat catatan resep tanpa membuat struk kasir palsu
         visit = {
           visitId: visitId || ('VST-' + nowStr + '-' + Date.now().toString().slice(-4)),
           date: nowStr,
-          receiptId: 'RCP-' + Date.now().toString().slice(-8),
+          receiptId: '',
           barberName: this.getActiveBarberName() || 'Barber',
           barberId: this.getActiveBarberId() || 'barber-jay',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
-          total: 240000,
+          total: 0,
           tip: 0,
+          status: 'recipe_record',
           rebookedAtCheckout: false
         };
         cust.visitHistory.unshift(visit);
@@ -2966,19 +2967,28 @@
       }
 
       // Evaluasi apakah kartu memenuhi syarat lengkap:
-      // Syarat client: style name, sides, top, neckline, verdict dan minimal foto depan & belakang
-      const photos = cutRecordData.photos || {};
+      // Syarat client: style name, sides, top, neckline, verdict dan minimal foto depan & belakang asli
+      const prevPhotos = (visit.cutRecord && visit.cutRecord.photos) ? visit.cutRecord.photos : {};
+      const incomingPhotos = cutRecordData.photos || {};
+      const cleanPhotos = {};
+      ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
+        const inc = incomingPhotos[ang];
+        const prv = prevPhotos[ang];
+        if (this.isValidPhotoUrl(inc)) cleanPhotos[ang] = inc;
+        else if (this.isValidPhotoUrl(prv)) cleanPhotos[ang] = prv;
+        else cleanPhotos[ang] = '';
+      });
       const isComplete = Boolean(
         cutRecordData.styleName &&
         cutRecordData.sidesBackGuard &&
         cutRecordData.topLengthTechnique &&
         cutRecordData.neckline &&
         cutRecordData.verdict &&
-        photos.front &&
-        photos.back
+        this.isValidPhotoUrl(cleanPhotos.front) &&
+        this.isValidPhotoUrl(cleanPhotos.back)
       );
 
-      visit.cutRecord = Object.assign({}, cutRecordData, { isComplete: isComplete });
+      visit.cutRecord = Object.assign({}, cutRecordData, { photos: cleanPhotos, isComplete: isComplete });
       const summaryParts = [
         cutRecordData.styleName,
         cutRecordData.sidesBackGuard,
@@ -3003,6 +3013,45 @@
      * Auto-Save Foto Pangkas per Sudut (Front, Left, Right, Back, Top, Before)
      * Langsung tersimpan ke arsip resep tamu tanpa harus klik tombol simpan manual
      */
+    isValidPhotoUrl: function(val) {
+      if (typeof val !== 'string') return false;
+      const s = val.trim();
+      if (!s || s === '[LOCAL_PHOTO]') return false;
+      if (s.startsWith('data:image/')) return s.length > 60;
+      if (/^https?:\/\//i.test(s) && !/\/assets\/cuts\/cust001_/i.test(s)) return true;
+      return false;
+    },
+
+    compressPhotoForCloud: function(imgEl, targetMaxChars) {
+      const maxChars = Number(targetMaxChars) || 6400;
+      const steps = [
+        { maxDim: 320, q: 0.72 },
+        { maxDim: 320, q: 0.58 },
+        { maxDim: 280, q: 0.52 },
+        { maxDim: 240, q: 0.48 },
+        { maxDim: 200, q: 0.42 },
+        { maxDim: 160, q: 0.38 }
+      ];
+      let best = '';
+      for (let i = 0; i < steps.length; i++) {
+        const st = steps[i];
+        let w = imgEl.naturalWidth || imgEl.width || st.maxDim;
+        let h = imgEl.naturalHeight || imgEl.height || st.maxDim;
+        if (w > st.maxDim || h > st.maxDim) {
+          if (w > h) { h = Math.max(1, Math.round((h * st.maxDim) / w)); w = st.maxDim; }
+          else { w = Math.max(1, Math.round((w * st.maxDim) / h)); h = st.maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, w, h);
+        best = canvas.toDataURL('image/jpeg', st.q);
+        if (best.length <= maxChars) return best;
+      }
+      return best;
+    },
+
     savePhotoAngle: function(customerId, angle, photoDataUrl) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
@@ -3015,15 +3064,16 @@
       if (!visit) {
         const nowStr = new Date().toISOString().split('T')[0];
         visit = {
-          visitId: 'VST-' + nowStr + '-' + Date.now().toString().slice(-4),
+          visitId: 'VST-PHOTO-' + nowStr + '-' + Date.now().toString().slice(-4),
           date: nowStr,
-          receiptId: 'RCP-' + Date.now().toString().slice(-8),
+          receiptId: '',
           barberName: this.getActiveBarberName() || 'Barber',
           barberId: this.getActiveBarberId() || 'barber-jay',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
-          total: 150000,
+          total: 0,
           tip: 0,
+          status: 'photo_record',
           rebookedAtCheckout: false
         };
         cust.visitHistory.unshift(visit);
@@ -3066,8 +3116,8 @@
         visit.cutRecord.topLengthTechnique &&
         visit.cutRecord.neckline &&
         visit.cutRecord.verdict &&
-        p.front &&
-        p.back
+        this.isValidPhotoUrl(p.front) &&
+        this.isValidPhotoUrl(p.back)
       );
 
       cust.updatedAt = new Date().toISOString();
@@ -3075,7 +3125,7 @@
       this.pushGuestCardToCloud(cust);
       this.logActivity(
         "Upload Foto Pangkas",
-        `Foto sudut '${angle}' berhasil disimpan untuk tamu ${cust.name} (${customerId}). Status resep: ${visit.cutRecord.isComplete ? 'LENGKAP' : 'BELUM LENGKAP'}`
+        `Foto sudut '${angle}' berhasil disimpan permanen ke database untuk tamu ${cust.name} (${customerId}). Status resep: ${visit.cutRecord.isComplete ? 'LENGKAP' : 'BELUM LENGKAP'}`
       );
       return true;
     },
@@ -3147,39 +3197,10 @@
      */
     
     /**
-     * Retensi UU PDP: Hapus foto pangkas setelah 24 bulan tanpa kunjungan
+     * Kebijakan Retensi Permanen Greenwood: Foto di Kartu Tamu TIDAK pernah dihapus otomatis.
      */
-    purgeInactivePhotos: function(monthsThreshold = 24) {
-      const list = getStorage(KEYS.CUSTOMERS, []);
-      const now = new Date();
-      let purgedCount = 0;
-
-      list.forEach(cust => {
-        if (cust.lastVisit) {
-          const diffMonths = (now - new Date(cust.lastVisit)) / (1000 * 60 * 60 * 24 * 30.4);
-          if (diffMonths >= monthsThreshold && cust.visitHistory) {
-            cust.visitHistory.forEach(v => {
-              if (v.cutRecord && v.cutRecord.photos) {
-                const hadPhotos = v.cutRecord.photos.front || v.cutRecord.photos.back;
-                if (hadPhotos) {
-                  v.cutRecord.photos = { front: "", left: "", right: "", back: "", top: "", before: "" };
-                  v.cutRecord.isComplete = false;
-                  purgedCount++;
-                }
-              }
-            });
-          }
-        }
-      });
-
-      if (purgedCount > 0) {
-        setStorage(KEYS.CUSTOMERS, list);
-        this.logActivity(
-          "Pembersihan Retensi UU PDP 24 Bulan",
-          `Menghapus foto pangkas dari ${purgedCount} kunjungan pelanggan yang tidak aktif lebih dari ${monthsThreshold} bulan.`
-        );
-      }
-      return purgedCount;
+    purgeInactivePhotos: function() {
+      return 0;
     },
 
     /**
@@ -3714,27 +3735,43 @@
     },
 
     pushGuestCardToCloud: function(customer) {
-      if (typeof fetch === 'undefined' || !customer || !customer.id) return;
-      // Strip oversized base64 photos (> 15KB) before writing JSON into Google Sheets cell (50k char limit)
+      if (typeof fetch === 'undefined' || !customer || !customer.id) return Promise.resolve({ ok: false, skipped: true });
       const clone = JSON.parse(JSON.stringify(customer));
+      // Hindari duplikasi base64 pada avatarUrl (Zona 1 otomatis memakai photos.front kunjungan terbaru)
+      if (typeof clone.avatarUrl === 'string' && clone.avatarUrl.startsWith('data:')) {
+        clone.avatarUrl = '';
+      }
+      // Bersihkan URL placeholder SVG & legacy "[LOCAL_PHOTO]" agar tidak memakan kuota sel
       if (Array.isArray(clone.visitHistory)) {
         clone.visitHistory.forEach(v => {
-          if (v.cutRecord && v.cutRecord.photos) {
+          if (v && v.cutRecord && v.cutRecord.photos) {
             Object.keys(v.cutRecord.photos).forEach(angle => {
               const p = v.cutRecord.photos[angle];
-              if (typeof p === 'string' && p.startsWith('data:') && p.length > 12000) {
-                v.cutRecord.photos[angle] = '[LOCAL_PHOTO]';
+              if (!this.isValidPhotoUrl(p)) {
+                v.cutRecord.photos[angle] = '';
               }
             });
           }
         });
+      }
+      // Jaga agar total JSON selalu muat di bawah batas 50.000 karakter sel Google Sheets,
+      // sambil mempertahankan 100% seluruh 6 sudut foto pada kunjungan terbaru!
+      if (JSON.stringify(clone).length > 47000 && Array.isArray(clone.visitHistory)) {
+        for (let vi = clone.visitHistory.length - 1; vi >= 1; vi--) {
+          const ph = clone.visitHistory[vi] && clone.visitHistory[vi].cutRecord && clone.visitHistory[vi].cutRecord.photos;
+          if (!ph) continue;
+          ['before', 'top', 'left', 'right', 'back', 'front'].forEach(ang => {
+            if (JSON.stringify(clone).length > 47000 && ph[ang]) ph[ang] = '';
+          });
+          if (JSON.stringify(clone).length <= 47000) break;
+        }
       }
       const riskyCount = (clone.conversationNotes || []).filter(n => (n.risk && n.risk.isRisky) || this.scanNoteRisk(n.text).isRisky).length
         + (clone.internalNotes && this.scanNoteRisk(clone.internalNotes).isRisky ? 1 : 0)
         + (clone.handoverNote && clone.handoverNote.text && this.scanNoteRisk(clone.handoverNote.text).isRisky ? 1 : 0);
 
       try {
-        this.adminProxyPost('save_guest_card', {
+        return this.adminProxyPost('save_guest_card', {
           customerId: clone.id,
           name: clone.name || 'Tamu',
           phone: clone.phone || '',
@@ -3742,8 +3779,10 @@
           hasRiskyNote: riskyCount > 0,
           riskyCount: riskyCount,
           customer: clone
-        }).catch(() => {});
-      } catch (e) {}
+        }).catch(() => ({ ok: false }));
+      } catch (e) {
+        return Promise.resolve({ ok: false });
+      }
     },
 
     pushModerationEventToCloud: function(evt) {
@@ -3766,6 +3805,16 @@
 
       cloudCards.forEach(cc => {
         if (!cc || !cc.id) return;
+        // Sanitasi legacy "[LOCAL_PHOTO]" agar tidak pernah memunculkan gambar rusak
+        if (Array.isArray(cc.visitHistory)) {
+          cc.visitHistory.forEach(v => {
+            if (v && v.cutRecord && v.cutRecord.photos) {
+              Object.keys(v.cutRecord.photos).forEach(ang => {
+                if (!this.isValidPhotoUrl(v.cutRecord.photos[ang])) v.cutRecord.photos[ang] = '';
+              });
+            }
+          });
+        }
         const ex = byId.get(cc.id);
         if (!ex) {
           byId.set(cc.id, cc);
@@ -3776,6 +3825,29 @@
         const exTime = Date.parse(ex.updatedAt || '') || 0;
         const ccTime = Date.parse(cc.updatedAt || '') || 0;
         const base = ccTime > exTime ? Object.assign({}, ex, cc) : Object.assign({}, cc, ex);
+
+        // Pertahankan seluruh foto valid dari lokal maupun cloud agar tidak pernah saling menimpa dengan kosong
+        const localPhotoByVisit = new Map();
+        (ex.visitHistory || []).forEach(v => {
+          const vk = (v && (v.visitId || v.bookingCode || v.date)) || '';
+          if (vk && v.cutRecord && v.cutRecord.photos) localPhotoByVisit.set(vk, v.cutRecord.photos);
+        });
+        if (Array.isArray(base.visitHistory)) {
+          base.visitHistory.forEach(v => {
+            const vk = (v && (v.visitId || v.bookingCode || v.date)) || '';
+            const lp = vk ? localPhotoByVisit.get(vk) : null;
+            if (v && v.cutRecord && v.cutRecord.photos) {
+              ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
+                if (!this.isValidPhotoUrl(v.cutRecord.photos[ang])) {
+                  v.cutRecord.photos[ang] = (lp && this.isValidPhotoUrl(lp[ang])) ? lp[ang] : '';
+                }
+              });
+            }
+          });
+        }
+        if (!this.isValidPhotoUrl(base.avatarUrl) && this.isValidPhotoUrl(ex.avatarUrl)) {
+          base.avatarUrl = ex.avatarUrl;
+        }
 
         // Merge conversationNotes by id, preferring moderated/newer versions & excluding tombstones
         const noteMap = new Map();

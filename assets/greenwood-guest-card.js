@@ -18,6 +18,13 @@
   let activeGuestCard = null;
   let onUpdateCb = null;
 
+  function safePhoto(url, fallback) {
+    const ok = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl)
+      ? GreenwoodAdminDB.isValidPhotoUrl(url)
+      : (typeof url === 'string' && url.startsWith('data:image/'));
+    return ok ? url : (fallback !== undefined ? fallback : '');
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -825,7 +832,7 @@
           <span style="font-size:11px; color:var(--muted);">${esc(v.barberName || '-')}</span>
         </div>
         <div style="width:100%; height:130px; border-radius:6px; overflow:hidden; background:#040d09; margin-bottom:8px;">
-          <img src="${esc((v.cutRecord.photos && v.cutRecord.photos.front) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg')}" style="width:100%; height:100%; object-fit:cover;">
+          <img src="${esc(safePhoto(v.cutRecord.photos && v.cutRecord.photos.front, 'assets/cuts/cust001_front.svg'))}" style="width:100%; height:100%; object-fit:cover;">
         </div>
         <div style="font-size:12.5px; font-weight:700;">${esc(v.cutRecord.styleName || '-')}</div>
         <div style="font-size:11px; color:var(--muted); margin-top:2px;">Samping: <strong>${esc(v.cutRecord.sidesBackGuard || '-')}</strong></div>
@@ -974,7 +981,7 @@
     }
 
     // Zona 1
-    document.getElementById('gwgcAvatarImg').src = (last.photos && last.photos.front) ? last.photos.front : 'assets/cuts/cust001_front.svg';
+    document.getElementById('gwgcAvatarImg').src = safePhoto(last.photos && last.photos.front, 'assets/cuts/cust001_front.svg');
     document.getElementById('gwgcGuestName').textContent = card.customer.name;
     document.getElementById('gwgcTierBadge').textContent = (card.customer.tags && card.customer.tags.includes('VIP')) ? '⭐ VIP' : 'Reguler';
     document.getElementById('gwgcHowToAddress').textContent = `Sapaan: ${card.customer.howToAddress || card.customer.name.split(' ')[0]}`;
@@ -1029,7 +1036,7 @@
     };
     Object.keys(defaults).forEach(k => {
       const img = document.getElementById('gwgcThumb_' + k);
-      if (img) img.src = photos[k] || defaults[k];
+      if (img) img.src = safePhoto(photos[k], defaults[k]);
     });
     document.querySelectorAll('.gwgc-photo-upload-btn').forEach(lbl => {
       lbl.style.display = perms.canUploadPhotos ? 'inline-block' : 'none';
@@ -1097,12 +1104,12 @@
   function saveCutRecord() {
     if (!activeCustomerDetail) return;
     const photos = {
-      front: document.getElementById('gwgcThumb_front')?.src || '',
-      left: document.getElementById('gwgcThumb_left')?.src || '',
-      right: document.getElementById('gwgcThumb_right')?.src || '',
-      back: document.getElementById('gwgcThumb_back')?.src || '',
-      top: document.getElementById('gwgcThumb_top')?.src || '',
-      before: document.getElementById('gwgcThumb_before')?.src || ''
+      front: safePhoto(document.getElementById('gwgcThumb_front')?.src, ''),
+      left: safePhoto(document.getElementById('gwgcThumb_left')?.src, ''),
+      right: safePhoto(document.getElementById('gwgcThumb_right')?.src, ''),
+      back: safePhoto(document.getElementById('gwgcThumb_back')?.src, ''),
+      top: safePhoto(document.getElementById('gwgcThumb_top')?.src, ''),
+      before: safePhoto(document.getElementById('gwgcThumb_before')?.src, '')
     };
     const data = {
       styleName: document.getElementById('gwgcStyleName').value.trim(),
@@ -1147,16 +1154,20 @@
     reader.onload = function (e) {
       const img = new Image();
       img.onload = function () {
-        const maxDim = 800;
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-          else { w = Math.round((w * maxDim) / h); h = maxDim; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        const dataUrl = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.compressPhotoForCloud)
+          ? GreenwoodAdminDB.compressPhotoForCloud(img, 6400)
+          : (function () {
+              const maxDim = 300;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              return canvas.toDataURL('image/jpeg', 0.62);
+            })();
 
         const thumb = document.getElementById('gwgcThumb_' + angle);
         if (thumb) thumb.src = dataUrl;
@@ -1165,6 +1176,7 @@
           if (av) av.src = dataUrl;
         }
         GreenwoodAdminDB.savePhotoAngle(activeCustomerDetail.id, angle, dataUrl);
+        if (event && event.target) event.target.value = '';
         const card = document.getElementById('gwgcPhotoCard_' + angle);
         if (card) {
           card.style.borderColor = '#4ade80';
