@@ -1611,6 +1611,12 @@
 
         const secondP = String(ev.incomingCashier || ev.secondPerson || '').trim();
         const witnessP = String(ev.witnessName || ev.secondPerson || '').trim();
+        const fmtTsWib = (epoch) => {
+          const n = Number(epoch) || 0;
+          if (!n) return String(ev.date || '').replace(/\s*GMT.*$/i, '').trim();
+          const dObj = new Date(n);
+          return `${UtilitiesFormatDate(dObj)} ${UtilitiesFormatTime(dObj)}`;
+        };
 
         if (t === 'OPEN_SHIFT') {
           const sid = (p && p.id) || ev.shiftId || String(ev.id || '').replace(/-OPEN$/, '');
@@ -1624,7 +1630,7 @@
               cashierUsername: openUser,
               cashierName: ev.outgoingCashier || 'Kasir Greenwood',
               openedAt: ts || Date.now(),
-              openedAtFormatted: `${ev.date || ''} ${ev.timeFormatted || ''}`.trim(),
+              openedAtFormatted: fmtTsWib(ts),
               openingCashFloat: Number(ev.physicalCash) || 0,
               expenses: [],
               totalExpenses: 0,
@@ -1637,7 +1643,7 @@
         } else if (t === 'EXPENSE' && active && active.status === 'OPEN') {
           const expShiftId = (p && p.shiftId) || ev.shiftId || '';
           if (expShiftId && expShiftId !== active.id) return;
-          const expObj = (p && p.expense) || { id: ev.id, amount: Number(ev.physicalCash) || 0, note: ev.notes || 'Kas Keluar', timeFormatted: ev.timeFormatted || '', timestamp: ts };
+          const expObj = (p && p.expense) || { id: ev.id, amount: Number(ev.physicalCash) || 0, note: ev.notes || 'Kas Keluar', timeFormatted: ev.timeFormatted || (ts ? UtilitiesFormatTime(new Date(ts)) : ''), timestamp: ts };
           active.expenses = active.expenses || [];
           if (expObj.id && !active.expenses.some(x => x && x.id === expObj.id)) {
             active.expenses.push(expObj);
@@ -1667,7 +1673,7 @@
               id: sid,
               cashierName: ev.outgoingCashier || (active ? active.cashierName : 'Kasir'),
               closedAt: ts || Date.now(),
-              closedAtFormatted: ev.date || '',
+              closedAtFormatted: fmtTsWib(ts),
               expectedCashInDrawer: Number(ev.expectedCash) || 0,
               actualCashInDrawer: Number(ev.physicalCash) || 0,
               variance: Number(ev.variance) || ((Number(ev.physicalCash) || 0) - (Number(ev.expectedCash) || 0)),
@@ -1704,6 +1710,7 @@
       const existingIds = new Set(localTxs.map(t => t.receiptNumber || t.id));
       const staffList = this.getStaff();
       const catalog = (typeof this.getCatalogItems === 'function') ? this.getCatalogItems() : [];
+      const catalogLongestFirst = catalog.slice().sort((a, b) => String((b && b.name) || '').length - String((a && a.name) || '').length);
       const catalogByName = new Map();
       catalog.forEach(c => {
         if (c && c.name) catalogByName.set(String(c.name).trim().toLowerCase(), c);
@@ -1744,7 +1751,7 @@
           const itemName = (qm ? qm[1] : part).trim();
           const qty = qm ? Math.max(1, parseInt(qm[2], 10) || 1) : 1;
           const catMatch = catalogByName.get(itemName.toLowerCase()) ||
-            catalog.find(c => c && c.name && itemName.toLowerCase().includes(c.name.toLowerCase()));
+            catalogLongestFirst.find(c => c && c.name && itemName.toLowerCase().includes(c.name.toLowerCase()));
           const itemType = catMatch ? catMatch.type : 'service';
           const unitPrice = catMatch ? (Number(catMatch.price) || 0) : 0;
           parsedItems.push({
