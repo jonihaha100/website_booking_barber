@@ -11846,9 +11846,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     // MULTI-DEVICE CLOUD REAL-TIME PUSH ENGINE
     // =========================================================================
     function getCloudWebhookUrl() {
+      // Cloud traffic routes exclusively through authenticated Vercel /api/admin-proxy (raw GAS URL intentionally hidden)
       return (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl)
         ? GREENWOOD_CONFIG.brand.googleCalendarWebhookUrl
-        : 'https://script.google.com/macros/s/AKfycbxvB8JCpefyMPQZcOft7U381TAobFqFfZPURUHvVEqRrgL6dRNBthU8Rga-0n1iHoEW/exec';
+        : '';
     }
 
     function pushBookingSessionToCloud(booking, eventType) {

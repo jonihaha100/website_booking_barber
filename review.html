@@ -603,13 +603,12 @@
         localStorage.setItem('greenwood_reviews', JSON.stringify(localReviews));
       } catch(e) {}
 
-      // Kirim ke Google Apps Script Webhook
-      const scriptUrl = "https://script.google.com/macros/s/AKfycbxvB8JCpefyMPQZcOft7U381TAobFqFfZPURUHvVEqRrgL6dRNBthU8Rga-0n1iHoEW/exec";
+      // Kirim via Vercel API Proxy (aman, anti-spam & menyembunyikan URL GAS dari frontend)
+      const reviewApiUrl = "https://website-booking-barber.vercel.app/api/public-review";
 
       try {
-        await fetch(scriptUrl, {
+        await fetch(reviewApiUrl, {
           method: 'POST',
-          mode: 'no-cors', // Standard cross-origin GAS submission
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });

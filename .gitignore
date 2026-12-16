@@ -13,3 +13,13 @@ anti-slop/
 # Node / Scratch
 node_modules/
 scratch/
+
+# Secrets & Environment Files (NEVER commit)
+.env
+.env.*
+.env.local
+.env.production
+.vercel/
+*.pem
+*.key
+

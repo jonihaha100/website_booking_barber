@@ -1,0 +1,17 @@
+# Exclude backend Apps Script source, docs, design drafts, and agent/local tooling from Vercel static CDN
+google-calendar-sync.gs
+*.md
+FIGMA_*.html
+INDEX_PILIHAN_FIGMA.html
+.agent
+.git
+.gitignore
+.env
+.env.*
+docs
+tests
+scratch
+public
+anti-slop
+*.zip
+*.log
