@@ -414,7 +414,7 @@ function doPost(e) {
     
     // Ekstraksi komponen copywriting sesuai bahasa tamu (ID / EN)
     var guestName = String(data.name || data.guestName || "Guest").trim();
-    var barberName = String(data.barber || data.barberName || "Jay").trim();
+    var barberName = String(data.barber || data.barberName || "Aden").trim();
     var serviceName = String(data.service || data.packageName || (data.serviceName ? String(data.serviceName).split(' + ')[0] : "The Cut")).trim();
     var addons = data.addons || data.addonsText || (data.serviceName && String(data.serviceName).indexOf(' + ') !== -1 ? String(data.serviceName).split(' + ').slice(1).join(', ') : "");
     if (Array.isArray(addons)) {
@@ -999,7 +999,7 @@ function doGet(e) {
         pubSlots.push({
           dateKey: pDateKey,
           timeSlot: pTimeSlot,
-          barberName: String(pr[5] || "Jay").trim(),
+          barberName: String(pr[5] || "Aden").trim(),
           totalDuration: Number(pr[17]) || 45,
           status: pStatus,
           startedAt: pr[15] ? Number(pr[15]) : null,
@@ -1117,8 +1117,8 @@ function doGet(e) {
           guestName: String(row[2] || "Guest").trim(),
           guestPhone: String(row[3] || "").trim(),
           guestEmail: String(row[4] || "").trim(),
-          barberName: String(row[5] || "Jay").trim(),
-          assignedBarberName: String(row[5] || "Jay").trim(),
+          barberName: String(row[5] || "Aden").trim(),
+          assignedBarberName: String(row[5] || "Aden").trim(),
           dateKey: dateKeyStr,
           timeSlot: timeSlotStr,
           packageName: String(row[8] || "The Cut").trim(),
@@ -2271,7 +2271,7 @@ function testRunDirectly() {
         guestPhone: "6281991153322",
         guestEmail: "salretailventures@gmail.com",
         serviceName: "The Cut",
-        barberName: "Jay",
+        barberName: "Aden",
         dateKey: "2026-11-08",
         timeSlot: "14:00",
         totalDuration: 45,
@@ -2306,7 +2306,7 @@ function handlePosTransaction(data) {
     var guestName = data.guestName || data.name || "Walk-In Guest";
     var guestPhone = data.guestPhone || data.phone || "-";
     var guestEmail = data.guestEmail || data.email || "-";
-    var barberName = data.barberName || data.barber || "Jay";
+    var barberName = data.barberName || data.barber || "Aden";
     var dateKey = data.dateKey || Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd");
     var timeSlot = data.timeSlot || Utilities.formatDate(new Date(), "Asia/Jakarta", "HH:mm");
     
@@ -2407,7 +2407,7 @@ function handleReviewSubmission(data) {
     var receiptId = data.receiptId || "GW-PARLOUR";
     var guestName = data.guestName || "Tamu Terhormat";
     var guestPhone = data.guestPhone || "-";
-    var barberName = data.barberName || "Jay";
+    var barberName = data.barberName || "Aden";
     var serviceName = data.serviceName || "Grooming Ritual";
     var rating = parseInt(data.rating || 5);
     var tagsStr = Array.isArray(data.tags) ? data.tags.join(", ") : (data.tags || "-");
@@ -2525,7 +2525,7 @@ function autoSendPassiveCustomerReminders() {
       if (!phone || phone.length < 9) return;
       
       var name = String(row[2] || "Tamu Terhormat").trim();
-      var barber = String(row[5] || "Jay").trim();
+      var barber = String(row[5] || "Aden").trim();
       var dateVal = row[6] || row[0]; // Tanggal booking
       var visitDate = dateVal instanceof Date ? dateVal : new Date(dateVal);
       

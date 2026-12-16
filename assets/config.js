@@ -204,7 +204,7 @@ const GREENWOOD_CONFIG = {
     }
   ],
 
-  // 5. BARBERS ROSTER (3 Active Barbers: Jay, Aden, Nando)
+  // 5. BARBERS ROSTER (4 Active Barbers: Aden, Ardi, Dio, Ridwan)
   barbers: [
     {
       id: "any",
@@ -217,15 +217,6 @@ const GREENWOOD_CONFIG = {
       avatarUrl: "assets/greenwood_monogram_cropped.png"
     },
     {
-      id: "jay",
-      name: "Jay",
-      role: "Senior Barber",
-      role_id: "Barber Senior",
-      badge: "Classic scissor cuts",
-      badge_id: "Pangkas gunting klasik",
-      avatarUrl: "assets/barber_bramantyo.jpg"
-    },
-    {
       id: "aden",
       name: "Aden",
       role: "Senior Barber",
@@ -235,13 +226,31 @@ const GREENWOOD_CONFIG = {
       avatarUrl: "assets/barber_rian.jpg"
     },
     {
-      id: "nando",
-      name: "Nando",
+      id: "ardi",
+      name: "Ardi",
+      role: "Senior Barber",
+      role_id: "Barber Senior",
+      badge: "Classic scissor cuts",
+      badge_id: "Pangkas gunting klasik",
+      avatarUrl: "assets/barber_bramantyo.jpg"
+    },
+    {
+      id: "dio",
+      name: "Dio",
       role: "Senior Barber",
       role_id: "Barber Senior",
       badge: "Hot-towel shaves & styling",
       badge_id: "Cukur handuk hangat & penataan",
       avatarUrl: "assets/barber_dimas.jpg"
+    },
+    {
+      id: "ridwan",
+      name: "Ridwan",
+      role: "Senior Barber",
+      role_id: "Barber Senior",
+      badge: "Modern textures & beard craft",
+      badge_id: "Tekstur modern & perapian janggut",
+      avatarUrl: "assets/barber_farhan.jpg"
     }
   ]
 };
@@ -573,7 +582,7 @@ const GreenwoodBookingStore = {
     const notesStr = String(raw.guestNotes || raw.notes || '');
     const isPosReceipt = code.startsWith('RCP-') || calStatus.toLowerCase().includes('pos walk-in') || raw.isPosTransaction === true;
 
-    const bName = String(raw.assignedBarberName || raw.barberName || raw.barber || 'Jay').trim();
+    const bName = String(raw.assignedBarberName || raw.barberName || raw.barber || 'Aden').trim();
     const resolvedId = this.resolveBarberId(raw.assignedBarberId || raw.barberId || bName);
     const stdDur = Number(raw.totalDuration) || this.inferStandardDuration(raw.serviceName || raw.packageName);
 
@@ -620,8 +629,8 @@ const GreenwoodBookingStore = {
       totalPrice: Number(raw.totalPrice || raw.total) || 0,
       packageName: String(raw.packageName || raw.serviceName || 'The Cut').trim(),
       serviceName: String(raw.serviceName || raw.packageName || 'The Cut').trim(),
-      barberId: resolvedId === 'any' ? 'jay' : resolvedId,
-      assignedBarberId: resolvedId === 'any' ? 'jay' : resolvedId,
+      barberId: resolvedId === 'any' ? 'aden' : resolvedId,
+      assignedBarberId: resolvedId === 'any' ? 'aden' : resolvedId,
       assignedBarberName: bName,
       barberName: bName,
       status: status,
@@ -857,7 +866,7 @@ const GreenwoodBookingStore = {
       if (diff <= -5) byService[svcName].faster++;
       if (diff >= 5) byService[svcName].overrun++;
 
-      const barberName = b.assignedBarberName || b.barberName || (GREENWOOD_CONFIG.barbers.find(x => x.id === (b.assignedBarberId || b.barberId))?.name) || 'Jay';
+      const barberName = b.assignedBarberName || b.barberName || (GREENWOOD_CONFIG.barbers.find(x => x.id === (b.assignedBarberId || b.barberId))?.name) || 'Aden';
       if (!byBarber[barberName]) byBarber[barberName] = { name: barberName, count: 0, sumStd: 0, sumAct: 0, faster: 0, overrun: 0 };
       byBarber[barberName].count++;
       byBarber[barberName].sumStd += std;

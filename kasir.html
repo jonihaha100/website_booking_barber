@@ -13,9 +13,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v45"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261215_v44"></script>
+  <script src="assets/config.js?v=20261216_v46"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261216_v46"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261216_v46"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
   <style>
@@ -1056,7 +1056,7 @@
     <div class="gate-card">
       <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
       <h1 class="gate-title">Terminal Kasir &amp; Resepsionis</h1>
-      <p class="gate-sub">Konfirmasi kedatangan tamu, Multi-Chair Open Bill (3 kursi paralel), &amp; pembayaran POS.</p>
+      <p class="gate-sub">Konfirmasi kedatangan tamu, Multi-Chair Open Bill (4 kursi paralel), &amp; pembayaran POS.</p>
       <form id="kasirLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
         <div class="field-group">
           <label class="field-label" for="loginUser">Username Akun</label>
@@ -1095,7 +1095,7 @@
 
       <nav class="nav-tabs" role="tablist">
         <button type="button" class="nav-tab active" id="navPos" onclick="switchView('pos')">
-          💈 Meja Kasir (3 Kursi) <span class="pill-badge" id="badgeRunningChairs">0 jalan</span>
+          💈 Meja Kasir (4 Kursi) <span class="pill-badge" id="badgeRunningChairs">0 jalan</span>
         </button>
         <button type="button" class="nav-tab" id="navQueue" onclick="switchView('queue')">
           📋 Antrean Kedatangan <span class="pill-badge" id="badgePendingQueue">0</span>
@@ -1170,7 +1170,7 @@
                 <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;">Open Bill
                   Aktif</div>
                 <strong id="activeBillTitle"
-                  style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);">Kursi #1 · Jay</strong>
+                  style="font-family:'Lora',serif; font-size:17px; color:var(--gold-bright);">Kursi #1 · Aden</strong>
               </div>
               <button type="button" class="btn-outline" style="font-size:11px; color:#fca5a5;"
                 onclick="resetSelectedChairBill()">Kosongkan Kursi</button>
@@ -1357,9 +1357,10 @@
                   <label style="font-size:10px; color:var(--muted); display:block;">Barber</label>
                   <select id="billRebookBarber" class="input-ctrl" style="padding:5px 7px; font-size:11.5px;"
                     onchange="refreshKasirRebookSlots()">
-                    <option value="barber-jay|Jay">Jay</option>
                     <option value="barber-aden|Aden">Aden</option>
-                    <option value="barber-nando|Nando">Nando</option>
+                    <option value="barber-ardi|Ardi">Ardi</option>
+                    <option value="barber-dio|Dio">Dio</option>
+                    <option value="barber-ridwan|Ridwan">Ridwan</option>
                   </select>
                 </div>
                 <div>
@@ -1601,7 +1602,7 @@
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
     let currentBookings = [];
-    let selectedChairId = 'barber-jay';
+    let selectedChairId = 'barber-aden';
     let catalogCategory = 'all';
     let syncIntervalId = null;
     let isCloudSyncing = false;
@@ -1796,6 +1797,8 @@
       if (billBarber) billBarber.innerHTML = opts;
       const qBarber = document.getElementById('queueBarberFilter');
       if (qBarber) qBarber.innerHTML = `<option value="all">Semua Barber</option>` + slots.map(s => `<option value="${esc(s.chairId)}">${esc(s.barberName)}</option>`).join('');
+      const rbBarber = document.getElementById('billRebookBarber');
+      if (rbBarber) rbBarber.innerHTML = slots.map(s => `<option value="${esc(s.chairId)}|${esc(s.barberName)}">${esc(s.barberName)}</option>`).join('');
     }
 
     function loadLocalState() {
@@ -2271,7 +2274,7 @@
       const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === barberId);
       GreenwoodAdminDB.saveOpenBill(selectedChairId, {
         barberId: barberId,
-        barberName: slot ? slot.barberName : 'Jay'
+        barberName: slot ? slot.barberName : 'Aden'
       });
     }
 
@@ -2290,7 +2293,7 @@
       const dk = dEl.value;
       const pkgMap = { 'pkg-cut': 50, 'pkg-shave-trim': 30, 'pkg-cut-shave-trim': 80, 'pkg-ritual': 100 };
       const dur = pkgMap[sSel.value] || 50;
-      const bId = (bSel && bSel.value ? bSel.value.split('|')[0] : 'barber-jay').replace(/^barber-/, '');
+      const bId = (bSel && bSel.value ? bSel.value.split('|')[0] : 'barber-aden').replace(/^barber-/, '');
       if (dk && GreenwoodBookingStore.isClosedDateKey && GreenwoodBookingStore.isClosedDateKey(dk)) {
         if (hint) { hint.textContent = 'Hari Selasa tutup. Pilih tanggal lain.'; hint.style.display = 'block'; }
         tSel.innerHTML = '<option value="">Tutup (Selasa)</option>';
@@ -2414,7 +2417,7 @@
         GreenwoodAdminDB.savePrepOrder({
           bookingCode: activeBooking.bookingCode,
           chairId: chairId,
-          barberName: activeBooking.assignedBarberName || activeBooking.barberName || 'Jay',
+          barberName: activeBooking.assignedBarberName || activeBooking.barberName || 'Aden',
           guestFirstName: String(activeBooking.guestName || 'Tamu').split(/\s+/)[0],
           serviceName: activeBooking.packageName || activeBooking.serviceName || 'The Cut',
           startedAt: activeBooking.startedAt || Date.now(),
@@ -2474,7 +2477,7 @@
         const rbDate = document.getElementById('billRebookDate')?.value || '';
         const rbTime = document.getElementById('billRebookTime')?.value || '';
         const rbSvc = document.getElementById('billRebookService')?.value || 'pkg-cut';
-        const rbBarberRaw = (document.getElementById('billRebookBarber')?.value || 'barber-jay|Jay').split('|');
+        const rbBarberRaw = (document.getElementById('billRebookBarber')?.value || 'barber-aden|Aden').split('|');
         const pkgDurMap = { 'pkg-cut': 50, 'pkg-shave-trim': 30, 'pkg-cut-shave-trim': 80, 'pkg-ritual': 100 };
         const chkRule = GreenwoodBookingStore.validateBookingRule
           ? GreenwoodBookingStore.validateBookingRule(rbDate, rbTime, pkgDurMap[rbSvc] || 50, rbBarberRaw[0].replace(/^barber-/, ''))
@@ -2543,13 +2546,13 @@
         if (rebooked && GreenwoodAdminDB.createRebookingFromCheckout) {
           const rbDate = document.getElementById('billRebookDate')?.value || GreenwoodAdminDB.getDefaultRebookDateKey(21);
           const rbTime = document.getElementById('billRebookTime')?.value || '11:00';
-          const rbBarberRaw = (document.getElementById('billRebookBarber')?.value || `${bill.barberId || 'barber-jay'}|${bill.barberName || 'Jay'}`).split('|');
+          const rbBarberRaw = (document.getElementById('billRebookBarber')?.value || `${bill.barberId || 'barber-aden'}|${bill.barberName || 'Aden'}`).split('|');
           const rbSvc = document.getElementById('billRebookService')?.value || 'pkg-cut';
           rebookRes = GreenwoodAdminDB.createRebookingFromCheckout({
             dateKey: rbDate,
             timeSlot: rbTime,
-            barberId: rbBarberRaw[0] || 'barber-jay',
-            barberName: rbBarberRaw[1] || bill.barberName || 'Jay',
+            barberId: rbBarberRaw[0] || 'barber-aden',
+            barberName: rbBarberRaw[1] || bill.barberName || 'Aden',
             packageId: rbSvc,
             guestName: bill.customerName || 'Walk-In Guest',
             guestPhone: bill.customerPhone || '',
@@ -2565,7 +2568,7 @@
           customerPhone: bill.customerPhone || '-',
           customerEmail: resolvedEmail || bill.customerEmail || '',
           barberId: bill.barberId || selectedChairId,
-          barberName: bill.barberName || 'Jay',
+          barberName: bill.barberName || 'Aden',
           items: items,
           subtotal: subtotal,
           voucherCode: voucherCode,
@@ -3522,8 +3525,8 @@
         totalPrice: price,
         barberId: chairId,
         assignedBarberId: chairId,
-        assignedBarberName: slot ? slot.barberName : 'Jay',
-        barberName: slot ? slot.barberName : 'Jay',
+        assignedBarberName: slot ? slot.barberName : 'Aden',
+        barberName: slot ? slot.barberName : 'Aden',
         packageName: pkgName,
         serviceName: pkgName,
         status: startNow ? 'In-Progress' : 'Confirmed',
@@ -3542,7 +3545,7 @@
           GreenwoodAdminDB.savePrepOrder({
             bookingCode: newBooking.bookingCode,
             chairId: chairId,
-            barberName: slot ? slot.barberName : 'Jay',
+            barberName: slot ? slot.barberName : 'Aden',
             guestFirstName: String(name || 'Tamu').split(/\s+/)[0],
             serviceName: pkgName,
             startedAt: newBooking.startedAt || Date.now(),

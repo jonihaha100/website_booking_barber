@@ -108,9 +108,9 @@ module.exports = async function handler(req, res) {
       let data = null;
       try { data = JSON.parse(text); } catch (e) { data = { status: 'error', raw: text.slice(0, 300) }; }
 
-      // Never leak pinHash to non-Owner browsers; filter retired placeholder barbers
+      // Never leak pinHash to non-Owner browsers; filter retired placeholder barber5
       if (action === 'get_accounts' && data && Array.isArray(data.accounts)) {
-        const retiredUsers = new Set(['barber4', 'barber5']);
+        const retiredUsers = new Set(['barber5']);
         data.accounts = data.accounts
           .filter(a => a && !retiredUsers.has(String(a.username || '').trim().toLowerCase()))
           .map(sanitizeAccountForClient);

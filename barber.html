@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261213_v33"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261215_v44"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261215_v44"></script>
+  <script src="assets/config.js?v=20261216_v46"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261216_v46"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261216_v46"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -307,11 +307,11 @@
     <div class="gate-card">
       <img src="assets/greenwood_logo_transparent.png" alt="Greenwood Barbers" class="gate-logo">
       <h1 class="gate-title">Stasiun Kursi Barber</h1>
-      <p class="gate-sub">Masuk dengan akun pribadi Anda (<code>barber1</code>–<code>barber3</code>) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
+      <p class="gate-sub">Masuk dengan akun pribadi Anda (<code>barber1</code>–<code>barber4</code>) untuk melihat antrean kursi, Kartu Tamu, &amp; komisi Anda.</p>
       <form id="barberLoginForm" onsubmit="handleLogin(event)" autocomplete="off">
         <div class="field-group">
           <label class="field-label" for="loginUser">Username Barber</label>
-          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3" autocapitalize="none" autocomplete="off" required>
+          <input id="loginUser" class="input-ctrl" type="text" placeholder="Contoh: barber1, barber2, barber3, barber4" autocapitalize="none" autocomplete="off" required>
         </div>
         <div class="field-group">
           <label class="field-label" for="loginPin">PIN Pribadi</label>
@@ -466,8 +466,8 @@
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
     let currentBookings = [];
-    let activeBarberId = 'barber-jay';
-    let activeBarberName = 'Jay';
+    let activeBarberId = 'barber-aden';
+    let activeBarberName = 'Aden';
     let activeChairLabel = 'Kursi #1';
     let selectedDateKey = null;
     let userPickedDate = false;
@@ -637,8 +637,8 @@
         activeChairLabel = slots[0].chairLabel;
       } else {
         previewSel.style.display = 'none';
-        activeBarberId = acc.barberId || GreenwoodAdminDB.getActiveBarberId() || 'barber-jay';
-        activeBarberName = acc.displayName || GreenwoodAdminDB.getActiveBarberName() || 'Jay';
+        activeBarberId = acc.barberId || GreenwoodAdminDB.getActiveBarberId() || 'barber-aden';
+        activeBarberName = acc.displayName || GreenwoodAdminDB.getActiveBarberName() || 'Aden';
         activeChairLabel = acc.chair || 'Kursi Privat';
       }
 

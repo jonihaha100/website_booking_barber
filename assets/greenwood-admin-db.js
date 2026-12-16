@@ -10,7 +10,7 @@
  * - Modul A: Google API Sandbox & Testing Environment
  */
 
-(function(window) {
+(function (window) {
   'use strict';
 
   const DB_PREFIX = 'greenwood_pos_crm_';
@@ -135,14 +135,15 @@
   function buildDefaultAccounts() {
     const nowIso = new Date().toISOString();
     const defs = [
-      { username: 'owner',   displayName: 'Owner',         jobTitle: 'Owner (Super Admin)',  role: 'Owner',   shiftLabel: 'Akses Penuh',        barberId: '',             chair: '-',            active: true },
-      { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager',        role: 'Manager', shiftLabel: 'Operasional Penuh',  barberId: '',             chair: '-',            active: true },
-      { username: 'kasir1',  displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1',        role: 'Cashier', shiftLabel: 'Bergilir Mingguan',  barberId: '',             chair: 'Meja Kasir',   active: true },
-      { username: 'kasir2',  displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2',        role: 'Cashier', shiftLabel: 'Bergilir Mingguan',  barberId: '',             chair: 'Meja Kasir',   active: true },
-      { username: 'bellboy', displayName: 'Bellboy',       jobTitle: 'Bellboy / Prep Board', role: 'Bellboy', shiftLabel: '10:30 - 20:00',      barberId: '',             chair: 'Prep Station', active: true },
-      { username: 'barber1', displayName: 'Jay',           jobTitle: 'Barber 1',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-jay',   chair: 'Kursi #1',     active: true },
-      { username: 'barber2', displayName: 'Aden',          jobTitle: 'Barber 2',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-aden',  chair: 'Kursi #2',     active: true },
-      { username: 'barber3', displayName: 'Nando',         jobTitle: 'Barber 3',             role: 'Barber',  shiftLabel: '09:30 - 20:00',      barberId: 'barber-nando', chair: 'Kursi #3',     active: true }
+      { username: 'owner', displayName: 'Owner', jobTitle: 'Owner (Super Admin)', role: 'Owner', shiftLabel: 'Akses Penuh', barberId: '', chair: '-', active: true },
+      { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager', role: 'Manager', shiftLabel: 'Operasional Penuh', barberId: '', chair: '-', active: true },
+      { username: 'kasir1', displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
+      { username: 'kasir2', displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
+      { username: 'bellboy', displayName: 'Bellboy', jobTitle: 'Bellboy / Prep Board', role: 'Bellboy', shiftLabel: '10:30 - 20:00', barberId: '', chair: 'Prep Station', active: true },
+      { username: 'barber1', displayName: 'Aden', jobTitle: 'Barber 1', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-aden', chair: 'Kursi #1', active: true },
+      { username: 'barber2', displayName: 'Ardi', jobTitle: 'Barber 2', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-ardi', chair: 'Kursi #2', active: true },
+      { username: 'barber3', displayName: 'Dio', jobTitle: 'Barber 3', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-dio', chair: 'Kursi #3', active: true },
+      { username: 'barber4', displayName: 'Ridwan', jobTitle: 'Barber 4', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-ridwan', chair: 'Kursi #4', active: true }
     ];
     return defs.map(d => ({
       username: d.username,
@@ -183,23 +184,8 @@
 
   const SEED_STAFF = [
     {
-      id: "barber-jay",
-      username: "barber1",
-      name: "Jay",
-      role: "Barber",
-      phone: "081991153322",
-      serviceCommissionRate: 10,
-      productCommissionRate: 0,
-      shift: "09:30 - 20:00",
-      offDays: ["Tuesday"],
-      isClockedIn: false,
-      clockInTime: null,
-      lastClockOutTime: null,
-      branch_id: DEFAULT_BRANCH_ID
-    },
-    {
       id: "barber-aden",
-      username: "barber2",
+      username: "barber1",
       name: "Aden",
       role: "Barber",
       phone: "081991153322",
@@ -213,9 +199,39 @@
       branch_id: DEFAULT_BRANCH_ID
     },
     {
-      id: "barber-nando",
+      id: "barber-ardi",
+      username: "barber2",
+      name: "Ardi",
+      role: "Barber",
+      phone: "081991153322",
+      serviceCommissionRate: 10,
+      productCommissionRate: 0,
+      shift: "09:30 - 20:00",
+      offDays: ["Tuesday"],
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
+      branch_id: DEFAULT_BRANCH_ID
+    },
+    {
+      id: "barber-dio",
       username: "barber3",
-      name: "Nando",
+      name: "Dio",
+      role: "Barber",
+      phone: "081991153322",
+      serviceCommissionRate: 10,
+      productCommissionRate: 0,
+      shift: "09:30 - 20:00",
+      offDays: ["Tuesday"],
+      isClockedIn: false,
+      clockInTime: null,
+      lastClockOutTime: null,
+      branch_id: DEFAULT_BRANCH_ID
+    },
+    {
+      id: "barber-ridwan",
+      username: "barber4",
+      name: "Ridwan",
       role: "Barber",
       phone: "081991153322",
       serviceCommissionRate: 10,
@@ -232,7 +248,7 @@
   // Production clean-slate mode: zero dummy POS transactions
   const SEED_TRANSACTIONS = [];
   // Role permissions matrix (Zoho and Minutes App RBAC model)
-    const DEFAULT_ROLE_PERMISSIONS = {
+  const DEFAULT_ROLE_PERMISSIONS = {
     Owner: {
       id: "Owner",
       name: "Owner",
@@ -466,7 +482,7 @@
         return val ? JSON.parse(val) : fallback;
       }
       return fallback;
-    } catch(e) {
+    } catch (e) {
       console.warn("Storage read error:", key, e);
       return fallback;
     }
@@ -477,14 +493,14 @@
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(key, JSON.stringify(value));
       }
-    } catch(e) {
+    } catch (e) {
       console.warn("Storage write error:", key, e);
     }
   }
   // Core database API
   const GreenwoodAdminDB = {
     DEFAULT_BRANCH_ID: DEFAULT_BRANCH_ID,
-    init: function() {
+    init: function () {
       // Ensure one-time clean-slate migration runs before initializing admin tables
       if (window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.ensureCleanProductionReset === 'function') {
         window.GreenwoodBookingStore.ensureCleanProductionReset();
@@ -544,7 +560,7 @@
 
           const curAccs = getStorage(KEYS.ACCOUNTS, []);
           if (Array.isArray(curAccs) && curAccs.length > 0) {
-            const cleaned = curAccs.filter(a => a && a.username !== 'barber4' && a.username !== 'barber5');
+            const cleaned = curAccs.filter(a => a && a.username !== 'barber5');
             if (!cleaned.some(a => a.username === 'bellboy')) {
               cleaned.splice(4, 0, {
                 username: 'bellboy', displayName: 'Bellboy', jobTitle: 'Bellboy / Prep Board',
@@ -555,7 +571,7 @@
             setStorage(KEYS.ACCOUNTS, cleaned);
           }
           localStorage.setItem(SOP_2027_MIG_KEY, 'done');
-        } catch (sopErr) {}
+        } catch (sopErr) { }
       }
       if (!localStorage.getItem(KEYS.SANDBOX)) {
         setStorage(KEYS.SANDBOX, {
@@ -590,43 +606,41 @@
       if (!localStorage.getItem(KEYS.PG_TRANSACTIONS)) {
         setStorage(KEYS.PG_TRANSACTIONS, []);
       }
-      // One-time safe migration: switch cached legacy 5-barber roster to 3 active barbers (Jay, Aden, Nando) while preserving custom PIN hashes
-      const ROSTER_MIG_KEY = 'greenwood_barber_roster_3_jay_aden_nando_v1';
+      // One-time safe migration: switch cached roster to 4 active barbers (Aden, Ardi, Dio, Ridwan) while preserving custom PIN hashes
+      const ROSTER_MIG_KEY = 'greenwood_barber_roster_4_aden_ardi_dio_ridwan_v1';
       if (localStorage.getItem(ROSTER_MIG_KEY) !== 'done') {
         try {
-          const curStaff = getStorage(KEYS.STAFF, []);
-          const hasLegacyStaff = !curStaff.length || curStaff.some(s =>
-            ['barber-bramantyo', 'barber-rian', 'barber-dimas', 'barber-farhan', 'barber-aldi'].includes(s.id)
-          );
-          if (hasLegacyStaff) {
-            setStorage(KEYS.STAFF, SEED_STAFF.map(s => Object.assign({}, s)));
-          }
+          setStorage(KEYS.STAFF, SEED_STAFF.map(s => Object.assign({}, s)));
           const curAccs = getStorage(KEYS.ACCOUNTS, []);
+          const defaultAccs = buildDefaultAccounts();
           if (Array.isArray(curAccs) && curAccs.length > 0) {
             const migMap = {
-              barber1: { displayName: 'Jay', barberId: 'barber-jay', jobTitle: 'Barber 1', chair: 'Kursi #1', shiftLabel: '10:00 - 18:00', active: true },
-              barber2: { displayName: 'Aden', barberId: 'barber-aden', jobTitle: 'Barber 2', chair: 'Kursi #2', shiftLabel: '12:00 - 20:00', active: true },
-              barber3: { displayName: 'Nando', barberId: 'barber-nando', jobTitle: 'Barber 3', chair: 'Kursi #3', shiftLabel: '10:00 - 18:00', active: true },
-              barber4: { displayName: 'Slot Barber 4 (Cadangan)', barberId: 'barber-slot4', jobTitle: 'Barber 4 (Cadangan)', chair: 'Kursi #4', shiftLabel: 'Nonaktif Sementara', active: false },
-              barber5: { displayName: 'Slot Barber 5 (Cadangan)', barberId: 'barber-slot5', jobTitle: 'Barber 5 (Cadangan)', chair: 'Kursi #5', shiftLabel: 'Nonaktif Sementara', active: false }
+              barber1: { displayName: 'Aden', barberId: 'barber-aden', jobTitle: 'Barber 1', chair: 'Kursi #1', shiftLabel: '09:30 - 20:00', active: true },
+              barber2: { displayName: 'Ardi', barberId: 'barber-ardi', jobTitle: 'Barber 2', chair: 'Kursi #2', shiftLabel: '09:30 - 20:00', active: true },
+              barber3: { displayName: 'Dio', barberId: 'barber-dio', jobTitle: 'Barber 3', chair: 'Kursi #3', shiftLabel: '09:30 - 20:00', active: true },
+              barber4: { displayName: 'Ridwan', barberId: 'barber-ridwan', jobTitle: 'Barber 4', chair: 'Kursi #4', shiftLabel: '09:30 - 20:00', active: true }
             };
-            const legacyNames = new Set(['Bramantyo', 'Rian Pratama', 'Dimas Setiawan', 'Farhan Akbar', 'Aldi Maulana']);
-            const nextAccs = curAccs.map(a => {
-              const patch = migMap[a.username];
-              if (patch && (legacyNames.has(a.displayName) || String(a.barberId || '').startsWith('barber-bram') || String(a.barberId || '').startsWith('barber-rian') || String(a.barberId || '').startsWith('barber-dimas') || String(a.barberId || '').startsWith('barber-farhan') || String(a.barberId || '').startsWith('barber-aldi'))) {
-                return Object.assign({}, a, patch, { updatedAt: new Date().toISOString() });
-              }
-              return a;
-            });
+            const nextAccs = curAccs
+              .filter(a => a && a.username !== 'barber5')
+              .map(a => {
+                const patch = migMap[a.username];
+                return patch ? Object.assign({}, a, patch, { updatedAt: new Date().toISOString() }) : a;
+              });
+            if (!nextAccs.some(a => a.username === 'barber4')) {
+              const defB4 = defaultAccs.find(a => a.username === 'barber4');
+              if (defB4) nextAccs.push(defB4);
+            }
             setStorage(KEYS.ACCOUNTS, nextAccs);
+          } else {
+            setStorage(KEYS.ACCOUNTS, defaultAccs);
           }
           localStorage.setItem(ROSTER_MIG_KEY, 'done');
-        } catch (migErr) {}
+        } catch (migErr) { }
       }
       this.recalculatePassiveCustomers();
     },
     // Owner Clean-Slate Reset: clears all operational testing data while keeping barbers, inventory catalog, and PINs intact
-    resetAllOperationalData: function(options) {
+    resetAllOperationalData: function (options) {
       const opts = options || {};
       setStorage(KEYS.CUSTOMERS, []);
       localStorage.removeItem(KEYS.CUSTOMERS_LEGACY);
@@ -657,7 +671,7 @@
       return true;
     },
     // CRM and customer management
-    getCustomers: function(filterOptions) {
+    getCustomers: function (filterOptions) {
       let list = getStorage(KEYS.CUSTOMERS, []);
       const opts = filterOptions || {};
 
@@ -677,7 +691,7 @@
       });
       if (opts.keyword) {
         const kw = opts.keyword.toLowerCase().trim();
-        list = list.filter(c => 
+        list = list.filter(c =>
           (c.name && c.name.toLowerCase().includes(kw)) ||
           (c.phone && c.phone.includes(kw)) ||
           (c.internalNotes && c.internalNotes.toLowerCase().includes(kw))
@@ -708,12 +722,12 @@
       return list;
     },
 
-    getCustomerById: function(id) {
+    getCustomerById: function (id) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       return list.find(c => c.id === id) || null;
     },
 
-    normalizePhoneDigits: function(rawPhone) {
+    normalizePhoneDigits: function (rawPhone) {
       let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
       if (!digits) return '';
       if (digits.startsWith('0')) digits = '62' + digits.slice(1);
@@ -721,7 +735,7 @@
       return digits;
     },
 
-    findCustomerByPhoneOrName: function(query) {
+    findCustomerByPhoneOrName: function (query) {
       if (!query) return null;
       const rawStr = String(query).trim();
       const qDigits = this.normalizePhoneDigits(rawStr);
@@ -741,7 +755,7 @@
       }) || null;
     },
 
-    findCustomerForBooking: function(phone, name) {
+    findCustomerForBooking: function (phone, name) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const targetPhone = this.normalizePhoneDigits(phone);
       const targetName = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -764,7 +778,7 @@
       return null;
     },
 
-    upsertCustomerFromBooking: function(booking) {
+    upsertCustomerFromBooking: function (booking) {
       if (!booking) return { customer: null, changed: false };
       const guestName = String(booking.guestName || booking.name || '').trim();
       const guestPhoneRaw = String(booking.guestPhone || booking.phone || '').trim();
@@ -772,7 +786,7 @@
         return { customer: null, changed: false };
       }
       const code = String(booking.bookingCode || '').trim();
-      const barberName = String(booking.assignedBarberName || booking.barberName || 'Jay').trim();
+      const barberName = String(booking.assignedBarberName || booking.barberName || 'Aden').trim();
       const serviceName = String(booking.serviceName || booking.packageName || 'The Cut').trim();
       const dateKey = String(booking.dateKey || new Date().toISOString().slice(0, 10)).trim();
       const totalPrice = Number(booking.totalPrice || booking.total) || 0;
@@ -870,7 +884,7 @@
       return { customer: saved, changed: true };
     },
 
-    saveCustomer: function(customerData) {
+    saveCustomer: function (customerData) {
       let list = getStorage(KEYS.CUSTOMERS, []);
       if (!customerData.id) {
         this._custIdSeq = (this._custIdSeq || 0) + 1;
@@ -896,7 +910,7 @@
       return customerData;
     },
 
-    updateInternalNotes: function(customerId, notesText, moderationReason) {
+    updateInternalNotes: function (customerId, notesText, moderationReason) {
       const role = this.getActiveRole();
       let list = getStorage(KEYS.CUSTOMERS, []);
       const item = list.find(c => c.id === customerId);
@@ -957,7 +971,7 @@
       return true;
     },
 
-    recalculatePassiveCustomers: function() {
+    recalculatePassiveCustomers: function () {
       const now = new Date();
       const thresholdDays = this.getConfig().passiveThresholdDays || 35;
       let list = getStorage(KEYS.CUSTOMERS, []);
@@ -970,12 +984,12 @@
       setStorage(KEYS.CUSTOMERS, list);
     },
     // Point of Sale transactions
-    createTransaction: function(txData) {
+    createTransaction: function (txData) {
       let transactions = getStorage(KEYS.TRANSACTIONS, []);
       const now = new Date();
       const dateStr = now.toISOString().split('T')[0].replace(/-/g, "");
       const countToday = transactions.filter(t => t.id && t.id.includes(dateStr)).length + 1;
-      
+
       const receiptNum = `RCP-${dateStr}-${String(countToday).padStart(2, '0')}`;
       const txId = `TX-${dateStr}-${String(countToday).padStart(3, '0')}`;
 
@@ -1136,10 +1150,10 @@
       return record;
     },
 
-    syncTransactionToCustomer: function(txRecord) {
+    syncTransactionToCustomer: function (txRecord) {
       let customers = getStorage(KEYS.CUSTOMERS, []);
       let cust = customers.find(c => (txRecord.customerId && c.id === txRecord.customerId) || (txRecord.customerPhone && txRecord.customerPhone !== '-' && c.phone === txRecord.customerPhone));
-      
+
       const itemSummary = txRecord.items.map(i => i.name).join(', ');
       const todayKey = new Date().toISOString().split('T')[0];
       const isPaidNow = String(txRecord.pgStatus || 'PAID').toUpperCase() === 'PAID';
@@ -1212,13 +1226,13 @@
       setStorage(KEYS.CUSTOMERS, customers);
     },
 
-    getTransactions: function(limit) {
+    getTransactions: function (limit) {
       const list = getStorage(KEYS.TRANSACTIONS, []);
       return limit ? list.slice(0, limit) : list;
     },
 
     // Inventory and stock management (Apothecary Products)
-    getInventory: function() {
+    getInventory: function () {
       let inv = getStorage(KEYS.INVENTORY, null);
       if (!inv || !Array.isArray(inv) || inv.length === 0) {
         setStorage(KEYS.INVENTORY, SEED_INVENTORY);
@@ -1227,13 +1241,13 @@
       return inv;
     },
 
-    getProductStock: function(productId) {
+    getProductStock: function (productId) {
       const inv = this.getInventory();
       const item = inv.find(p => p.id === productId);
       return item ? Number(item.stock || 0) : 0;
     },
 
-    updateProductStock: function(productId, newStock, notes) {
+    updateProductStock: function (productId, newStock, notes) {
       let inv = this.getInventory();
       const item = inv.find(p => p.id === productId);
       if (item) {
@@ -1246,7 +1260,7 @@
       return null;
     },
 
-    deductStock: function(productId, qty) {
+    deductStock: function (productId, qty) {
       let inv = this.getInventory();
       const item = inv.find(p => p.id === productId);
       if (item) {
@@ -1259,7 +1273,7 @@
       return 0;
     },
 
-    restockProduct: function(productId, qtyToAdd, notes) {
+    restockProduct: function (productId, qtyToAdd, notes) {
       let inv = this.getInventory();
       const item = inv.find(p => p.id === productId);
       if (item) {
@@ -1272,17 +1286,17 @@
       return null;
     },
 
-    getLowStockAlerts: function() {
+    getLowStockAlerts: function () {
       const inv = this.getInventory();
       return inv.filter(p => Number(p.stock) <= Number(p.minStockAlert));
     },
 
     // Cash Drawer & Shift Management
-    getActiveShift: function() {
+    getActiveShift: function () {
       return getStorage(KEYS.ACTIVE_SHIFT, null);
     },
 
-    openShift: function(params) {
+    openShift: function (params) {
       params = params || {};
       const now = new Date();
       const activeAcc = this.getActiveAccount();
@@ -1330,7 +1344,7 @@
       return shift;
     },
 
-    canCloseActiveShift: function() {
+    canCloseActiveShift: function () {
       const shift = this.getActiveShift();
       if (!shift || shift.status !== 'OPEN') return { allowed: true, reason: '' };
       const role = this.getActiveRole();
@@ -1346,7 +1360,7 @@
       };
     },
 
-    recordShiftExpense: function(amount, note) {
+    recordShiftExpense: function (amount, note) {
       const shift = this.getActiveShift();
       if (!shift) throw new Error("Tidak ada shift kasir yang sedang aktif.");
       shift.expenses = shift.expenses || [];
@@ -1383,7 +1397,7 @@
       return expenseItem;
     },
 
-    getShiftCurrentSummary: function() {
+    getShiftCurrentSummary: function () {
       const shift = this.getActiveShift();
       if (!shift) {
         return { active: false };
@@ -1437,7 +1451,7 @@
       };
     },
 
-    closeShift: function(params) {
+    closeShift: function (params) {
       params = params || {};
       const summary = this.getShiftCurrentSummary();
       if (!summary.active) {
@@ -1505,7 +1519,7 @@
     },
 
     // SOP #13: Serah Terima Shift Kasir (14:00 - 16:00) ditandatangani kedua kasir
-    recordShiftHandover: function(params) {
+    recordShiftHandover: function (params) {
       params = params || {};
       const summary = this.getShiftCurrentSummary();
       const now = new Date();
@@ -1560,12 +1574,12 @@
       return handoverRec;
     },
 
-    getShiftEvents: function() {
+    getShiftEvents: function () {
       const list = getStorage(KEYS.SHIFT_EVENTS, []);
       return Array.isArray(list) ? list : [];
     },
 
-    saveShiftEventToCloud: async function(evt) {
+    saveShiftEventToCloud: async function (evt) {
       try {
         if (!evt || !this.adminProxyPost) return { ok: false, skipped: true };
         const res = await this.adminProxyPost('save_shift_event', evt);
@@ -1575,7 +1589,7 @@
       }
     },
 
-    syncShiftEventsFromCloud: async function() {
+    syncShiftEventsFromCloud: async function () {
       try {
         if (!this.adminProxyGet) return { ok: false, skipped: true };
         const data = await this.adminProxyGet('get_shift_events');
@@ -1594,7 +1608,7 @@
       }
     },
 
-    _reconcileShiftFromEvents: function(events) {
+    _reconcileShiftFromEvents: function (events) {
       if (!Array.isArray(events) || events.length === 0) return;
       const asc = events.slice().sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
       let active = this.getActiveShift();
@@ -1694,7 +1708,7 @@
       if (activeChanged) setStorage(KEYS.ACTIVE_SHIFT, active);
     },
 
-    formatPaymentDisplay: function(method) {
+    formatPaymentDisplay: function (method) {
       const raw = String(method || 'Cash').trim();
       const low = raw.toLowerCase();
       if (low === 'cash' || low.includes('tunai')) return 'Tunai';
@@ -1704,7 +1718,7 @@
       return raw.replace(/\s*\(iPay88\)/gi, '').trim() || 'Tunai';
     },
 
-    syncCloudTransactionsFromRows: function(bookings) {
+    syncCloudTransactionsFromRows: function (bookings) {
       if (!Array.isArray(bookings) || bookings.length === 0) return false;
       const localTxs = this.getTransactions();
       const existingIds = new Set(localTxs.map(t => t.receiptNumber || t.id));
@@ -1793,8 +1807,8 @@
           customerId: null,
           customerName: b.guestName || 'Walk-In Guest',
           customerPhone: b.guestPhone || '-',
-          barberId: barber ? barber.id : 'barber-jay',
-          barberName: barber ? barber.name : (rawBarber || 'Jay'),
+          barberId: barber ? barber.id : 'barber-aden',
+          barberName: barber ? barber.name : (rawBarber || 'Aden'),
           items: parsedItems,
           subtotal: totalNum,
           discount: 0,
@@ -1822,11 +1836,11 @@
       return hasNewTx;
     },
 
-    getShiftHistory: function() {
+    getShiftHistory: function () {
       return getStorage(KEYS.SHIFTS, []);
     },
     // Staff attendance and commission accounting
-    getStaff: function() {
+    getStaff: function () {
       let list = getStorage(KEYS.STAFF, SEED_STAFF);
       let changed = false;
       list.forEach(s => {
@@ -1840,7 +1854,7 @@
     },
 
     // SOP #12: Clock-in untuk semua peran (Barber 09:30, Bellboy 10:30, Cashier 09:00/14:00 rotasi mingguan) + Late flag
-    getIsoWeekNumber: function(dateObj) {
+    getIsoWeekNumber: function (dateObj) {
       const d = dateObj ? new Date(dateObj.getTime()) : new Date();
       d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
@@ -1848,12 +1862,12 @@
       return 1 + Math.round(((d.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
     },
 
-    getShiftRotationOverrides: function() {
+    getShiftRotationOverrides: function () {
       const raw = getStorage(KEYS.SHIFT_ROTATION, {});
       return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
     },
 
-    setShiftScheduleOverride: function(usernameOrId, startHHMM) {
+    setShiftScheduleOverride: function (usernameOrId, startHHMM) {
       const key = String(usernameOrId || '').trim().toLowerCase();
       if (!key) return;
       const map = this.getShiftRotationOverrides();
@@ -1864,7 +1878,7 @@
       return map;
     },
 
-    getScheduledStartForAccount: function(accOrId, dateObj) {
+    getScheduledStartForAccount: function (accOrId, dateObj) {
       const d = dateObj || new Date();
       const overrides = this.getShiftRotationOverrides();
       const acc = (typeof accOrId === 'object' && accOrId) ? accOrId : (() => {
@@ -1889,7 +1903,7 @@
       return '09:00';
     },
 
-    getAllClockableMembers: function() {
+    getAllClockableMembers: function () {
       const accounts = (this.getAccounts() || []).filter(a => a && a.active !== false && ['Barber', 'Cashier', 'Bellboy'].includes(a.role));
       const staff = this.getStaff() || [];
       const logs = this.getAttendanceLogs() || [];
@@ -1941,12 +1955,12 @@
       });
     },
 
-    getAttendanceLogs: function() {
+    getAttendanceLogs: function () {
       const list = getStorage(KEYS.ATTENDANCE, []);
       return Array.isArray(list) ? list : [];
     },
 
-    pushAttendanceToCloud: async function(record) {
+    pushAttendanceToCloud: async function (record) {
       try {
         if (!record || !this.adminProxyPost) return { ok: false, skipped: true };
         const res = await this.adminProxyPost('log_attendance', {
@@ -1970,7 +1984,7 @@
       }
     },
 
-    syncAttendanceFromCloud: async function() {
+    syncAttendanceFromCloud: async function () {
       try {
         if (!this.adminProxyGet) return { ok: false, skipped: true };
         const data = await this.adminProxyGet('get_attendance');
@@ -2012,7 +2026,7 @@
       }
     },
 
-    toggleClockIn: function(staffIdOrUsername) {
+    toggleClockIn: function (staffIdOrUsername) {
       const key = String(staffIdOrUsername || '').trim();
       if (!key) return null;
       let staff = getStorage(KEYS.STAFF, []);
@@ -2104,7 +2118,7 @@
       });
     },
 
-    getCommissionReport: function(period) {
+    getCommissionReport: function (period) {
       // Periode: 'today', 'week', 'month', 'all'
       const transactions = getStorage(KEYS.TRANSACTIONS, []);
       const staffList = this.getStaff();
@@ -2180,7 +2194,7 @@
       return Object.values(summary);
     },
     // Analytics and business reporting
-    getAnalyticsOverview: function() {
+    getAnalyticsOverview: function () {
       const txs = getStorage(KEYS.TRANSACTIONS, []);
       const customers = getStorage(KEYS.CUSTOMERS, []);
       const now = new Date();
@@ -2237,7 +2251,7 @@
         hourlyBusy: hourlyBusy
       };
     },
-    getConfig: function() {
+    getConfig: function () {
       const cfg = getStorage(KEYS.CONFIG, {
         branchName: "Greenwood Barbers (Kota Baru Parahyangan)",
         branchId: DEFAULT_BRANCH_ID,
@@ -2255,7 +2269,7 @@
       return cfg;
     },
 
-    saveConfig: function(updates) {
+    saveConfig: function (updates) {
       let cfg = this.getConfig();
       cfg = Object.assign(cfg, updates);
       setStorage(KEYS.CONFIG, cfg);
@@ -2263,7 +2277,7 @@
       return cfg;
     },
 
-    setActiveRole: function(newRole) {
+    setActiveRole: function (newRole) {
       let cfg = this.getConfig();
       cfg.activeRole = newRole;
       setStorage(KEYS.CONFIG, cfg);
@@ -2271,7 +2285,7 @@
       return cfg;
     },
     // Role-based access control
-    getRolePermissions: function() {
+    getRolePermissions: function () {
       const stored = getStorage(KEYS.ROLES, null);
       if (!stored) {
         setStorage(KEYS.ROLES, DEFAULT_ROLE_PERMISSIONS);
@@ -2308,12 +2322,12 @@
       return stored;
     },
 
-    getRoleDetails: function(roleId) {
+    getRoleDetails: function (roleId) {
       const all = this.getRolePermissions();
       return all[roleId] || DEFAULT_ROLE_PERMISSIONS[roleId] || null;
     },
 
-    saveRolePermissions: function(roleId, newPermissions) {
+    saveRolePermissions: function (roleId, newPermissions) {
       const all = this.getRolePermissions();
       if (all[roleId]) {
         all[roleId].permissions = Object.assign({}, all[roleId].permissions, newPermissions);
@@ -2323,7 +2337,7 @@
       return all[roleId];
     },
 
-    resetRolePermissionsToDefault: function(roleId) {
+    resetRolePermissionsToDefault: function (roleId) {
       const all = this.getRolePermissions();
       if (DEFAULT_ROLE_PERMISSIONS[roleId]) {
         all[roleId] = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS[roleId]));
@@ -2333,7 +2347,7 @@
       return all[roleId];
     },
 
-    getActiveRole: function() {
+    getActiveRole: function () {
       if (typeof sessionStorage !== 'undefined') {
         const sRole = sessionStorage.getItem('greenwood_authenticated_role');
         if (sRole) return sRole;
@@ -2341,28 +2355,28 @@
       return this.getConfig().activeRole || "Owner";
     },
 
-    isSuperAdmin: function() {
+    isSuperAdmin: function () {
       return this.getActiveRole() === 'Owner';
     },
 
-    getActiveBarberId: function() {
+    getActiveBarberId: function () {
       if (typeof sessionStorage !== 'undefined') {
         const s = sessionStorage.getItem('greenwood_active_barber_id');
         if (s) return s;
       }
-      return 'barber-jay';
+      return 'barber-aden';
     },
 
-    getActiveBarberName: function() {
+    getActiveBarberName: function () {
       if (typeof sessionStorage !== 'undefined') {
         const s = sessionStorage.getItem('greenwood_active_barber_name');
         if (s) return s;
       }
       const staff = this.getStaff().find(x => x.id === this.getActiveBarberId());
-      return staff ? staff.name : 'Jay';
+      return staff ? staff.name : 'Aden';
     },
 
-    setActiveBarber: function(barberId, barberName) {
+    setActiveBarber: function (barberId, barberName) {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem('greenwood_active_barber_id', barberId);
         if (barberName) {
@@ -2371,18 +2385,18 @@
       }
     },
 
-    getBarberPins: function() {
+    getBarberPins: function () {
       return getStorage(KEYS.BARBER_PINS, DEFAULT_BARBER_PINS);
     },
 
-    saveBarberPins: function(pins) {
+    saveBarberPins: function (pins) {
       const cur = this.getBarberPins();
       const updated = Object.assign({}, cur, pins);
       setStorage(KEYS.BARBER_PINS, updated);
       return updated;
     },
 
-    getRolePins: function() {
+    getRolePins: function () {
       let pins = getStorage(KEYS.ROLE_PINS, null);
       if (!pins) {
         const legacyPin = localStorage.getItem('greenwood_ledger_passkey_v1');
@@ -2395,7 +2409,7 @@
       return pins;
     },
 
-    saveRolePins: function(pins) {
+    saveRolePins: function (pins) {
       const current = this.getRolePins();
       const updated = Object.assign({}, current, pins);
       setStorage(KEYS.ROLE_PINS, updated);
@@ -2409,17 +2423,17 @@
     // =========================================================================
     // 9 INDIVIDUAL PRIVATE ACCOUNTS (USERNAME + SHA-256 HASHED PIN)
     // =========================================================================
-    hashPinForUsername: function(username, pin) {
+    hashPinForUsername: function (username, pin) {
       return hashAccountPin(username, pin);
     },
 
-    getAccounts: function() {
+    getAccounts: function () {
       let list = getStorage(KEYS.ACCOUNTS, null);
       if (!Array.isArray(list) || list.length === 0) {
         list = buildDefaultAccounts();
         setStorage(KEYS.ACCOUNTS, list);
       }
-      const filtered = list.filter(a => a && a.username !== 'barber4' && a.username !== 'barber5');
+      const filtered = list.filter(a => a && a.username !== 'barber5');
       if (filtered.length !== list.length) {
         setStorage(KEYS.ACCOUNTS, filtered);
         return filtered;
@@ -2427,7 +2441,7 @@
       return list;
     },
 
-    saveAccounts: function(accounts, skipCloudPush) {
+    saveAccounts: function (accounts, skipCloudPush) {
       if (!Array.isArray(accounts)) return [];
       setStorage(KEYS.ACCOUNTS, accounts);
       if (!skipCloudPush) {
@@ -2436,17 +2450,17 @@
       return accounts;
     },
 
-    getActiveAccount: function() {
+    getActiveAccount: function () {
       try {
         if (typeof sessionStorage !== 'undefined') {
           const raw = sessionStorage.getItem(KEYS.ACTIVE_ACCOUNT_SESSION);
           if (raw) return JSON.parse(raw);
         }
-      } catch (e) {}
+      } catch (e) { }
       return null;
     },
 
-    setActiveAccount: function(acc) {
+    setActiveAccount: function (acc) {
       if (!acc) return;
       const safeAcc = {
         username: acc.username,
@@ -2462,24 +2476,24 @@
           sessionStorage.setItem(KEYS.ACTIVE_ACCOUNT_SESSION, JSON.stringify(safeAcc));
           sessionStorage.setItem('greenwood_authenticated_role', safeAcc.role);
         }
-      } catch (e) {}
+      } catch (e) { }
       this.setActiveRole(safeAcc.role);
       if (safeAcc.role === 'Barber' && safeAcc.barberId) {
         this.setActiveBarber(safeAcc.barberId, safeAcc.displayName);
       }
     },
 
-    clearActiveAccount: function() {
+    clearActiveAccount: function () {
       try {
         if (typeof sessionStorage !== 'undefined') {
           sessionStorage.removeItem(KEYS.ACTIVE_ACCOUNT_SESSION);
           sessionStorage.removeItem('greenwood_authenticated_role');
           sessionStorage.removeItem(AUTH_TOKEN_KEY);
         }
-      } catch (e) {}
+      } catch (e) { }
     },
 
-    getActiveActorLabel: function() {
+    getActiveActorLabel: function () {
       const acc = this.getActiveAccount();
       if (acc && acc.username) {
         return `${acc.displayName || acc.role} (@${acc.username})`;
@@ -2487,25 +2501,25 @@
       return this.getActiveRole() || 'Owner';
     },
 
-    getSecurityApiBase: function() {
+    getSecurityApiBase: function () {
       return getSecurityApiBaseUrl();
     },
 
-    getAuthToken: function() {
+    getAuthToken: function () {
       return getSessionAuthToken();
     },
 
-    setAuthToken: function(token) {
+    setAuthToken: function (token) {
       try {
         if (typeof sessionStorage !== 'undefined') {
           if (token) sessionStorage.setItem(AUTH_TOKEN_KEY, String(token));
           else sessionStorage.removeItem(AUTH_TOKEN_KEY);
         }
-      } catch (e) {}
+      } catch (e) { }
     },
 
     // SERVER-SIDE AUTHENTICATION (Vercel /api/auth-login -> HMAC-SHA256 Signed 12h Session Token)
-    authenticateAccountServer: async function(username, enteredPin) {
+    authenticateAccountServer: async function (username, enteredPin) {
       const cleanUser = String(username || '').trim().toLowerCase();
       const cleanPin = String(enteredPin || '').trim();
       if (!cleanUser || !cleanPin) {
@@ -2539,7 +2553,7 @@
     },
 
     // SERVER-SIDE SESSION VERIFICATION (Anti DevTools sessionStorage spoofing!)
-    verifyServerSession: async function() {
+    verifyServerSession: async function () {
       const token = getSessionAuthToken();
       if (!token || typeof fetch === 'undefined') {
         this.clearActiveAccount();
@@ -2563,7 +2577,7 @@
       }
     },
 
-    adminProxyGet: async function(action, queryParams) {
+    adminProxyGet: async function (action, queryParams) {
       const token = getSessionAuthToken();
       if (!token || typeof fetch === 'undefined') return null;
       const qs = new URLSearchParams(Object.assign({ action, t: String(Date.now()) }, queryParams || {}));
@@ -2577,7 +2591,7 @@
       return res.json().catch(() => null);
     },
 
-    adminProxyPost: async function(action, payload) {
+    adminProxyPost: async function (action, payload) {
       const token = getSessionAuthToken();
       if (!token || typeof fetch === 'undefined') return null;
       const res = await fetch(`${getSecurityApiBaseUrl()}/api/admin-proxy`, {
@@ -2596,11 +2610,11 @@
     },
 
     // Deprecated client-only helper: kept strictly returning error so no caller can bypass server auth
-    authenticateAccount: function() {
+    authenticateAccount: function () {
       return { ok: false, error: 'Gunakan autentikasi server (authenticateAccountServer).' };
     },
 
-    updateAccount: function(username, patch) {
+    updateAccount: function (username, patch) {
       if (!this.isSuperAdmin()) {
         return { ok: false, error: 'Hanya Owner (Super Admin) yang dapat mengubah akun staf.' };
       }
@@ -2664,7 +2678,7 @@
       return { ok: true, account: acc };
     },
 
-    mergeCloudAccounts: function(cloudAccounts) {
+    mergeCloudAccounts: function (cloudAccounts) {
       if (!Array.isArray(cloudAccounts) || cloudAccounts.length === 0) return this.getAccounts();
       const local = this.getAccounts();
       const byUser = new Map();
@@ -2672,7 +2686,7 @@
       cloudAccounts.forEach(ca => {
         if (!ca || !ca.username) return;
         const key = String(ca.username).trim().toLowerCase();
-        if (key === 'barber4' || key === 'barber5') return; // Retired standby slots (3 chairs only per SOP #8)
+        if (key === 'barber5') return; // Retired standby slot (4 active chairs: Aden, Ardi, Dio, Ridwan)
         const ex = byUser.get(key);
         const caTime = Date.parse(ca.updatedAt || '') || 0;
         const exTime = ex ? (Date.parse(ex.updatedAt || '') || 0) : 0;
@@ -2698,7 +2712,7 @@
     },
 
     // Kept for backward compatibility; strictly blocks generic 0000/1010 shared PINs
-    verifyPinAndGetRole: function(enteredPin, username) {
+    verifyPinAndGetRole: function (enteredPin, username) {
       if (username) {
         const res = this.authenticateAccount(username, enteredPin);
         return res.ok ? res.account.role : null;
@@ -2706,14 +2720,14 @@
       return null;
     },
 
-    verifyRolePin: function(role, enteredPin) {
+    verifyRolePin: function (role, enteredPin) {
       if (!enteredPin || !role) return false;
       const clean = String(enteredPin).trim();
       const accounts = this.getAccounts().filter(a => a.role === role && a.active !== false);
       return accounts.some(a => hashAccountPin(a.username, clean) === a.pinHash);
     },
 
-    hasPermission: function(permKey, roleOverride) {
+    hasPermission: function (permKey, roleOverride) {
       const role = roleOverride || this.getActiveRole();
       if (role === 'Owner') return true;
       const all = this.getRolePermissions();
@@ -2722,7 +2736,7 @@
       if (roleObj.isSuperAdmin) return true;
       return !!(roleObj.permissions && roleObj.permissions[permKey]);
     },
-    logActivity: function(action, details, category) {
+    logActivity: function (action, details, category) {
       let logs = getStorage(KEYS.LOGS, []);
       const acc = this.getActiveAccount();
       const actorLabel = this.getActiveActorLabel();
@@ -2742,12 +2756,12 @@
       setStorage(KEYS.LOGS, logs);
     },
 
-    getActivityLogs: function(limit) {
+    getActivityLogs: function (limit) {
       const logs = getStorage(KEYS.LOGS, []);
       return limit ? logs.slice(0, limit) : logs;
     },
     // Google Calendar API sandbox simulation
-    getSandboxState: function() {
+    getSandboxState: function () {
       return getStorage(KEYS.SANDBOX, {
         enabled: false,
         mockDelayMs: 600,
@@ -2758,20 +2772,20 @@
       });
     },
 
-    setSandboxState: function(state) {
+    setSandboxState: function (state) {
       setStorage(KEYS.SANDBOX, state);
       this.logActivity("Konfigurasi Sandbox", `Mode simulasi API diatur: ${state.enabled ? 'AKTIF (Sandbox)' : 'NON-AKTIF (Live Webhook)'}`);
       return state;
     },
 
-// ==========================================
+    // ==========================================
     // CLIENT SPEC: GUEST CARD (KARTU TAMU) & UU PDP
     // ==========================================
 
     /**
      * Buka Kartu Tamu 4-Zona terstruktur dengan isolasi peran & UU PDP
      */
-    getGuestCard: function(customerId, requesterRole, requesterBarberId) {
+    getGuestCard: function (customerId, requesterRole, requesterBarberId) {
       const cust = this.getCustomerById(customerId);
       if (!cust) return null;
 
@@ -2864,7 +2878,7 @@
         hospitality: cust.hospitality || {
           drinkPreference: "Air Mineral / Kopi Hitam",
           chatPreference: "quiet",
-          preferredBarber: cust.lastBarber || "Jay",
+          preferredBarber: cust.lastBarber || "Aden",
           sensitivities: "Tidak ada keluhan alergi",
           specialNotes: ""
         },
@@ -2896,7 +2910,7 @@
     /**
      * Fitur 1-Tap 'Repeat Last Cut': Mengkopi resep kunjungan sebelumnya ke sesi hari ini
      */
-    repeatLastCut: function(customerId) {
+    repeatLastCut: function (customerId) {
       const card = this.getGuestCard(customerId);
       if (!card || !card.lastCut) return null;
 
@@ -2910,7 +2924,7 @@
     /**
      * Ambil ringkasan Detail Potongan (Cut Record) terakhir pelanggan secara konsisten
      */
-    getLatestCutSummary: function(customerOrId) {
+    getLatestCutSummary: function (customerOrId) {
       const cust = (typeof customerOrId === 'string') ? this.getCustomerById(customerOrId) : customerOrId;
       if (!cust || !Array.isArray(cust.visitHistory)) return null;
       for (let i = 0; i < cust.visitHistory.length; i++) {
@@ -2933,7 +2947,7 @@
     /**
      * Simpan Resep Pangkas (Cut Record) ke Kunjungan Tertentu
      */
-    saveCutRecord: function(customerId, visitId, cutRecordData) {
+    saveCutRecord: function (customerId, visitId, cutRecordData) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
       if (idx === -1) return null;
@@ -2952,7 +2966,7 @@
           date: nowStr,
           receiptId: '',
           barberName: this.getActiveBarberName() || 'Barber',
-          barberId: this.getActiveBarberId() || 'barber-jay',
+          barberId: this.getActiveBarberId() || 'barber-aden',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
           total: 0,
@@ -3052,7 +3066,7 @@
       return best;
     },
 
-    savePhotoAngle: function(customerId, angle, photoDataUrl) {
+    savePhotoAngle: function (customerId, angle, photoDataUrl) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
       if (idx === -1) return false;
@@ -3068,7 +3082,7 @@
           date: nowStr,
           receiptId: '',
           barberName: this.getActiveBarberName() || 'Barber',
-          barberId: this.getActiveBarberId() || 'barber-jay',
+          barberId: this.getActiveBarberId() || 'barber-aden',
           chair: 'Kursi 1',
           serviceName: 'The Cut',
           total: 0,
@@ -3133,7 +3147,7 @@
     /**
      * Catat Persetujuan Foto UU PDP (Undang-Undang No 27 Tahun 2022)
      */
-    recordPhotoConsent: function(customerId, consentData) {
+    recordPhotoConsent: function (customerId, consentData) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
       if (idx === -1) return null;
@@ -3144,7 +3158,7 @@
         portfolioUse: Boolean(consentData.portfolioUse),
         agreedAt: new Date().toISOString(),
         wordingVersion: "UU-PDP-2026.1",
-        agreedWithStaffId: this.getActiveBarberId() || 'barber-jay',
+        agreedWithStaffId: this.getActiveBarberId() || 'barber-aden',
         withdrawnDate: null
       };
 
@@ -3159,7 +3173,7 @@
     /**
      * Cabut Persetujuan UU PDP & Hapus Semua Foto Permanen (Deleted, not hidden)
      */
-    withdrawPhotoConsent: function(customerId) {
+    withdrawPhotoConsent: function (customerId) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
       if (idx === -1) return null;
@@ -3195,7 +3209,7 @@
     /**
      * Hapus Foto Pangkas Spesifik (Manager / Owner dengan audit log wajib)
      */
-    
+
     /**
      * Kebijakan Retensi Permanen Greenwood: Foto di Kartu Tamu TIDAK pernah dihapus otomatis.
      */
@@ -3206,7 +3220,7 @@
     /**
      * Catatan Handover (Pilihan Sadar Barber Langganan saat Digantikan Rekan)
      */
-    saveHandoverNote: function(customerId, handoverText) {
+    saveHandoverNote: function (customerId, handoverText) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
       if (!cust) return false;
@@ -3251,7 +3265,7 @@
       return true;
     },
 
-    deleteHandoverNote: function(customerId, reason) {
+    deleteHandoverNote: function (customerId, reason) {
       const role = this.getActiveRole();
       if (role !== 'Owner' && role !== 'Manager') return false;
       const list = getStorage(KEYS.CUSTOMERS, []);
@@ -3285,7 +3299,7 @@
     /**
      * KPI No-Show dan Pembatalan Terlambat (100% real data, 0 saat kosong)
      */
-    getNoShowAndLostMinutesStats: function() {
+    getNoShowAndLostMinutesStats: function () {
       const bookings = (window.GreenwoodBookingStore && window.GreenwoodBookingStore.getBookings)
         ? (window.GreenwoodBookingStore.getBookings() || [])
         : [];
@@ -3303,7 +3317,7 @@
     /**
      * KPI Tamu Baru Berdasarkan Sumber (100% real data dari CRM)
      */
-    getNewGuestsBySourceStats: function() {
+    getNewGuestsBySourceStats: function () {
       const customers = getStorage(KEYS.CUSTOMERS, []);
       if (customers.length === 0) {
         return [
@@ -3327,7 +3341,7 @@
       ];
     },
 
-    deleteCutPhotos: function(customerId, visitId, reason) {
+    deleteCutPhotos: function (customerId, visitId, reason) {
       const role = this.getActiveRole();
       if (role !== 'Owner' && role !== 'Manager') {
         alert("Akses Ditolak: Hanya Store Manager dan Owner yang berwenang menghapus foto pangkas.");
@@ -3356,7 +3370,7 @@
     // =========================================================================
     // ANTI-RISK SCANNER & OWNER/MANAGER MODERATION FOR GUEST CARD NOTES
     // =========================================================================
-    scanNoteRisk: function(text) {
+    scanNoteRisk: function (text) {
       const raw = String(text || '');
       const lower = raw.toLowerCase();
       if (!lower.trim()) {
@@ -3428,7 +3442,7 @@
     /**
      * Tambah Catatan Obrolan 3-Layer (Append-Only untuk Barber; risiko otomatis terdeteksi & dilaporkan)
      */
-    addConversationNote: function(customerId, noteData) {
+    addConversationNote: function (customerId, noteData) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const idx = list.findIndex(c => c.id === customerId);
       if (idx === -1) return null;
@@ -3498,7 +3512,7 @@
     /**
      * Edit Catatan Obrolan Barber — KHUSUS OWNER & MANAGER (tercatat sebelum & sesudah di Audit Trail)
      */
-    editConversationNote: function(customerId, noteId, newText, reason) {
+    editConversationNote: function (customerId, noteId, newText, reason) {
       const role = this.getActiveRole();
       if (role !== 'Owner' && role !== 'Manager') {
         return { ok: false, error: 'Akses Ditolak: Hanya Owner dan Store Manager yang berwenang mengedit catatan tamu.' };
@@ -3547,7 +3561,7 @@
     /**
      * Hapus Catatan Obrolan Barber — KHUSUS OWNER & MANAGER (simpan tombstone agar tidak muncul ulang dari cloud)
      */
-    deleteConversationNote: function(customerId, noteId, reason) {
+    deleteConversationNote: function (customerId, noteId, reason) {
       const role = this.getActiveRole();
       if (role !== 'Owner' && role !== 'Manager') {
         return { ok: false, error: 'Akses Ditolak: Hanya Owner dan Store Manager yang berwenang menghapus catatan tamu.' };
@@ -3589,7 +3603,7 @@
     /**
      * Daftar seluruh catatan berisiko aktif lintas semua pelanggan (untuk dashboard monitoring Owner & Manager)
      */
-    getFlaggedNotesSummary: function() {
+    getFlaggedNotesSummary: function () {
       const role = this.getActiveRole();
       if (role !== 'Owner' && role !== 'Manager') return [];
       const customers = getStorage(KEYS.CUSTOMERS, []);
@@ -3648,7 +3662,7 @@
     /**
      * Tandai Selesai Pengingat 'Ask About' Follow-Up
      */
-    markFollowUpDone: function(customerId, noteId) {
+    markFollowUpDone: function (customerId, noteId) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
       if (!cust || !cust.conversationNotes) return false;
@@ -3668,7 +3682,7 @@
     /**
      * Simpan Topik Rapport (Barber hanya boleh menambah; hapus hanya Owner & Manager)
      */
-    saveRapportTopics: function(customerId, topicsArray, reason) {
+    saveRapportTopics: function (customerId, topicsArray, reason) {
       const role = this.getActiveRole();
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
@@ -3714,7 +3728,7 @@
     // =========================================================================
     // HYBRID CLOUD SYNC (GOOGLE SHEETS: Staff_Accounts, Guest_Cards, Moderation_Audit)
     // =========================================================================
-    pushAccountsToCloud: function(accounts) {
+    pushAccountsToCloud: function (accounts) {
       if (typeof fetch === 'undefined') return;
       const list = (accounts || this.getAccounts()).map(a => ({
         username: a.username,
@@ -3730,11 +3744,11 @@
         updatedBy: a.updatedBy || this.getActiveActorLabel()
       }));
       try {
-        this.adminProxyPost('sync_accounts', { accounts: list }).catch(() => {});
-      } catch (e) {}
+        this.adminProxyPost('sync_accounts', { accounts: list }).catch(() => { });
+      } catch (e) { }
     },
 
-    pushGuestCardToCloud: function(customer) {
+    pushGuestCardToCloud: function (customer) {
       if (typeof fetch === 'undefined' || !customer || !customer.id) return Promise.resolve({ ok: false, skipped: true });
       const clone = JSON.parse(JSON.stringify(customer));
       // Hindari duplikasi base64 pada avatarUrl (Zona 1 otomatis memakai photos.front kunjungan terbaru)
@@ -3785,7 +3799,7 @@
       }
     },
 
-    pushModerationEventToCloud: function(evt) {
+    pushModerationEventToCloud: function (evt) {
       if (typeof fetch === 'undefined' || !evt) return;
       try {
         this.adminProxyPost('log_moderation_event', {
@@ -3793,11 +3807,11 @@
             actorLabel: this.getActiveActorLabel(),
             timestampIso: new Date().toISOString()
           }, evt)
-        }).catch(() => {});
-      } catch (e) {}
+        }).catch(() => { });
+      } catch (e) { }
     },
 
-    mergeCloudGuestCards: function(cloudCards) {
+    mergeCloudGuestCards: function (cloudCards) {
       if (!Array.isArray(cloudCards) || cloudCards.length === 0) return getStorage(KEYS.CUSTOMERS, []);
       const local = getStorage(KEYS.CUSTOMERS, []);
       const byId = new Map();
@@ -3876,7 +3890,7 @@
       return merged;
     },
 
-    syncAccountsAndCardsFromCloud: function() {
+    syncAccountsAndCardsFromCloud: function () {
       if (typeof fetch === 'undefined' || !getSessionAuthToken()) return Promise.resolve({ accounts: false, cards: false });
       const pAcc = this.adminProxyGet('get_accounts')
         .then(res => {
@@ -3929,7 +3943,7 @@
       }
     },
 
-    getPgConfig: function() {
+    getPgConfig: function () {
       const cfg = this.getConfig() || {};
       const env = cfg.pgEnvironment || 'sandbox';
       const defaultApiBase = 'https://website-booking-barber.vercel.app';
@@ -3947,7 +3961,7 @@
       };
     },
 
-    savePgConfig: function(patch) {
+    savePgConfig: function (patch) {
       if (!this.isSuperAdmin()) {
         return { ok: false, error: 'Hanya Owner yang berwenang mengubah konfigurasi Payment Gateway.' };
       }
@@ -3963,11 +3977,11 @@
       return { ok: true, config: this.getPgConfig() };
     },
 
-    getPgTransactions: function() {
+    getPgTransactions: function () {
       return getStorage(KEYS.PG_TRANSACTIONS, []);
     },
 
-    _normalizePgStatusVal: function(rawStatus) {
+    _normalizePgStatusVal: function (rawStatus) {
       const s = String(rawStatus === null || rawStatus === undefined ? 'PENDING' : rawStatus).trim().toUpperCase();
       if (s === '1' || s === '00' || s === 'SUCCESS' || s === 'SETTLEMENT' || s === 'CAPTURE' || s === 'PAID') return 'PAID';
       if (s === '6' || s === 'PENDING' || s === 'WAITING' || s === 'PAYMENT PENDING' || s === 'PAYMENT IN PROGRESS') return 'PENDING';
@@ -3983,7 +3997,7 @@
      *  - va     -> "Payment Request - Virtual Account (Seamless)" (PaymentId: 140/61/119/9/112, RequestType: SEAMLESS)
      *  - qris   -> "Payment Request - QRIS (Seamless)"           (PaymentId: 120/141, RequestType: QRCustomerScan)
      */
-    initiateIpay88Checkout: async function(opts) {
+    initiateIpay88Checkout: async function (opts) {
       const params = opts || {};
       const pgCfg = this.getPgConfig();
       const chKey = ['credit', 'va', 'qris'].includes(String(params.channel || '').toLowerCase())
@@ -4088,7 +4102,7 @@
       };
     },
 
-    upsertPgTransaction: function(rec, pushToCloud) {
+    upsertPgTransaction: function (rec, pushToCloud) {
       if (!rec || !(rec.orderId || rec.RefNo || rec.refNo)) return null;
       const cleanOid = String(rec.orderId || rec.RefNo || rec.refNo).trim();
       const normStatus = this._normalizePgStatusVal(rec.status !== undefined ? rec.status : (rec.TransactionStatus !== undefined ? rec.TransactionStatus : 'PENDING'));
@@ -4288,8 +4302,8 @@
 
       if (pushToCloud && typeof fetch !== 'undefined') {
         try {
-          this.adminProxyPost('pg_callback_sync', { record: merged }).catch(() => {});
-        } catch (e) {}
+          this.adminProxyPost('pg_callback_sync', { record: merged }).catch(() => { });
+        } catch (e) { }
       }
 
       // Broadcast event HANYA saat status benar-benar berubah atau ada sesi/tx/CRM yang ikut diperbarui (cegah spam re-render saat cloud sync!)
@@ -4306,19 +4320,19 @@
               receiptNumber: matchedReceiptForStop
             }
           }));
-        } catch (e) {}
+        } catch (e) { }
       }
 
       return merged;
     },
 
     // Alias aman agar panggilan lama checkPgStatus(orderId) tetap terhubung ke checkPgTransactionStatus
-    checkPgStatus: async function(orderIdOrOpts) {
+    checkPgStatus: async function (orderIdOrOpts) {
       const opts = (typeof orderIdOrOpts === 'string') ? { orderId: orderIdOrOpts } : (orderIdOrOpts || {});
       return this.checkPgTransactionStatus(opts);
     },
 
-    checkPgTransactionStatus: async function(opts) {
+    checkPgTransactionStatus: async function (opts) {
       const params = opts || {};
       const orderId = String(params.orderId || '').trim();
       if (!orderId) return { ok: false, error: 'Masukkan RefNo / Order ID PG terlebih dahulu.' };
@@ -4379,7 +4393,7 @@
             this.logActivity('Cek Status PG', `RefNo ${orderId} (${saved.provider.toUpperCase()}) -> ${saved.status} (Google Sheets PG Vault).`, 'shift');
             return { ok: true, source: 'google_sheets_pg_vault', record: saved };
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // 3. Offline / Local Vault Fallback
@@ -4405,7 +4419,7 @@
       };
     },
 
-    simulatePgCallback: async function(opts) {
+    simulatePgCallback: async function (opts) {
       const params = opts || {};
       const orderId = String(params.orderId || '').trim();
       if (!orderId) return { ok: false, error: 'RefNo / Order ID wajib diisi untuk simulasi callback.' };
@@ -4462,7 +4476,7 @@
             headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(ipay88CallbackPayload)
           });
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const saved = this.upsertPgTransaction(ipay88CallbackPayload, true);
@@ -4504,7 +4518,7 @@
       return { ok: true, record: saved };
     },
 
-    syncPgTransactionsFromCloud: function() {
+    syncPgTransactionsFromCloud: function () {
       if (typeof fetch === 'undefined' || !getSessionAuthToken()) return Promise.resolve(false);
       return this.adminProxyGet('get_pg_transactions')
         .then(res => {
@@ -4519,7 +4533,7 @@
     /**
      * Simpan Preferensi Hospitalitas Tamu
      */
-    saveHospitalityPreferences: function(customerId, hospitalityData) {
+    saveHospitalityPreferences: function (customerId, hospitalityData) {
       const list = getStorage(KEYS.CUSTOMERS, []);
       const cust = list.find(c => c.id === customerId);
       if (!cust) return false;
@@ -4540,11 +4554,11 @@
      * Heatmap Utilisasi Kursi (Chair Utilisation: Day x Hour)
      * Mengukur porsi menit kursi yang terpakai dari total kapasitas menit yang tersedia. Target: 65%.
      */
-    getChairUtilisationHeatmap: function() {
+    getChairUtilisationHeatmap: function () {
       const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
       const hours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-      const chairCount = 3; // 3 Active barber chairs (Jay, Aden, Nando)
-      const capacityMinutesPerHour = chairCount * 60; // 180 menit kapasitas 3 kursi/jam
+      const chairCount = 4; // 4 Active barber chairs (Aden, Ardi, Dio, Ridwan)
+      const capacityMinutesPerHour = chairCount * 60; // 240 menit kapasitas 4 kursi/jam
 
       // 100% real-data utilisation computed strictly from live bookings & POS transactions (0% when empty)
       const buckets = Array.from({ length: days.length }, () => Array(hours.length).fill(0));
@@ -4620,7 +4634,7 @@
     /**
      * Pendapatan vs Titik Impas (Break-even) — configurable oleh Owner (gainshare dihapus sesuai skema baru)
      */
-    getRevenueVsBreakEven: function() {
+    getRevenueVsBreakEven: function () {
       const an = this.getAnalyticsOverview();
       const cfg = this.getConfig();
       const currentRevenue = an.revenueThisMonth || 0;
@@ -4640,20 +4654,21 @@
      * Rasio Kelengkapan Kartu Tamu (Guest Card Completion Rate)
      * Dihitung dari kunjungan yang memiliki: nama gaya, guard samping, teknik atas, leher, verdict & foto depan+belakang
      */
-    getGuestCardCompletionStats: function() {
+    getGuestCardCompletionStats: function () {
       const customers = this.getCustomers();
       let totalVisits = 0;
       let completeVisits = 0;
       const barberMap = {
-        "Jay": { total: 0, complete: 0 },
         "Aden": { total: 0, complete: 0 },
-        "Nando": { total: 0, complete: 0 }
+        "Ardi": { total: 0, complete: 0 },
+        "Dio": { total: 0, complete: 0 },
+        "Ridwan": { total: 0, complete: 0 }
       };
 
       customers.forEach(c => {
         (c.visitHistory || []).forEach(v => {
           totalVisits++;
-          const barber = v.barberName || "Jay";
+          const barber = v.barberName || "Aden";
           if (!barberMap[barber]) barberMap[barber] = { total: 0, complete: 0 };
           barberMap[barber].total++;
 
@@ -4689,7 +4704,7 @@
     /**
      * Tiket Rata-Rata (Average Ticket) — target dapat diatur oleh Owner di Pengaturan
      */
-    getAverageTicketStats: function() {
+    getAverageTicketStats: function () {
       const txs = this.getTransactions ? this.getTransactions() : [];
       const cfg = this.getConfig();
       const targetAvgTicket = Math.max(0, Number(cfg.targetAvgTicket) || 0);
@@ -4712,7 +4727,7 @@
     /**
      * Penjualan Add-on per Tamu vs Target Rp 115,000
      */
-    getAddonPerGuestStats: function() {
+    getAddonPerGuestStats: function () {
       return {
         currentAddonAvg: 95000,
         targetAddonAvg: 115000,
@@ -4723,20 +4738,21 @@
     /**
      * Tingkat Rebooking Saat Checkout (Per Week, Per Barber)
      */
-    getRebookingStats: function() {
+    getRebookingStats: function () {
       const customers = this.getCustomers();
       let total = 0;
       let rebooked = 0;
       const barberMap = {
-        "Jay": { total: 0, rebooked: 0 },
         "Aden": { total: 0, rebooked: 0 },
-        "Nando": { total: 0, rebooked: 0 }
+        "Ardi": { total: 0, rebooked: 0 },
+        "Dio": { total: 0, rebooked: 0 },
+        "Ridwan": { total: 0, rebooked: 0 }
       };
 
       customers.forEach(c => {
         (c.visitHistory || []).forEach(v => {
           total++;
-          const barber = v.barberName || "Jay";
+          const barber = v.barberName || "Aden";
           if (!barberMap[barber]) barberMap[barber] = { total: 0, rebooked: 0 };
           barberMap[barber].total++;
 
@@ -4768,7 +4784,7 @@
       };
     },
 
-    simulateGoogleApiDispatch: function(payload) {
+    simulateGoogleApiDispatch: function (payload) {
       const state = this.getSandboxState();
       return new Promise((resolve) => {
         setTimeout(() => {
@@ -4781,7 +4797,7 @@
             whatsappStatus: state.mockWaSuccess ? "WhatsApp Sent (200 - SIMULATED)" : "WhatsApp Gateway Offline (SIMULATED WARNING)",
             notes: "Eksekusi berhasil disimulasikan di Sandbox tanpa memotong kuota gateway atau mengubah kalender produksi."
           };
-          
+
           state.lastSimulationPayload = payload;
           state.lastSimulationResponse = mockResponse;
           this.setSandboxState(state);
@@ -4793,9 +4809,9 @@
     },
 
     // =========================================================================
-    // MULTI-CHAIR OPEN BILLS ENGINE (3 KURSI BARBER PARALEL + WALK-IN/RETAIL)
+    // MULTI-CHAIR OPEN BILLS ENGINE (4 KURSI BARBER PARALEL + WALK-IN/RETAIL)
     // =========================================================================
-    getCatalogItems: function() {
+    getCatalogItems: function () {
       return [
         { id: "srv-cut", type: "service", name: "The Cut", price: 240000, duration: 50, desc: "Pangkas rambut utama, konsultasi cermin, keramas, handuk hangat & pijat leher-bahu." },
         { id: "srv-shave-trim", type: "service", name: "The Shave / Trim", price: 180000, duration: 30, desc: "Cukur bersih pisau lurus atau perapian janggut dengan handuk hangat & balsem." },
@@ -4813,11 +4829,11 @@
       ];
     },
 
-    getChairSlots: function() {
+    getChairSlots: function () {
       const accounts = this.getAccounts() || [];
       const activeBarbers = accounts.filter(a => a && a.role === 'Barber' && a.active !== false);
       const slots = [];
-      activeBarbers.slice(0, 3).forEach((a, idx) => {
+      activeBarbers.slice(0, 4).forEach((a, idx) => {
         const shortName = a.displayName && !a.displayName.startsWith('Slot Barber')
           ? a.displayName
           : (`Barber ${idx + 1}`);
@@ -4835,15 +4851,16 @@
       });
       if (slots.length === 0) {
         return [
-          { chairId: 'barber-jay', username: 'barber1', chairNumber: 1, chairLabel: 'Kursi #1', barberName: 'Jay', fullDisplayName: 'Jay', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
-          { chairId: 'barber-aden', username: 'barber2', chairNumber: 2, chairLabel: 'Kursi #2', barberName: 'Aden', fullDisplayName: 'Aden', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
-          { chairId: 'barber-nando', username: 'barber3', chairNumber: 3, chairLabel: 'Kursi #3', barberName: 'Nando', fullDisplayName: 'Nando', shiftLabel: '09:30 - 20:00', active: true, isStandby: false }
+          { chairId: 'barber-aden', username: 'barber1', chairNumber: 1, chairLabel: 'Kursi #1', barberName: 'Aden', fullDisplayName: 'Aden', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-ardi', username: 'barber2', chairNumber: 2, chairLabel: 'Kursi #2', barberName: 'Ardi', fullDisplayName: 'Ardi', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-dio', username: 'barber3', chairNumber: 3, chairLabel: 'Kursi #3', barberName: 'Dio', fullDisplayName: 'Dio', shiftLabel: '09:30 - 20:00', active: true, isStandby: false },
+          { chairId: 'barber-ridwan', username: 'barber4', chairNumber: 4, chairLabel: 'Kursi #4', barberName: 'Ridwan', fullDisplayName: 'Ridwan', shiftLabel: '09:30 - 20:00', active: true, isStandby: false }
         ];
       }
       return slots;
     },
 
-    matchesBarberBooking: function(booking, targetBarberId, targetBarberName) {
+    matchesBarberBooking: function (booking, targetBarberId, targetBarberName) {
       if (!booking) return false;
       const normTargetId = String(targetBarberId || '').toLowerCase().trim().replace(/^barber-/, '');
       const normTargetName = String(targetBarberName || '').toLowerCase().trim().split(' ')[0];
@@ -4857,14 +4874,14 @@
       return false;
     },
 
-    resolveChairIdForBooking: function(booking) {
+    resolveChairIdForBooking: function (booking) {
       const slots = this.getChairSlots();
-      if (!booking) return slots[0] ? slots[0].chairId : 'barber-jay';
+      if (!booking) return slots[0] ? slots[0].chairId : 'barber-aden';
       const matched = slots.find(s => this.matchesBarberBooking(booking, s.chairId, s.barberName));
-      return matched ? matched.chairId : (slots[0] ? slots[0].chairId : 'barber-jay');
+      return matched ? matched.chairId : (slots[0] ? slots[0].chairId : 'barber-aden');
     },
 
-    matchBookingItemsFromCatalog: function(booking) {
+    matchBookingItemsFromCatalog: function (booking) {
       const catalog = this.getCatalogItems();
       const items = [];
       if (!booking) return items;
@@ -4906,12 +4923,12 @@
       return items;
     },
 
-    getOpenBills: function() {
+    getOpenBills: function () {
       const raw = getStorage(KEYS.OPEN_BILLS, {});
       return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
     },
 
-    getOpenBill: function(chairId) {
+    getOpenBill: function (chairId) {
       const cid = String(chairId || 'walkin');
       const all = this.getOpenBills();
       if (all[cid]) return all[cid];
@@ -4919,8 +4936,8 @@
       return {
         chairId: cid,
         chairLabel: slot ? `${slot.chairLabel} · ${slot.barberName}` : 'Walk-In / Retail',
-        barberId: slot ? slot.chairId : 'barber-jay',
-        barberName: slot ? slot.barberName : 'Jay',
+        barberId: slot ? slot.chairId : 'barber-aden',
+        barberName: slot ? slot.barberName : 'Aden',
         bookingCode: '',
         status: 'READY',
         startedAt: null,
@@ -4940,7 +4957,7 @@
       };
     },
 
-    saveOpenBill: function(chairId, billData) {
+    saveOpenBill: function (chairId, billData) {
       const cid = String(chairId || 'walkin');
       const all = this.getOpenBills();
       const base = this.getOpenBill(cid);
@@ -4953,7 +4970,7 @@
       return merged;
     },
 
-    clearOpenBill: function(chairId) {
+    clearOpenBill: function (chairId) {
       const cid = String(chairId || 'walkin');
       const all = this.getOpenBills();
       delete all[cid];
@@ -4961,7 +4978,7 @@
       return this.getOpenBill(cid);
     },
 
-    openChairBillFromBooking: function(booking) {
+    openChairBillFromBooking: function (booking) {
       if (!booking) return null;
       const chairId = this.resolveChairIdForBooking(booking);
       const slot = this.getChairSlots().find(s => s.chairId === chairId);
@@ -4987,7 +5004,7 @@
         chairId: chairId,
         chairLabel: slot ? `${slot.chairLabel} · ${slot.barberName}` : (booking.assignedBarberName || booking.barberName || 'Barber'),
         barberId: chairId,
-        barberName: slot ? slot.barberName : (booking.assignedBarberName || booking.barberName || 'Jay'),
+        barberName: slot ? slot.barberName : (booking.assignedBarberName || booking.barberName || 'Aden'),
         bookingCode: booking.bookingCode || '',
         status: 'IN_PROGRESS',
         startedAt: Number(booking.startedAt) || (keepExisting ? existingBill.startedAt : null) || Date.now(),
@@ -5008,7 +5025,7 @@
       });
     },
 
-    syncOpenBillsFromBookings: function(bookings) {
+    syncOpenBillsFromBookings: function (bookings) {
       if (!Array.isArray(bookings)) return this.getOpenBills();
       const all = this.getOpenBills();
       let dirty = false;
@@ -5042,7 +5059,7 @@
       return this.getOpenBills();
     },
 
-    pushBookingSessionToCloud: function(booking, eventType) {
+    pushBookingSessionToCloud: function (booking, eventType) {
       if (!booking || !booking.bookingCode || typeof fetch === 'undefined') return;
       const action = (eventType === 'walkin') ? 'save_walkin_booking' : 'update_booking_session';
       const now = new Date();
@@ -5053,7 +5070,7 @@
         guestName: booking.guestName || 'Tamu',
         guestPhone: booking.guestPhone || '-',
         guestEmail: booking.guestEmail || '',
-        barberName: booking.assignedBarberName || booking.barberName || 'Jay',
+        barberName: booking.assignedBarberName || booking.barberName || 'Aden',
         dateKey: booking.dateKey || todayKey,
         timeSlot: booking.timeSlot || '10:00',
         serviceName: booking.packageName || booking.serviceName || 'The Cut',
@@ -5068,11 +5085,11 @@
         guestNotes: booking.guestNotes || ''
       };
       try {
-        this.adminProxyPost(action, payload).catch(() => {});
-      } catch (e) {}
+        this.adminProxyPost(action, payload).catch(() => { });
+      } catch (e) { }
     },
 
-    pushPosTransactionToCloud: function(txRecord) {
+    pushPosTransactionToCloud: function (txRecord) {
       if (!txRecord || typeof fetch === 'undefined') return;
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -5105,14 +5122,14 @@
         items: txRecord.items || []
       };
       try {
-        this.adminProxyPost('save_pos_transaction', payload).catch(() => {});
-      } catch (e) {}
+        this.adminProxyPost('save_pos_transaction', payload).catch(() => { });
+      } catch (e) { }
     },
 
     /**
      * Hitung tanggal default Rebooking (+21 hari ke depan, hindari hari Selasa libur operasional).
      */
-    getDefaultRebookDateKey: function(daysAhead) {
+    getDefaultRebookDateKey: function (daysAhead) {
       const d = new Date();
       d.setDate(d.getDate() + (Number(daysAhead) || 21));
       if (d.getDay() === 2) d.setDate(d.getDate() + 1); // Skip Tuesday (tutup)
@@ -5123,7 +5140,7 @@
      * Buat reservasi kunjungan berikutnya secara nyata saat kasir mencentang Rebooking at Checkout.
      * Menyimpan ke GreenwoodBookingStore lokal + sinkron ke Google Calendar & Cloud Master Vault.
      */
-    createRebookingFromCheckout: function(opts) {
+    createRebookingFromCheckout: function (opts) {
       const p = opts || {};
       let dateKey = String(p.dateKey || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
@@ -5133,8 +5150,8 @@
       const guestName = String(p.guestName || 'Walk-In Guest').trim() || 'Walk-In Guest';
       const guestPhone = String(p.guestPhone || '').trim();
       const guestEmail = String(p.guestEmail || '').trim();
-      const barberId = String(p.barberId || 'barber-jay').trim();
-      const barberName = String(p.barberName || 'Jay').trim();
+      const barberId = String(p.barberId || 'barber-aden').trim();
+      const barberName = String(p.barberName || 'Aden').trim();
 
       const pkgCatalog = [
         { id: 'pkg-cut', name: 'The Cut', price: 240000, duration: 50 },
@@ -5213,8 +5230,8 @@
             method: 'POST',
             headers: headers,
             body: JSON.stringify(gcalPayload)
-          }).catch(() => {});
-        } catch (e) {}
+          }).catch(() => { });
+        } catch (e) { }
       }
 
       this.logActivity(
@@ -5238,25 +5255,26 @@
     // =========================================================================
     // SOP PHASE 2 (#3, #4, #5): PREP BOARD (BARBER -> BELLBOY -> KASIR)
     // =========================================================================
-    getPrepOrders: function() {
+    getPrepOrders: function () {
       const list = getStorage(KEYS.PREP_BOARD, []);
       return Array.isArray(list) ? list : [];
     },
 
-    getPrepOrderByBooking: function(bookingCode) {
+    getPrepOrderByBooking: function (bookingCode) {
       if (!bookingCode) return null;
       return this.getPrepOrders().find(o => o && o.bookingCode === bookingCode) || null;
     },
 
-    createPrepOrderOnCheckIn: function(booking) {
+    createPrepOrderOnCheckIn: function (booking) {
       if (!booking || !booking.bookingCode) return null;
-      const rawBarber = String(booking.assignedBarberName || booking.barberName || booking.assignedBarberId || booking.barberId || 'Jay').trim();
+      const rawBarber = String(booking.assignedBarberName || booking.barberName || booking.assignedBarberId || booking.barberId || 'Aden').trim();
       const low = rawBarber.toLowerCase();
-      let chairId = 'barber-jay';
-      let barberName = 'Jay';
-      if (low.includes('aden')) { chairId = 'barber-aden'; barberName = 'Aden'; }
-      else if (low.includes('nando')) { chairId = 'barber-nando'; barberName = 'Nando'; }
-      else if (low.includes('jay')) { chairId = 'barber-jay'; barberName = 'Jay'; }
+      let chairId = 'barber-aden';
+      let barberName = 'Aden';
+      if (low.includes('ardi')) { chairId = 'barber-ardi'; barberName = 'Ardi'; }
+      else if (low.includes('dio')) { chairId = 'barber-dio'; barberName = 'Dio'; }
+      else if (low.includes('ridwan')) { chairId = 'barber-ridwan'; barberName = 'Ridwan'; }
+      else if (low.includes('aden')) { chairId = 'barber-aden'; barberName = 'Aden'; }
       return this.savePrepOrder({
         bookingCode: booking.bookingCode,
         chairId: chairId,
@@ -5268,7 +5286,7 @@
       }, true);
     },
 
-    savePrepOrder: function(orderPatch, pushToCloud) {
+    savePrepOrder: function (orderPatch, pushToCloud) {
       if (!orderPatch || !orderPatch.bookingCode) return null;
       const list = this.getPrepOrders();
       const idx = list.findIndex(o => o && o.bookingCode === orderPatch.bookingCode);
@@ -5291,12 +5309,12 @@
       }
 
       if (pushToCloud !== false && this.adminProxyPost) {
-        this.adminProxyPost('save_prep_order', merged).catch(() => {});
+        this.adminProxyPost('save_prep_order', merged).catch(() => { });
       }
       return merged;
     },
 
-    applyPrepAddonsToChairBill: function(prepOrder) {
+    applyPrepAddonsToChairBill: function (prepOrder) {
       if (!prepOrder || !prepOrder.chairId) return;
       const cid = prepOrder.chairId;
       const bill = this.getOpenBill(cid);
@@ -5327,7 +5345,7 @@
       });
     },
 
-    syncPrepBoardFromCloud: async function() {
+    syncPrepBoardFromCloud: async function () {
       try {
         if (!this.adminProxyGet) return { ok: false, skipped: true };
         const data = await this.adminProxyGet('get_prep_board');
@@ -5361,18 +5379,18 @@
     // =========================================================================
     // SOP #15: LOG KELUHAN TAMU & KEJADIAN / INSIDEN
     // =========================================================================
-    getIncidents: function() {
+    getIncidents: function () {
       const list = getStorage(KEYS.INCIDENTS, []);
       return Array.isArray(list) ? list : [];
     },
 
-    getTodayIncidentCount: function() {
+    getTodayIncidentCount: function () {
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       return this.getIncidents().filter(i => i && i.date === todayKey).length;
     },
 
-    addIncident: function(incData) {
+    addIncident: function (incData) {
       const d = incData || {};
       const desc = String(d.description || '').trim();
       if (!desc) throw new Error("Uraian keluhan/kejadian wajib diisi.");
@@ -5396,12 +5414,12 @@
       setStorage(KEYS.INCIDENTS, list.slice(0, 200));
       this.logActivity("Log Insiden / Keluhan", `[${rec.type}] Tamu: ${rec.guestName} • Staf: ${rec.staffName} — ${desc.slice(0, 80)}`, "incident");
       if (this.adminProxyPost) {
-        this.adminProxyPost('save_incident', rec).catch(() => {});
+        this.adminProxyPost('save_incident', rec).catch(() => { });
       }
       return rec;
     },
 
-    syncIncidentsFromCloud: async function() {
+    syncIncidentsFromCloud: async function () {
       try {
         if (!this.adminProxyGet) return { ok: false, skipped: true };
         const data = await this.adminProxyGet('get_incidents');
@@ -5423,7 +5441,7 @@
     // =========================================================================
     // SOP #14: REKOMENDASI PRODUK PENATAAN DARI KARTU TAMU (FIELD 8)
     // =========================================================================
-    getGuestStylingProductMatches: function(customerOrId) {
+    getGuestStylingProductMatches: function (customerOrId) {
       const cust = (typeof customerOrId === 'object' && customerOrId)
         ? customerOrId
         : (customerOrId ? this.getCustomerById(customerOrId) : null);

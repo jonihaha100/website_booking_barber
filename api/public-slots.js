@@ -32,20 +32,21 @@ function toPiiFreeSlot(raw) {
   if (stLower === 'cancelled' || stLower === 'no-show') return null;
 
   const barberRaw = String(raw.assignedBarberName || raw.barberName || raw.barberId || '').trim();
-  let barberId = 'jay';
+  let barberId = 'aden';
   const low = barberRaw.toLowerCase();
   if (low.includes('aden')) barberId = 'aden';
-  else if (low.includes('nando') || low.includes('rizki')) barberId = 'nando';
-  else if (low.includes('slot4') || low.includes('barber 4')) barberId = 'slot4';
-  else if (low.includes('slot5') || low.includes('barber 5')) barberId = 'slot5';
-  else if (low.includes('jay')) barberId = 'jay';
+  else if (low.includes('ardi')) barberId = 'ardi';
+  else if (low.includes('dio')) barberId = 'dio';
+  else if (low.includes('ridwan')) barberId = 'ridwan';
+
+  const barberLabelMap = { aden: 'Aden', ardi: 'Ardi', dio: 'Dio', ridwan: 'Ridwan' };
 
   return {
     dateKey,
     timeSlot,
     barberId,
     assignedBarberId: barberId,
-    assignedBarberName: barberId === 'jay' ? 'Jay' : (barberId === 'aden' ? 'Aden' : (barberId === 'nando' ? 'Nando' : barberRaw || 'Jay')),
+    assignedBarberName: barberLabelMap[barberId] || barberRaw || 'Aden',
     totalDuration: Math.max(15, Math.min(240, Number(raw.totalDuration) || 50)),
     status: st,
     startedAt: Number(raw.startedAt) > 0 ? Number(raw.startedAt) : null,
