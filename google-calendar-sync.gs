@@ -1166,7 +1166,7 @@ function doGet(e) {
       receiptId: (e.parameter && e.parameter.receiptId) ? e.parameter.receiptId : "GW-PARLOUR",
       guestName: (e.parameter && (e.parameter.name || e.parameter.guestName)) ? (e.parameter.name || e.parameter.guestName) : "Guest",
       guestPhone: (e.parameter && (e.parameter.phone || e.parameter.guestPhone)) ? (e.parameter.phone || e.parameter.guestPhone) : "",
-      barberName: (e.parameter && (e.parameter.barber || e.parameter.barberName)) ? (e.parameter.barber || e.parameter.barberName) : "Jay",
+      barberName: (e.parameter && (e.parameter.barber || e.parameter.barberName)) ? (e.parameter.barber || e.parameter.barberName) : "Aden",
       rating: parseInt((e.parameter && e.parameter.rating) ? e.parameter.rating : "5"),
       tags: (e.parameter && e.parameter.tags) ? e.parameter.tags.split(',') : [],
       feedback: (e.parameter && e.parameter.feedback) ? e.parameter.feedback : ""
