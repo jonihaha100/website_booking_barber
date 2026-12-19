@@ -545,24 +545,42 @@ footer {
 /* Mobile Devices & Phones (<= 640px) */
 @media (max-width: 640px) {
   header {
-    padding: 12px 16px;
+    padding: 10px 12px;
+    gap: 8px;
   }
   .brand-wrap {
-    gap: 10px;
+    gap: 6px;
+    min-width: 0;
+    flex: 0 1 auto;
   }
   .brand-logo-img {
-    height: 36px;
-    max-width: 160px;
+    height: 28px;
+    max-width: 112px;
+  }
+  .header-cta-group {
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .lang-switch-wrap {
+    gap: 3px;
+    padding: 3px 5px;
+    margin-right: 0;
+  }
+  .lang-btn {
+    font-size: 9.5px;
+    letter-spacing: 0.4px;
+    padding: 2px 3px;
   }
   .btn-header-book {
-    padding: 8px 14px;
-    font-size: 10px;
-    letter-spacing: 1px;
+    padding: 7px 9px;
+    font-size: 9px;
+    letter-spacing: 0.45px;
     border-radius: 3px;
   }
   .menu-toggle-btn {
-    padding: 6px 10px;
-    font-size: 18px;
+    padding: 5px 9px;
+    font-size: 16px;
+    line-height: 1;
   }
 
   .section-shell {
@@ -637,16 +655,32 @@ footer {
 /* Very Small Phones (<= 380px, e.g. iPhone SE, Galaxy Fold outer screen) */
 @media (max-width: 380px) {
   header {
-    padding: 10px 12px;
+    padding: 9px 10px;
+    gap: 6px;
   }
   .brand-logo-img {
-    height: 30px;
-    max-width: 130px;
+    height: 24px;
+    max-width: 96px;
+  }
+  .header-cta-group {
+    gap: 5px;
+  }
+  .lang-switch-wrap {
+    padding: 2px 4px;
+    gap: 2px;
+  }
+  .lang-btn {
+    font-size: 9px;
+    padding: 2px;
   }
   .btn-header-book {
-    padding: 7px 10px;
-    font-size: 9px;
-    letter-spacing: 0.5px;
+    padding: 6px 8px;
+    font-size: 8.5px;
+    letter-spacing: 0.3px;
+  }
+  .menu-toggle-btn {
+    padding: 5px 8px;
+    font-size: 15px;
   }
   .page-hero-title {
     font-size: 26px !important;
