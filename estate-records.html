@@ -15,8 +15,8 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261216_v46"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261216_v46"></script>
+  <script src="assets/config.js?v=20261219_v47"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v47"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -14433,6 +14433,32 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       alert('✓ Cache lokal browser sudah dibersihkan. Demi keamanan produksi, hapus massal Google Sheets Cloud dinonaktifkan permanen (kelola langsung dari Google Sheets bila diperlukan).');
     }
 
+    // Unified RFC-4180 Blob CSV Downloader (Safari/macOS/iOS/Chrome/Excel safe — zero # truncation!)
+    function csvEscapeCell(val) {
+      const s = String(val === null || val === undefined ? '' : val).replace(/\r?\n/g, ' ');
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    function downloadCsvBlob(filename, lines) {
+      try {
+        const csvText = '\uFEFF' + lines.join('\r\n') + '\r\n';
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+        return true;
+      } catch (err) {
+        console.error('CSV Export failed:', err);
+        alert('Gagal mengekspor file CSV: ' + (err && err.message ? err.message : 'kesalahan browser'));
+        return false;
+      }
+    }
+
     function exportAnalyticsCSV(scope) {
       if (typeof GreenwoodAdminDB === 'undefined') return;
       const targetScope = scope || activeAnalyticsSubTab || 'sales';
@@ -14484,17 +14510,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         });
       }
 
-      // Prepend UTF-8 BOM so Excel opens Indonesian characters & columns cleanly
-      const csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Greenwood_Ledger_${targetScope}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      downloadCsvBlob(`Greenwood_Ledger_${targetScope}_${new Date().toISOString().slice(0, 10)}.csv`, lines);
     }
 
     function renderAnalyticsDashboard(period) {
@@ -14645,36 +14661,31 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const rows = customers.map(c => {
         const isVip = (c.tags && c.tags.includes('VIP')) ? "VIP" : "Reguler";
         const aov = c.visitCount > 0 ? Math.round((c.totalSpend || 0) / c.visitCount) : 0;
-        const phoneFormatted = c.phone ? `="${c.phone}"` : '""';
+        const rawPhone = String(c.phone || '').trim();
+        const phoneCell = /\d/.test(rawPhone) ? csvEscapeCell(rawPhone) : csvEscapeCell(rawPhone || '-');
         return [
-          `"${c.id}"`,
-          `"${(c.name || '').replace(/"/g, '""')}"`,
-          `"${isVip}"`,
-          phoneFormatted,
-          `"${c.email || ''}"`,
-          `"${c.birthday || ''}"`,
-          `"${c.firstVisit || ''}"`,
-          `"${c.lastVisit || ''}"`,
+          csvEscapeCell(c.id || ''),
+          csvEscapeCell(c.name || ''),
+          csvEscapeCell(isVip),
+          phoneCell,
+          csvEscapeCell(c.email || ''),
+          csvEscapeCell(c.birthday || ''),
+          csvEscapeCell(c.firstVisit || ''),
+          csvEscapeCell(c.lastVisit || ''),
           c.daysSinceLastVisit !== undefined ? c.daysSinceLastVisit : 0,
-          c.passiveFlag ? "Pasif" : "Aktif",
+          csvEscapeCell(c.passiveFlag ? "Pasif" : "Aktif"),
           c.visitCount || 0,
           c.totalSpend || 0,
           aov,
-          `"${(c.lastBarber || '').replace(/"/g, '""')}"`,
-          `"${(c.lastService || '').replace(/"/g, '""')}"`,
-          `"${(c.internalNotes || '').replace(/"/g, '""')}"`,
-          `"${c.branch_id || 'kbp-main'}"`
-        ];
+          csvEscapeCell(c.lastBarber || ''),
+          csvEscapeCell(c.lastService || ''),
+          csvEscapeCell(c.internalNotes || ''),
+          csvEscapeCell(c.branch_id || 'kbp-main')
+        ].join(',');
       });
 
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Greenwood_CRM_Database_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const lines = [headers.map(csvEscapeCell).join(','), ...rows];
+      downloadCsvBlob(`Greenwood_CRM_Database_${new Date().toISOString().slice(0, 10)}.csv`, lines);
     }
 
     // Staff attendance and commission reporting
@@ -14877,32 +14888,54 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
     }
 
     function exportStaffCommissionCSV() {
+      if (typeof GreenwoodAdminDB === 'undefined') return;
       if (!GreenwoodAdminDB.hasPermission('staff_comm_export')) {
         alert("Akses Ditolak: Peran aktif Anda tidak memiliki wewenang untuk mengekspor data komisi akuntan.");
         return;
       }
-      const period = document.getElementById('staffPeriodSelect').value;
-      const report = GreenwoodAdminDB.getCommissionReport(period);
+      const periodEl = document.getElementById('staffPeriodSelect');
+      const period = (periodEl && periodEl.value) ? periodEl.value : 'month';
+      const report = GreenwoodAdminDB.getCommissionReport(period) || [];
 
-      const headers = ["Barber ID", "Nama Barber", "Layanan Selesai", "Produk Terjual (0%)", "Omzet Layanan Net (Rp)", "Komisi Layanan (Rp)", "Total Payout Komisi (Rp)"];
-      const rows = report.map(r => [
-        `"${r.staffId}"`,
-        `"${r.staffName}"`,
-        r.totalServicesDone,
-        r.totalProductsSold,
-        r.serviceNetRevenue !== undefined ? r.serviceNetRevenue : r.totalGrossRevenue,
-        r.earnedServiceCommission,
-        r.totalPayoutCommission
-      ]);
+      const headers = [
+        "Barber ID",
+        "Nama Barber",
+        "Layanan Selesai",
+        "Produk Terjual (0%)",
+        "Omzet Layanan Net (Rp)",
+        "Komisi Layanan (Rp)",
+        "Total Payout Komisi (Rp)"
+      ];
+      let sumSvc = 0, sumProd = 0, sumNet = 0, sumComm = 0, sumPayout = 0;
+      const rows = report.map(r => {
+        const svc = Number(r.totalServicesDone) || 0;
+        const prod = Number(r.totalProductsSold) || 0;
+        const net = Number(r.serviceNetRevenue !== undefined ? r.serviceNetRevenue : r.totalGrossRevenue) || 0;
+        const comm = Number(r.earnedServiceCommission) || 0;
+        const payout = Number(r.totalPayoutCommission) || 0;
+        sumSvc += svc; sumProd += prod; sumNet += net; sumComm += comm; sumPayout += payout;
+        return [
+          csvEscapeCell(r.staffId || ''),
+          csvEscapeCell(r.staffName || ''),
+          svc,
+          prod,
+          net,
+          comm,
+          payout
+        ].join(',');
+      });
+      rows.push([
+        csvEscapeCell('TOTAL'),
+        csvEscapeCell('Semua Barber'),
+        sumSvc,
+        sumProd,
+        sumNet,
+        sumComm,
+        sumPayout
+      ].join(','));
 
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Ringkasan_Komisi_Barber_Akuntan_${period}_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const lines = [headers.map(csvEscapeCell).join(','), ...rows];
+      downloadCsvBlob(`Ringkasan_Komisi_Barber_Akuntan_${period}_${new Date().toISOString().slice(0, 10)}.csv`, lines);
     }
 
     // Analytics and busy hours visualization
@@ -16322,30 +16355,24 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const bookings = currentBookings;
       const headers = ["Kode Registrasi", "Nama Tamu", "No WhatsApp", "Artisan Barber", "Tanggal Sesi", "Jam Sesi", "Ritual Layanan", "Tagihan (Rp)", "Status"];
       const statusMap = { 'Confirmed': 'Terkonfirmasi', 'Completed': 'Selesai', 'Cancelled': 'Dibatalkan' };
-      const rows = bookings.map(b => {
+      const rows = (bookings || []).map(b => {
         const rawBarber = b.assignedBarberName || b.barberName || '';
         const barberText = (rawBarber && rawBarber !== 'First available') ? rawBarber : 'Barber Pertama Tersedia';
         return [
-          `"${b.bookingCode || ''}"`,
-          `"${(b.guestName || 'Tamu').replace(/"/g, '""')}"`,
-          `"${b.guestPhone || ''}"`,
-          `"${barberText}"`,
-          `"${b.dateKey || ''}"`,
-          `"${b.timeSlot || ''}"`,
-          `"${b.serviceName || b.packageName || ''}"`,
-          b.totalPrice || b.total || 0,
-          `"${statusMap[b.status] || b.status || 'Terkonfirmasi'}"`
-        ];
+          csvEscapeCell(b.bookingCode || ''),
+          csvEscapeCell(b.guestName || 'Tamu'),
+          csvEscapeCell(b.guestPhone || ''),
+          csvEscapeCell(barberText),
+          csvEscapeCell(b.dateKey || ''),
+          csvEscapeCell(b.timeSlot || ''),
+          csvEscapeCell(b.serviceName || b.packageName || ''),
+          Number(b.totalPrice || b.total || 0) || 0,
+          csvEscapeCell(statusMap[b.status] || b.status || 'Terkonfirmasi')
+        ].join(',');
       });
 
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `The_Greenwood_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const lines = [headers.map(csvEscapeCell).join(','), ...rows];
+      downloadCsvBlob(`The_Greenwood_Ledger_${new Date().toISOString().slice(0, 10)}.csv`, lines);
     }
 
     // Modal Helpers

@@ -2149,6 +2149,7 @@
       });
 
       transactions.forEach(tx => {
+        if (!tx || tx.voided || String(tx.status || '').toUpperCase() === 'VOID') return;
         const txDate = new Date(tx.timestamp);
         let match = true;
 
@@ -2161,8 +2162,15 @@
           match = (txDate.getMonth() === now.getMonth() && txDate.getFullYear() === now.getFullYear());
         }
 
-        if (match && summary[tx.barberId]) {
-          const s = summary[tx.barberId];
+        const rawBid = String(tx.barberId || '').trim().toLowerCase();
+        const normBid = rawBid ? (rawBid.startsWith('barber-') ? rawBid : ('barber-' + rawBid)) : '';
+        const rawBname = String(tx.barberName || '').trim().toLowerCase();
+        const targetStaff = summary[tx.barberId]
+          || (normBid ? summary[normBid] : null)
+          || (rawBname ? Object.values(summary).find(x => String(x.staffName || '').toLowerCase() === rawBname || rawBname.includes(String(x.staffName || '').toLowerCase())) : null);
+
+        if (match && targetStaff) {
+          const s = targetStaff;
           let txSvcGross = 0;
           let txProdGross = 0;
           (tx.items || []).forEach(it => {

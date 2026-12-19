@@ -881,12 +881,17 @@
     list.forEach(v => {
       rows.push([v.code, v.type, v.title, v.value, v.remainingBalance, v.usedCount, v.maxUses, v.recipientName, v.expiresAt, v.status]);
     });
-    const csv = '\ufeff' + rows.map(r => r.map(x => `"${String(x === null || x === undefined ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = '\ufeff' + rows.map(r => r.map(x => `"${String(x === null || x === undefined ? '' : x).replace(/\r?\n/g, ' ').replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `greenwood-vouchers-${todayDateKey()}.csv`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
   }
 
   function openManagerModal() {

@@ -743,9 +743,30 @@ const GreenwoodBookingStore = {
     }
     const apiBase = this.getSecurityApiBase();
     const token = (typeof sessionStorage !== 'undefined') ? (sessionStorage.getItem('greenwood_auth_token') || '') : '';
+    const activeRole = (typeof sessionStorage !== 'undefined') ? String(sessionStorage.getItem('greenwood_authenticated_role') || '').toLowerCase() : '';
+    const isPublicBookingPage = (typeof window !== 'undefined' && window.location && /booking\.html/i.test(window.location.pathname || ''));
 
-    // 1. Authenticated Staff Portal (Kasir / Barber / Owner) -> Secure RBAC Proxy
-    if (token) {
+    const fetchPublicSlots = () => fetch(`${apiBase}/api/public-slots?t=${Date.now()}`)
+      .then(r => r.json())
+      .then(res => {
+        if (res && res.status === 'success' && Array.isArray(res.slots)) {
+          this._publicBusySlots = res.slots;
+          return {
+            status: 'success',
+            piiProtected: true,
+            bookings: this.getBookings(),
+            cloudCount: res.slots.length
+          };
+        }
+        return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
+      })
+      .catch(err => {
+        console.warn('GreenwoodBookingStore.syncFromCloud (public slots) fallback to local:', err);
+        return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
+      });
+
+    // 1. Authenticated Staff Portal (Owner / Manager / Cashier / Barber — never public booking.html or Bellboy) -> Secure RBAC Proxy
+    if (token && !isPublicBookingPage && activeRole !== 'bellboy') {
       return fetch(`${apiBase}/api/admin-proxy?action=get_bookings&t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
@@ -754,9 +775,13 @@ const GreenwoodBookingStore = {
             window.dispatchEvent(new CustomEvent('greenwood:sessionExpired'));
             return null;
           }
+          if (r.status === 403) {
+            return { __fallbackPublic: true };
+          }
           return r.json();
         })
         .then(res => {
+          if (res && res.__fallbackPublic) return fetchPublicSlots();
           if (res && res.status === 'success' && Array.isArray(res.bookings)) {
             const activeCloud = this.filterActiveCloudRows(res.bookings);
             const merged = this.mergeCloudBookings(activeCloud);
@@ -778,24 +803,7 @@ const GreenwoodBookingStore = {
     }
 
     // 2. Public Guest (booking.html) -> PII-FREE Busy Slots ONLY (zero names/phones/emails!)
-    return fetch(`${apiBase}/api/public-slots?t=${Date.now()}`)
-      .then(r => r.json())
-      .then(res => {
-        if (res && res.status === 'success' && Array.isArray(res.slots)) {
-          this._publicBusySlots = res.slots;
-          return {
-            status: 'success',
-            piiProtected: true,
-            bookings: this.getBookings(),
-            cloudCount: res.slots.length
-          };
-        }
-        return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
-      })
-      .catch(err => {
-        console.warn('GreenwoodBookingStore.syncFromCloud (public slots) fallback to local:', err);
-        return { status: 'offline', bookings: this.getBookings(), cloudCount: 0 };
-      });
+    return fetchPublicSlots();
   },
 
   // Start live stopwatch when guest checks in at Cashier (START) — accepts optional cloud fallback record
