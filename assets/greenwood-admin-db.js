@@ -491,14 +491,88 @@
   function setStorage(key, value) {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(key, JSON.stringify(value));
+        const serialized = JSON.stringify(value);
+        if (localStorage.getItem(key) !== serialized) {
+          localStorage.setItem(key, serialized);
+        }
       }
     } catch (e) {
       console.warn("Storage write error:", key, e);
     }
   }
+
+  // Extract linked GWB booking code from booking/receipt/notes markers (e.g. [SESSION:GWB-...|ACT:4|STD:50])
+  function extractLinkedBookingCode(input) {
+    if (!input) return '';
+    if (typeof input === 'string') {
+      const m = input.match(/\[SESSION:(GWB-[A-Z0-9-]+)(?:\||])/i) || input.match(/\b(GWB-[A-Z0-9-]+)\b/i);
+      return m ? m[1] : '';
+    }
+    const direct = String(input.linkedBookingCode || input.sourceBookingCode || '').trim();
+    if (/^GWB-/i.test(direct)) return direct;
+    const bc = String(input.bookingCode || '').trim();
+    if (/^GWB-/i.test(bc)) return bc;
+    const notesStr = `${input.notes || ''} ${input.guestNotes || ''} ${input.internalNotes || ''}`;
+    const m = notesStr.match(/\[SESSION:(GWB-[A-Z0-9-]+)(?:\||])/i);
+    return m ? m[1] : '';
+  }
+
+  function stripSessionMarker(text) {
+    return String(text || '').replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  function normalizeAttendanceDate(raw) {
+    if (!raw && raw !== 0) return '';
+    const s = String(raw).trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})T/);
+    if (isoMatch) return isoMatch[1];
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    return s;
+  }
+
+  function normalizeAttendanceTime(raw) {
+    if (!raw && raw !== 0) return '';
+    const s = String(raw).trim();
+    if (!s) return '';
+    const hhmm = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*WIB)?$/i);
+    if (hhmm) return `${String(hhmm[1]).padStart(2, '0')}:${hhmm[2]}`;
+    const jsTime = s.match(/\b(\d{2}):(\d{2}):\d{2}\b/);
+    if (jsTime) return `${jsTime[1]}:${jsTime[2]}`;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    return s;
+  }
+
+  function computeEffectiveVisitCount(cust) {
+    if (!cust) return 0;
+    const history = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+    if (!history.length) return Number(cust.visitCount) || 0;
+    const keys = new Set();
+    history.forEach((v, idx) => {
+      if (!v) return;
+      const linked = extractLinkedBookingCode(v);
+      const code = String(v.bookingCode || v.receiptId || '').trim();
+      const key = linked || (code && code !== 'BK-ONLINE' ? code : `${v.date || ''}|${v.barberName || ''}|${idx}`);
+      keys.add(key);
+    });
+    return Math.max(1, keys.size);
+  }
   // Core database API
   const GreenwoodAdminDB = {
+    extractLinkedBookingCode: extractLinkedBookingCode,
+    stripSessionMarker: stripSessionMarker,
+    normalizeAttendanceDate: normalizeAttendanceDate,
+    normalizeAttendanceTime: normalizeAttendanceTime,
+    getEffectiveVisitCount: computeEffectiveVisitCount,
     DEFAULT_BRANCH_ID: DEFAULT_BRANCH_ID,
     init: function () {
       // Ensure one-time clean-slate migration runs before initializing admin tables
@@ -813,21 +887,28 @@
           changed = true;
         }
         if (code) {
-          const vIdx = cust.visitHistory.findIndex(v => (v.receiptId === code || v.bookingCode === code));
+          const linkedCode = extractLinkedBookingCode(booking);
+          const vIdx = cust.visitHistory.findIndex(v => {
+            if (!v) return false;
+            if (v.receiptId === code || v.bookingCode === code) return true;
+            if (linkedCode && (v.bookingCode === linkedCode || v.receiptId === linkedCode || extractLinkedBookingCode(v) === linkedCode)) return true;
+            return false;
+          });
+          const displayNote = stripSessionMarker(cleanNotes);
           if (vIdx === -1) {
             cust.visitHistory.unshift({
               date: dateKey,
               timeSlot: booking.timeSlot || '',
-              bookingCode: code,
+              bookingCode: linkedCode || code,
               receiptId: code,
               barberName: barberName,
               serviceName: serviceName,
               total: totalPrice,
               tip: 0,
               status: bookingStatus,
-              notes: cleanNotes || 'Online reservation'
+              notes: displayNote || 'Online reservation'
             });
-            cust.visitCount = Math.max(Number(cust.visitCount) || 0, cust.visitHistory.length);
+            cust.visitCount = computeEffectiveVisitCount(cust);
             if (!cust.lastVisit || dateKey >= cust.lastVisit) {
               cust.lastVisit = dateKey;
               cust.lastBarber = barberName;
@@ -836,17 +917,35 @@
             if (isPaid && Number(cust.totalSpend || 0) < totalPrice) {
               cust.totalSpend = Number(cust.totalSpend || 0) + totalPrice;
             }
-            if (cleanNotes && (!cust.internalNotes || !cust.internalNotes.includes(cleanNotes))) {
-              cust.internalNotes = cust.internalNotes ? `${cust.internalNotes} | ${cleanNotes}` : cleanNotes;
+            if (displayNote && (!cust.internalNotes || !cust.internalNotes.includes(displayNote))) {
+              cust.internalNotes = cust.internalNotes ? `${cust.internalNotes} | ${displayNote}` : displayNote;
             }
             changed = true;
-          } else if (cust.visitHistory[vIdx].status !== bookingStatus) {
-            cust.visitHistory[vIdx] = Object.assign({}, cust.visitHistory[vIdx], {
-              status: bookingStatus,
-              barberName: barberName,
-              serviceName: serviceName
-            });
-            changed = true;
+          } else {
+            const prevV = cust.visitHistory[vIdx];
+            const nextReceipt = code.startsWith('RCP-') ? code : (prevV.receiptId || code);
+            const nextStatus = (bookingStatus === 'Completed' || prevV.status === 'Completed') ? 'Completed' : bookingStatus;
+            const nextTotal = Math.max(Number(prevV.total) || 0, totalPrice);
+            const nextNote = stripSessionMarker(prevV.notes || displayNote || '');
+            const needsUpdate = prevV.status !== nextStatus ||
+              prevV.receiptId !== nextReceipt ||
+              prevV.total !== nextTotal ||
+              prevV.barberName !== barberName ||
+              prevV.serviceName !== serviceName ||
+              (prevV.notes !== nextNote && /\[SESSION:/i.test(String(prevV.notes || '')));
+            if (needsUpdate) {
+              cust.visitHistory[vIdx] = Object.assign({}, prevV, {
+                bookingCode: prevV.bookingCode || linkedCode || code,
+                receiptId: nextReceipt,
+                status: nextStatus,
+                total: nextTotal,
+                barberName: barberName,
+                serviceName: serviceName,
+                notes: nextNote || prevV.notes || ''
+              });
+              cust.visitCount = computeEffectiveVisitCount(cust);
+              changed = true;
+            }
           }
         }
         if (changed) {
@@ -1183,23 +1282,48 @@
       };
 
       if (cust) {
-        if (isPaidNow) {
-          cust.totalSpend = (cust.totalSpend || 0) + txRecord.total;
-          cust.visitCount = (cust.visitCount || 0) + 1;
-          cust.lastVisit = todayKey;
-          cust.passiveFlag = false;
-          if ((cust.totalSpend >= 1500000 || cust.visitCount >= 5) && (!cust.tags || !cust.tags.includes('VIP'))) {
+        cust.visitHistory = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+        const txLinkedBooking = extractLinkedBookingCode(txRecord);
+        const existingIdx = txLinkedBooking
+          ? cust.visitHistory.findIndex(v => v && (v.bookingCode === txLinkedBooking || v.receiptId === txLinkedBooking || extractLinkedBookingCode(v) === txLinkedBooking))
+          : -1;
+        if (existingIdx >= 0) {
+          const prevV = cust.visitHistory[existingIdx];
+          const wasCounted = Boolean(prevV.paymentCountedInSpend);
+          if (isPaidNow && !wasCounted) {
+            cust.totalSpend = (cust.totalSpend || 0) + txRecord.total;
+            cust.lastVisit = todayKey;
+            cust.passiveFlag = false;
+          }
+          cust.visitHistory[existingIdx] = Object.assign({}, prevV, visitEntry, {
+            bookingCode: prevV.bookingCode || txLinkedBooking,
+            cutRecord: prevV.cutRecord || visitEntry.cutRecord,
+            notes: stripSessionMarker(visitEntry.notes || prevV.notes || '')
+          });
+          cust.visitCount = computeEffectiveVisitCount(cust);
+          if (isPaidNow && (cust.totalSpend >= 1500000 || cust.visitCount >= 5) && (!cust.tags || !cust.tags.includes('VIP'))) {
             cust.tags = Array.isArray(cust.tags) ? cust.tags : [];
             cust.tags.push('VIP');
           }
         } else {
-          cust.pendingSpend = (cust.pendingSpend || 0) + txRecord.total;
-          if (!cust.lastVisit) cust.lastVisit = todayKey;
+          if (isPaidNow) {
+            cust.totalSpend = (cust.totalSpend || 0) + txRecord.total;
+            cust.visitCount = (cust.visitCount || 0) + 1;
+            cust.lastVisit = todayKey;
+            cust.passiveFlag = false;
+            if ((cust.totalSpend >= 1500000 || cust.visitCount >= 5) && (!cust.tags || !cust.tags.includes('VIP'))) {
+              cust.tags = Array.isArray(cust.tags) ? cust.tags : [];
+              cust.tags.push('VIP');
+            }
+          } else {
+            cust.pendingSpend = (cust.pendingSpend || 0) + txRecord.total;
+            if (!cust.lastVisit) cust.lastVisit = todayKey;
+          }
+          cust.visitHistory.unshift(visitEntry);
+          cust.visitCount = computeEffectiveVisitCount(cust);
         }
         cust.lastBarber = txRecord.barberName;
         cust.lastService = txRecord.items[0] ? txRecord.items[0].name : "The Cut";
-        cust.visitHistory = cust.visitHistory || [];
-        cust.visitHistory.unshift(visitEntry);
       } else {
         // Buat otomatis profil pelanggan baru jika belum terdaftar
         const newCust = {
@@ -1929,7 +2053,7 @@
         const lastDurationMinutes = !isClockedIn ? ((latest && Number(latest.durationMinutes)) || (staffRec && Number(staffRec.lastDurationMinutes)) || 0) : 0;
         const scheduledStart = this.getScheduledStartForAccount(acc);
         const todayClockIn = logs.find(r =>
-          r.date === todayDate &&
+          normalizeAttendanceDate(r.date) === todayDate &&
           String(r.action || '').toLowerCase() === 'clock-in' &&
           (String(r.staffId || '').toLowerCase() === String(id).toLowerCase() || String(r.staffId || '').toLowerCase() === String(acc.username).toLowerCase())
         );
@@ -1991,8 +2115,16 @@
         if (!data || data.status !== 'success' || !Array.isArray(data.records)) {
           return { ok: false, error: (data && data.message) || 'Tidak ada data absensi cloud' };
         }
-        const cloudRecs = data.records;
-        const localRecs = this.getAttendanceLogs();
+        const cloudRecs = data.records.map(r => r ? Object.assign({}, r, {
+          date: normalizeAttendanceDate(r.date),
+          scheduledStart: normalizeAttendanceTime(r.scheduledStart),
+          time: normalizeAttendanceTime(r.time) ? (normalizeAttendanceTime(r.time) + (/\bWIB\b/i.test(String(r.time || '')) ? ' WIB' : '')) : (r.time || '')
+        }) : r);
+        const localRecs = this.getAttendanceLogs().map(r => r ? Object.assign({}, r, {
+          date: normalizeAttendanceDate(r.date),
+          scheduledStart: normalizeAttendanceTime(r.scheduledStart),
+          time: normalizeAttendanceTime(r.time) ? (normalizeAttendanceTime(r.time) + (/\bWIB\b/i.test(String(r.time || '')) ? ' WIB' : '')) : (r.time || '')
+        }) : r);
         const mergedMap = new Map();
         const keyOf = (r) => `${r.staffId || ''}|${r.action || ''}|${Math.floor((Number(r.timestamp) || 0) / 1000)}`;
         localRecs.forEach(r => { if (r && r.staffId) mergedMap.set(keyOf(r), r); });
@@ -4948,7 +5080,7 @@
         { id: "add-massage", type: "addon", name: "Back & Shoulder Massage", price: 60000, duration: 15, desc: "Pijat relaksasi bahu & punggung atas ditutup handuk hangat di leher." },
         { id: "add-mask", type: "addon", name: "Black Mask", price: 90000, duration: 20, desc: "Masker wajah kelupas pembersih pori dengan pijat leher-bahu & handuk dingin." },
         { id: "add-spa", type: "addon", name: "Hair Spa", price: 90000, duration: 20, desc: "Masker rambut, pijat kulit kepala, uap hangat & pembilasan bersih." },
-        { id: "prd-shave-cream", type: "product", name: "Mayfair Sandalwood Shaving Cream", price: 220000, duration: 0, desc: "150ml Tub • Krim cukur premium aroma sandalwood." },
+        { id: "prd-shave-cream", type: "product", name: "Mayfair Sandalwood Shaving Cream", price: 220000, duration: 0, desc: "190g Tub • Krim cukur premium Mysore Sandalwood lather kaya busa." },
         { id: "prd-pre-shave", type: "product", name: "Botanical Pre-Shave Glaze Oil", price: 175000, duration: 0, desc: "60ml Dropper • Minyak pelindung sebelum mencukur." },
         { id: "prd-brush", type: "product", name: "Silvertip Badger Shaving Brush", price: 350000, duration: 0, desc: "Hand-turned walnut wood • Kuas cukur bulu lembut." },
         { id: "prd-balm", type: "product", name: "Post-Shave Soothing Relief Balm", price: 185000, duration: 0, desc: "100ml Jar • Balm penyejuk & relaksasi kulit sesudah cukur." },

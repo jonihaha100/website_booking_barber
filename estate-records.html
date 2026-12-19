@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261219_v51">
-  <script src="assets/config.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261219_v50"></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261219_v52">
+  <script src="assets/config.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261219_v52"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
   <style>
@@ -3594,7 +3594,7 @@
     }
 
     .crm-table td {
-      padding: 8px 10px;
+      padding: 8px 8px;
       border-bottom: 1px solid rgba(197, 155, 72, 0.1);
       vertical-align: middle;
       line-height: 1.3;
@@ -3606,6 +3606,7 @@
 
     .badge-tag {
       display: inline-block;
+      white-space: nowrap;
       font-size: 10.5px;
       padding: 2px 7px;
       border-radius: 4px;
@@ -6898,7 +6899,7 @@
           <button type="button" class="pipeline-chip" id="chipBirthday" onclick="setPipelineFilter('birthday')">
             🎂 Ultah Bulan Ini <span class="chip-count" id="chipCountBday">0</span>
           </button>
-          <button type="button" class="pipeline-chip" id="chipPendingPg" onclick="setPipelineFilter('pending_pg')" style="border-color: rgba(245,158,11,0.45);">
+          <button type="button" class="pipeline-chip" id="chipPendingPg" onclick="setPipelineFilter('pending_pg')" style="display: none; border-color: rgba(245,158,11,0.45);">
             ⏳ Pending PG <span class="chip-count" id="chipCountPendingPg" style="background: rgba(245,158,11,0.22); color: #fde68a;">0</span>
           </button>
           <button type="button" class="pipeline-chip" id="chipRisky" onclick="setPipelineFilter('risky')" style="display: none; border-color: rgba(239,68,68,0.5);">
@@ -6916,7 +6917,7 @@
             <select id="crmCategoryFilter" class="crm-select" onchange="filterCrmTable()">
               <option value="all" data-i18n="crm_cat_all">Semua Kategori</option>
               <option value="vip" data-i18n="crm_cat_vip">⭐ Pelanggan VIP</option>
-              <option value="pending_pg">⏳ Menunggu Pembayaran PG</option>
+              <option value="pending_pg" style="display:none;">⏳ Menunggu Pembayaran PG</option>
               <option value="passive" data-i18n="crm_cat_passive">⚠️ Pelanggan Pasif (&gt; 35 Hari)</option>
               <option value="birthday_this_month" data-i18n="crm_cat_bday">🎂 Ulang Tahun Bulan Ini</option>
             </select>
@@ -6930,7 +6931,7 @@
           </div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn-portal-action" id="btnSyncCrmPg" onclick="handleCrmSyncAllPgStatuses()" style="border-color: rgba(56,189,248,0.45); color: #7dd3fc;">
+            <button type="button" class="btn-portal-action" id="btnSyncCrmPg" onclick="handleCrmSyncAllPgStatuses()" style="display:none; border-color: rgba(56,189,248,0.45); color: #7dd3fc;">
               <span>🔄</span> <span>Sync Status PG</span>
             </button>
             <button type="button" class="btn-gold-action" id="btnAddNewCustomer" onclick="openNewCustomerModal()">
@@ -8312,7 +8313,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
           <!-- Avatar / Thumbnail of Last Cut -->
           <div style="width: 80px; height: 80px; border-radius: 10px; overflow: hidden; border: 2px solid var(--accent-gold); background: #040d09; flex-shrink: 0; position: relative;">
-            <img id="zone1AvatarImg" src="assets/cuts/cust001_front.svg?v=20261219_v50" alt="Foto Tamu" style="width: 100%; height: 100%; object-fit: cover;">
+            <img id="zone1AvatarImg" src="assets/cuts/cust001_front.svg?v=20261219_v52" alt="Foto Tamu" style="width: 100%; height: 100%; object-fit: cover;">
           </div>
           <!-- Guest Details -->
           <div style="flex: 1; min-width: 220px;">
@@ -8535,7 +8536,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge">1. DEPAN</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleFront" src="assets/cuts/cust001_front.svg?v=20261219_v50" alt="Sudut Depan">
+              <img id="thumbAngleFront" src="assets/cuts/cust001_front.svg?v=20261219_v52" alt="Sudut Depan">
             </div>
             <div class="photo-angle-cap">Wajah &amp; Poni</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -8547,7 +8548,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge">2. KIRI</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleLeft" src="assets/cuts/cust001_left.svg?v=20261219_v50" alt="Sudut Kiri">
+              <img id="thumbAngleLeft" src="assets/cuts/cust001_left.svg?v=20261219_v52" alt="Sudut Kiri">
             </div>
             <div class="photo-angle-cap">Fade &amp; Cambang</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -8559,7 +8560,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge">3. KANAN</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleRight" src="assets/cuts/cust001_right.svg?v=20261219_v50" alt="Sudut Kanan">
+              <img id="thumbAngleRight" src="assets/cuts/cust001_right.svg?v=20261219_v52" alt="Sudut Kanan">
             </div>
             <div class="photo-angle-cap">Fade &amp; Telinga</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -8571,7 +8572,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge">4. BELAKANG</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleBack" src="assets/cuts/cust001_back.svg?v=20261219_v50" alt="Sudut Belakang">
+              <img id="thumbAngleBack" src="assets/cuts/cust001_back.svg?v=20261219_v52" alt="Sudut Belakang">
             </div>
             <div class="photo-angle-cap">Leher &amp; Pusar</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -8583,7 +8584,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge is-optional">5. ATAS</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleTop" src="assets/cuts/cust001_top.svg?v=20261219_v50" alt="Sudut Atas Mahkota">
+              <img id="thumbAngleTop" src="assets/cuts/cust001_top.svg?v=20261219_v52" alt="Sudut Atas Mahkota">
             </div>
             <div class="photo-angle-cap">Tekstur (Opsional)</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -8595,7 +8596,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <div class="photo-angle-card">
             <span class="photo-angle-badge is-optional">BEFORE</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleBefore" src="assets/cuts/cust001_before.svg?v=20261219_v50" alt="Foto Sebelum Pangkas">
+              <img id="thumbAngleBefore" src="assets/cuts/cust001_before.svg?v=20261219_v52" alt="Foto Sebelum Pangkas">
             </div>
             <div class="photo-angle-cap">Awal (Opsional)</div>
             <label class="btn-portal-action photo-angle-upload-btn">
@@ -9500,7 +9501,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           role_Barber: "Peran: Barber",
           // POS
           pos_catalog_title: "Katalog Layanan & Produk",
-          pos_search_ph: "Cari layanan atau produk...",
+          pos_search_ph: "Cari layanan / produk...",
           pos_cat_all: "Semua Item",
           pos_cat_service: "Ritual Cukur (Layanan)",
           pos_cat_product: "Apothecary & Produk",
@@ -12410,10 +12411,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const getLatestPendingPgVisit = (c) => (Array.isArray(c.visitHistory) ? c.visitHistory.find(v => String(v.pgStatus || '').toUpperCase() === 'PENDING') : null);
       const getLatestPaidPgVisit = (c) => (Array.isArray(c.visitHistory) ? c.visitHistory.find(v => v.pgOrderId && String(v.pgStatus || '').toUpperCase() === 'PAID') : null);
 
+      const getEffVisits = (c) => (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.getEffectiveVisitCount) ? GreenwoodAdminDB.getEffectiveVisitCount(c) : (Number(c.visitCount) || 0);
       const countVip = allCustomers.filter(c => c.tags && c.tags.includes('VIP')).length;
       const countPassive = allCustomers.filter(c => c.passiveFlag).length;
-      const countNew = allCustomers.filter(c => (c.visitCount <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
-      const countRegular = allCustomers.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
+      const countNew = allCustomers.filter(c => (getEffVisits(c) <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
+      const countRegular = allCustomers.filter(c => (getEffVisits(c) >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP'))).length;
       const countBday = allCustomers.filter(c => c.birthday && c.birthday.includes('-' + currentMonth + '-')).length;
       const countPendingPg = allCustomers.filter(hasPendingPgVisit).length;
 
@@ -12448,9 +12450,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       if (currentPipelineFilter === 'vip') {
         filtered = filtered.filter(c => c.tags && c.tags.includes('VIP'));
       } else if (currentPipelineFilter === 'regular') {
-        filtered = filtered.filter(c => (c.visitCount >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
+        filtered = filtered.filter(c => (getEffVisits(c) >= 2) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
       } else if (currentPipelineFilter === 'new') {
-        filtered = filtered.filter(c => (c.visitCount <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
+        filtered = filtered.filter(c => (getEffVisits(c) <= 1) && !c.passiveFlag && (!c.tags || !c.tags.includes('VIP')));
       } else if (currentPipelineFilter === 'passive') {
         filtered = filtered.filter(c => c.passiveFlag);
       } else if (currentPipelineFilter === 'birthday') {
@@ -12488,10 +12490,10 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           tagHtml = `<span class="badge-tag badge-vip">⭐ VIP</span>`;
         } else if (c.passiveFlag) {
           tagHtml = `<span class="badge-tag badge-passive">⚠️ Butuh Diingatkan (${c.daysSinceLastVisit}h)</span>`;
-        } else if (c.visitCount <= 1) {
+        } else if (getEffVisits(c) <= 1) {
           tagHtml = `<span class="badge-tag badge-new" style="background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3);">🌱 Baru (1x)</span>`;
         } else {
-          tagHtml = `<span class="badge-tag badge-reguler">🔄 Reguler (${c.visitCount}x)</span>`;
+          tagHtml = `<span class="badge-tag badge-reguler">🔄 Reguler (${getEffVisits(c)}x)</span>`;
         }
 
         const notesShort = c.internalNotes ? (c.internalNotes.length > 55 ? c.internalNotes.slice(0, 55) + "..." : c.internalNotes) : "-";
@@ -12539,11 +12541,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             </td>
             <td>
               <strong style="color: var(--accent-gold-bright);">${canSeeCustSpend ? formatRupiah(c.totalSpend) : '••••••'}</strong>
-              <div style="font-size: 11px; color: var(--text-muted);">${c.visitCount || 0}x kunjungan lunas</div>
+              <div style="font-size: 11px; color: var(--text-muted);">${getEffVisits(c)}x kunjungan lunas</div>
               ${pendingSpendSub}
             </td>
             <td>
-              <div style="font-style: italic; color: #e5b95f; max-width: 260px; line-height: 1.4;">"${escapeHtml(notesShort)}"</div>
+              <div style="font-style: italic; color: #e5b95f; max-width: 185px; line-height: 1.35; overflow:hidden; text-overflow:ellipsis;">"${escapeHtml(notesShort)}"</div>
             </td>
             <td>${tagHtml}${pgInlineStatusHtml}</td>
             <td style="text-align: right; white-space: nowrap;">
@@ -12609,7 +12611,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       // 2. Zone 1: Header (Who He Is)
       const avatarImg = document.getElementById('zone1AvatarImg');
       if (avatarImg) {
-        avatarImg.src = safeCardPhoto(card.lastCut && card.lastCut.photos && card.lastCut.photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50');
+        avatarImg.src = safeCardPhoto(card.lastCut && card.lastCut.photos && card.lastCut.photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v52');
       }
 
       const nameEl = document.getElementById('zone1GuestName');
@@ -12751,14 +12753,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const thumbR = document.getElementById('thumbAngleRight');
       const thumbB = document.getElementById('thumbAngleBack');
 
-      if (thumbF) thumbF.src = safeCardPhoto(photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50');
-      if (thumbL) thumbL.src = safeCardPhoto(photos.left, 'assets/cuts/cust001_left.svg?v=20261219_v50');
-      if (thumbR) thumbR.src = safeCardPhoto(photos.right, 'assets/cuts/cust001_right.svg?v=20261219_v50');
-      if (thumbB) thumbB.src = safeCardPhoto(photos.back, 'assets/cuts/cust001_back.svg?v=20261219_v50');
+      if (thumbF) thumbF.src = safeCardPhoto(photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v52');
+      if (thumbL) thumbL.src = safeCardPhoto(photos.left, 'assets/cuts/cust001_left.svg?v=20261219_v52');
+      if (thumbR) thumbR.src = safeCardPhoto(photos.right, 'assets/cuts/cust001_right.svg?v=20261219_v52');
+      if (thumbB) thumbB.src = safeCardPhoto(photos.back, 'assets/cuts/cust001_back.svg?v=20261219_v52');
       const thumbT = document.getElementById('thumbAngleTop');
       const thumbBf = document.getElementById('thumbAngleBefore');
-      if (thumbT) thumbT.src = safeCardPhoto(photos.top, 'assets/cuts/cust001_top.svg?v=20261219_v50');
-      if (thumbBf) thumbBf.src = safeCardPhoto(photos.before, 'assets/cuts/cust001_before.svg?v=20261219_v50');
+      if (thumbT) thumbT.src = safeCardPhoto(photos.top, 'assets/cuts/cust001_top.svg?v=20261219_v52');
+      if (thumbBf) thumbBf.src = safeCardPhoto(photos.before, 'assets/cuts/cust001_before.svg?v=20261219_v52');
 
       // Dropdown Komparasi Kunjungan
       populateComparisonDropdowns(card.allVisits);
@@ -13241,7 +13243,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(v.barberName)}</span>
           </div>
           <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: #0a1410; margin-bottom: 8px;">
-            <img src="${(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(v.cutRecord.photos && v.cutRecord.photos.front)) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg?v=20261219_v50'}" style="width: 100%; height: 100%; object-fit: cover;">
+            <img src="${(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(v.cutRecord.photos && v.cutRecord.photos.front)) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg?v=20261219_v52'}" style="width: 100%; height: 100%; object-fit: cover;">
           </div>
           <div style="font-size: 12px; font-weight: 600; color: #fff;">${escapeHtml(v.cutRecord.styleName || '-')}</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Samping: <strong>${escapeHtml(v.cutRecord.sidesBackGuard || '-')}</strong></div>
@@ -13978,8 +13980,8 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           beStatusEl.textContent = revForBe >= breakEvenTarget ? `Tercapai (${bePct}%)` : `${bePct}% Tercapai`;
           beStatusEl.style.color = revForBe >= breakEvenTarget ? 'var(--mn-val-green)' : 'var(--mn-val-gold)';
         } else {
-          beStatusEl.textContent = formatRupiah(revForBe);
-          beStatusEl.style.color = 'var(--mn-val-gold)';
+          beStatusEl.textContent = 'Belum Diatur';
+          beStatusEl.style.color = 'var(--text-muted)';
         }
       }
       const beBar = document.getElementById('gainshareBarFill');
@@ -14833,14 +14835,19 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         const lateBadge = (isIn && r.isLate)
           ? ` <span style="display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.45);">⚠️ TERLAMBAT +${Number(r.lateMinutes) || 0}m</span>`
           : (isIn && r.scheduledStart ? ` <span style="font-size:10.5px; color:#86efac;">✓ Tepat Waktu</span>` : '');
+        const normDateStr = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.normalizeAttendanceDate) ? GreenwoodAdminDB.normalizeAttendanceDate(r.date) : (r.date || '');
+        const displayDate = /^\d{4}-\d{2}-\d{2}$/.test(normDateStr) ? formatScheduleDate(normDateStr) : (normDateStr || '-');
+        const normSched = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.normalizeAttendanceTime) ? GreenwoodAdminDB.normalizeAttendanceTime(r.scheduledStart) : (r.scheduledStart || '');
+        const normTime = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.normalizeAttendanceTime) ? GreenwoodAdminDB.normalizeAttendanceTime(r.time) : (r.time || '');
+        const displayTime = normTime ? (normTime + ' WIB') : '-';
         return `
           <tr>
-            <td>${escapeHtml(r.date || '-')}</td>
+            <td style="white-space:nowrap;">${escapeHtml(displayDate)}</td>
             <td><strong>${escapeHtml(r.staffName || '-')}</strong> <span style="font-size:10.5px; color:var(--text-muted);">(${escapeHtml(r.role || 'Barber')})</span></td>
-            <td>${escapeHtml(r.scheduledStart || '-')}</td>
-            <td><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:${isIn ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.16)'}; color:${isIn ? '#4ade80' : '#cbd5e1'};">${isIn ? '🟢 Clock-In' : '⚪ Clock-Out'}</span>${lateBadge}</td>
-            <td>${escapeHtml(r.time || '-')}</td>
-            <td>${durHtml}</td>
+            <td style="white-space:nowrap;">${escapeHtml(normSched ? normSched + ' WIB' : '-')}</td>
+            <td style="white-space:nowrap;"><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:${isIn ? 'rgba(34,197,94,0.16)' : 'rgba(148,163,184,0.16)'}; color:${isIn ? '#4ade80' : '#cbd5e1'};">${isIn ? '🟢 Clock-In' : '⚪ Clock-Out'}</span>${lateBadge}</td>
+            <td style="white-space:nowrap;">${escapeHtml(displayTime)}</td>
+            <td style="white-space:nowrap;">${durHtml}</td>
           </tr>
         `;
       }).join('');
@@ -16027,7 +16034,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <td>
             <div style="font-weight: 600; color: #fff; line-height: 1.2;">${escapeHtml(b.guestName || 'Tamu')}</div>
             <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">${phoneDisplay}</div>
-            ${(b.guestNotes || b.notes) ? `<div style="font-size: 10.5px; color: #e5b95f; font-style: italic; margin-top: 2px; max-width: 220px; line-height: 1.2;">"${escapeHtml(b.guestNotes || b.notes)}"</div>` : ''}
+            ${(() => { const rawN = b.guestNotes || b.notes || ''; const cleanN = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.stripSessionMarker) ? GreenwoodAdminDB.stripSessionMarker(rawN) : rawN.replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').trim(); return cleanN ? `<div style="font-size: 10.5px; color: #e5b95f; font-style: italic; margin-top: 2px; max-width: 220px; line-height: 1.2;">"${escapeHtml(cleanN)}"</div>` : ''; })()}
           </td>
           <td>${escapeHtml(barberDisplay)}</td>
           <td>
@@ -16174,9 +16181,21 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         ? currentBookings.filter(b => matchesBarberIdentity(b, GreenwoodAdminDB.getActiveBarberId(), GreenwoodAdminDB.getActiveBarberName()))
         : currentBookings;
 
-      const count = scopedBookings.length;
-      const rev = scopedBookings.reduce((sum, b) => sum + (Number(b.totalPrice || b.total) || 0), 0);
-      const completed = scopedBookings.filter(b => b.status === 'Completed').length;
+      const gwbCodesInScope = new Set(
+        scopedBookings
+          .filter(b => b && !b.isPosReceipt && String(b.bookingCode || '').startsWith('GWB-'))
+          .map(b => String(b.bookingCode).trim())
+      );
+      const dedupBookings = scopedBookings.filter(b => {
+        if (!b) return false;
+        const isPos = Boolean(b.isPosReceipt) || String(b.bookingCode || '').startsWith('RCP-');
+        if (!isPos) return true;
+        const linkedGwb = (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.extractLinkedBookingCode) ? GreenwoodAdminDB.extractLinkedBookingCode(b) : '';
+        return !(linkedGwb && gwbCodesInScope.has(linkedGwb));
+      });
+      const count = dedupBookings.length;
+      const rev = dedupBookings.reduce((sum, b) => sum + (Number(b.totalPrice || b.total) || 0), 0);
+      const completed = dedupBookings.filter(b => b.status === 'Completed').length;
 
       const now = new Date();
       const pad = (n) => String(n).padStart(2, '0');
@@ -16255,14 +16274,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }
     });
 
+    let estateStorageDebounce = null;
+    let lastLedgerSyncFp = '';
     // Instant cross-tab sync when customer books in another tab of the same browser
     window.addEventListener('storage', (ev) => {
-      if (!ev || sessionStorage.getItem(SESSION_KEY) !== 'true') return;
+      if (!ev || ev.newValue === ev.oldValue || sessionStorage.getItem(SESSION_KEY) !== 'true') return;
       const bKey = (typeof GreenwoodBookingStore !== 'undefined' && GreenwoodBookingStore.STORAGE_KEY)
         ? GreenwoodBookingStore.STORAGE_KEY
         : 'greenwood_confirmed_bookings_v2';
       if (ev.key === bKey || ev.key === 'greenwood_pos_crm_customers_v2') {
-        reloadLedgerData();
+        if (estateStorageDebounce) clearTimeout(estateStorageDebounce);
+        estateStorageDebounce = setTimeout(() => reloadLedgerData(), 500);
       }
     });
 
@@ -16334,13 +16356,17 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           if (activeCloud.length > 0) {
             syncCloudTransactionsToLocalDB(activeCloud);
           }
-          refreshPosCustomerDropdown();
-          renderPosIncomingBookings();
-          renderCrmTable();
-          filterLedger();
-          updateMetrics();
-          if (typeof renderDurationEfficiencyView === 'function') {
-            renderDurationEfficiencyView();
+          const nextLedgerFp = activeCloud.map(b => `${b.bookingCode}:${b.status}:${b.totalPrice || b.total || 0}:${b.actualDuration || ''}`).join('|') + '#' + (currentBookings || []).length;
+          if (isManual || nextLedgerFp !== lastLedgerSyncFp) {
+            lastLedgerSyncFp = nextLedgerFp;
+            refreshPosCustomerDropdown();
+            renderPosIncomingBookings();
+            renderCrmTable();
+            filterLedger();
+            updateMetrics();
+            if (typeof renderDurationEfficiencyView === 'function') {
+              renderDurationEfficiencyView();
+            }
           }
         } else {
           if (dot) dot.className = 'sync-dot dot-offline';

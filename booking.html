@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/greenwood.css?v=20261219_v51">
-  <script src="assets/config.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-i18n.js?v=20261219_v50" defer></script>
+  <link rel="stylesheet" href="assets/greenwood.css?v=20261219_v52">
+  <script src="assets/config.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-i18n.js?v=20261219_v52" defer></script>
 
   <style>
     /* ==========================================================================
@@ -1656,8 +1656,10 @@
               <div class="pass-brand-title">GREENWOOD BARBERS</div>
               <div style="font-size: 11px; letter-spacing: 1.5px; color: var(--accent-gold); text-transform: uppercase;" data-i18n="passBrandSubtitle">Tiket Reservasi Greenwood</div>
             </div>
-            <!-- Hidden code container for script execution -->
-            <span id="passCodeVal" style="display: none;"></span>
+            <div style="text-align: right;">
+              <div style="font-size: 9.5px; letter-spacing: 1.4px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px;" data-i18n="passCodeLabel">Kode Booking</div>
+              <span id="passCodeVal" style="display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent-gold-bright); background: rgba(197, 155, 72, 0.14); border: 1px solid rgba(197, 155, 72, 0.45); padding: 4px 10px; border-radius: 6px;">-</span>
+            </div>
           </div>
 
           <div class="pass-content-grid">
@@ -1700,6 +1702,10 @@
                 <circle cx="12" cy="10" r="3"></circle>
               </svg>
               <span data-i18n="passBtnMaps">Buka di Google Maps</span>
+            </a>
+            <a id="passAddCalendarBtn" href="#" target="_blank" rel="noopener" style="display: none; flex: 1; min-width: 200px; background: rgba(74, 222, 128, 0.12); border: 1.5px solid rgba(74, 222, 128, 0.45); color: #86efac; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s ease;">
+              <span>📅</span>
+              <span>Simpan ke Google Calendar</span>
             </a>
           </div>
 
@@ -2695,6 +2701,11 @@
           location: gcalLocation
         });
 
+        const passBadgeEl = document.querySelector('[data-i18n="passConfirmedBadge"]');
+        if (passBadgeEl) passBadgeEl.textContent = isEn ? 'Saving Reservation...' : 'Memproses Reservasi...';
+        const calBtnReset = document.getElementById('passAddCalendarBtn');
+        if (calBtnReset) calBtnReset.style.display = 'none';
+
         // Automated Google Calendar Webhook dispatch via Rate-Limited Anti-Spam Vercel Relay (/api/public-booking)
         fetch(publicBookingApiUrl, {
           method: 'POST',
@@ -2707,6 +2718,13 @@
             var resJson = JSON.parse(txt);
             console.log('Google Calendar Sync result:', resJson);
             var calOk = resJson && resJson.status === 'success' && (!resJson.calendarStatus || String(resJson.calendarStatus).indexOf('Error') === -1);
+            if (passBadgeEl && resJson && resJson.status === 'success') {
+              passBadgeEl.textContent = isEn ? 'Confirmed • Greenwood Barbers' : 'Terkonfirmasi • Greenwood Barbers';
+            }
+            if (calBtnReset && resJson && resJson.googleCalendarAddUrl) {
+              calBtnReset.href = resJson.googleCalendarAddUrl;
+              calBtnReset.style.display = 'inline-flex';
+            }
             var guestEmailSt = (resJson && resJson.guestEmailStatus) ? String(resJson.guestEmailStatus) : '';
             var guestEmailErr = guestEmailSt && guestEmailSt.indexOf('Error') !== -1;
             if (statusGcalBadge) {

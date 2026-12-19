@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261219_v50"></script>
+  <script src="assets/config.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261219_v52"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -680,12 +680,37 @@
       renderAll();
     }
 
+    let lastBarberRenderFp = '';
+    let barberStorageDebounceTimer = null;
+
+    function buildBarberRenderFingerprint() {
+      const bFp = (currentBookings || []).map(b => `${b.bookingCode}:${b.status}:${b.dateKey}:${b.timeSlot}:${b.assignedBarberId || b.assignedBarberName}:${b.actualDuration || ''}`).join('|');
+      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.pickupAt || 0}:${o.consultationDoneAt || 0}:${o.bellboyReadyAt || 0}`).join('|');
+      const cLen = (GreenwoodAdminDB.getCustomers ? GreenwoodAdminDB.getCustomers() : []).length;
+      return `${activeBarberId}#${selectedDateKey || ''}#${bFp}#${pFp}#${cLen}`;
+    }
+
+    function isUserInteractingBarber() {
+      const m = document.querySelector('.gwgc-backdrop.open, .gwgc-modal');
+      if (m && m.offsetParent !== null) return true;
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = String(ae.tagName || '').toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select';
+    }
+
     window.addEventListener('storage', (ev) => {
       if (sessionStorage.getItem(SESSION_KEY) !== 'true') return;
-      if (!ev || !ev.key) return;
+      if (!ev || !ev.key || ev.newValue === ev.oldValue) return;
       if (ev.key === GreenwoodBookingStore.STORAGE_KEY || ev.key.startsWith('greenwood_pos_crm_')) {
-        loadLocalState();
-        renderAll();
+        if (barberStorageDebounceTimer) clearTimeout(barberStorageDebounceTimer);
+        barberStorageDebounceTimer = setTimeout(() => {
+          loadLocalState();
+          const nextFp = buildBarberRenderFingerprint();
+          if (nextFp !== lastBarberRenderFp && !isUserInteractingBarber()) {
+            renderAll();
+          }
+        }, 450);
       }
     });
 
@@ -717,8 +742,13 @@
           const nextFp = {};
           nextBookings.forEach(b => {
             if (!b || !b.bookingCode) return;
+            const stLow = String(b.status || '').toLowerCase();
             const fp = `${b.dateKey}|${b.timeSlot}|${b.status}|${b.assignedBarberId || b.assignedBarberName}|${b.serviceName}`;
             nextFp[b.bookingCode] = fp;
+            if (stLow === 'completed' || stLow === 'cancelled') {
+              changedBookingCodes.delete(b.bookingCode);
+              return;
+            }
             if (prevInitialized && prevBookingFingerprints[b.bookingCode] && prevBookingFingerprints[b.bookingCode] !== fp) {
               changedBookingCodes.add(b.bookingCode);
             } else if (prevInitialized && !prevBookingFingerprints[b.bookingCode]) {
@@ -734,7 +764,10 @@
           if (dot) dot.className = 'sync-dot live';
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           if (lbl) lbl.textContent = `Sinkron Cloud (${t})`;
-          renderAll();
+          const nextFpAll = buildBarberRenderFingerprint();
+          if (isManual || !lastBarberRenderFp || (nextFpAll !== lastBarberRenderFp && !isUserInteractingBarber())) {
+            renderAll();
+          }
         } else if (lbl) {
           if (dot) dot.className = 'sync-dot err';
           lbl.textContent = 'Menyambung ulang...';
@@ -746,16 +779,20 @@
 
       try {
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
-          await GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => renderAll()).catch(() => {});
+          await GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => {
+            if (buildBarberRenderFingerprint() !== lastBarberRenderFp && !isUserInteractingBarber()) renderAll();
+          }).catch(() => {});
         }
         if (runSecondary) {
           if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
-            await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => renderShiftView()).catch(() => {});
+            await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => {
+              if (!isUserInteractingBarber()) renderShiftView();
+            }).catch(() => {});
           }
           if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
             await GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
-              if (syncRes && (syncRes.cards || syncRes.accounts)) {
-                renderAll();
+              if (syncRes && (syncRes.cards || syncRes.accounts) && !isUserInteractingBarber()) {
+                if (buildBarberRenderFingerprint() !== lastBarberRenderFp || isManual) renderAll();
               }
             }).catch(() => {});
           }
@@ -789,6 +826,7 @@
       renderScheduleView(mine);
       renderCardsView(mine);
       renderShiftView();
+      lastBarberRenderFp = buildBarberRenderFingerprint();
     }
 
     function checkCheckinAlert(running) {
@@ -910,7 +948,7 @@
                ${lastCut.nextTimeNotes ? `<div style="color:#fde68a; margin-top:2px;">↪ Next Time: ${esc(lastCut.nextTimeNotes)}</div>` : ''}
                ${hosp.drinkPreference ? `<div style="color:var(--muted); margin-top:2px;">☕ ${esc(hosp.drinkPreference)} &bull; ${hosp.chatPreference === 'chatty' ? '💬 Ramah' : '🤫 Tenang'}</div>` : ''}
              </div>`
-          : `<div style="margin-top:8px; padding:7px 10px; border-radius:8px; background:rgba(197,155,72,0.08); border:1px dashed var(--border); font-size:11.5px; color:var(--muted);">✂️ Belum ada Formula Detail Potongan tersimpan — klik <strong>Buka Kartu Tamu &amp; Detail Potongan</strong> untuk mengisi 12 field resep &amp; foto 4 sudut.</div>`;
+          : `<div style="margin-top:8px; padding:7px 10px; border-radius:8px; background:rgba(197,155,72,0.08); border:1px dashed var(--border); font-size:11.5px; color:var(--muted);">✂️ Belum ada Formula Detail Potongan tersimpan — klik <strong>Buka Kartu Tamu &amp; Detail Potongan</strong> untuk mengisi 12 field resep &amp; foto 6 sudut.</div>`;
 
         // SOP #3: Consultation add-on toggles + Shave/Trim choice + Konsultasi selesai button
         const svcLow = String(running.packageName || running.serviceName || '').toLowerCase();
@@ -995,9 +1033,9 @@
           const pillTxt = st === 'in-progress' ? `⏱ Berjalan` : (st === 'completed' ? `✓ Selesai (${b.actualDuration || b.totalDuration || 50} mnt)` : 'Terkonfirmasi');
           const safeCode = String(b.bookingCode).replace(/'/g, "\\'");
           const noteStr = (b.guestNotes && b.guestNotes !== '-') ? b.guestNotes : '';
-          const isChanged = changedBookingCodes.has(b.bookingCode);
+          const isChanged = changedBookingCodes.has(b.bookingCode) && st !== 'completed' && st !== 'cancelled';
           return `
-            <div class="appt-card ${st === 'in-progress' ? 'inprogress' : ''} ${isChanged ? 'changed-highlight' : ''}" onclick="if(changedBookingCodes.delete('${safeCode}')) renderAll()">
+            <div class="appt-card ${st === 'in-progress' ? 'inprogress' : ''} ${isChanged ? 'changed-highlight' : ''}" onclick="if(event.target.tagName!=='BUTTON' && changedBookingCodes.delete('${safeCode}')) renderAll()">
               <div>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                   <strong style="font-size:15.5px;">${esc(b.guestName || 'Tamu')}${isChanged ? '<span class="changed-pill">Diubah</span>' : ''}</strong>
@@ -1104,7 +1142,7 @@
         const lastCut = GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(c) : null;
         const cutLine = lastCut
           ? `✂️ ${lastCut.summaryLine || lastCut.styleName || '-'}`
-          : (c.internalNotes || 'Belum ada formula potongan — klik untuk isi 12 field resep & foto 4 sudut.');
+          : (c.internalNotes || 'Belum ada formula potongan — klik untuk isi 12 field resep & foto 6 sudut.');
         const statusTag = lastCut && lastCut.isComplete
           ? `<span style="font-size:10.5px; color:#4ade80; font-weight:700;">✓ Resep + Foto Lengkap</span>`
           : `<span style="font-size:10.5px; color:var(--muted);">Resep Belum Lengkap</span>`;

@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261219_v50"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261219_v50"></script>
+  <script src="assets/config.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261219_v52"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261219_v52"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -1272,6 +1272,10 @@
                 onclick="setBillPayment('QRIS')">📱 QRIS</button>
             </div>
 
+            <!-- EDC Direct-Paid Note (Tampil khusus untuk Credit / QRIS fisik) -->
+            <div id="edcDirectNoteBox" style="display:none; margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(197,155,72,0.1); border:1px solid rgba(197,155,72,0.35); font-size:11.5px; color:var(--gold-bright); line-height:1.45;">
+              💳 Transaksi diproses di mesin <strong>EDC fisik</strong> — klik tombol Bayar untuk langsung mencatat lunas &amp; masuk laporan database.
+            </div>
             <!-- PAYMENT GATEWAY OPTIONS (Hanya tampil untuk Credit: Email Tamu wajib) -->
             <div class="pg-box" id="pgOptionsBox">
               <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
@@ -1761,12 +1765,36 @@
       }, 1000);
     }
 
+    let lastKasirRenderFp = '';
+    let kasirStorageDebounceTimer = null;
+
+    function buildKasirRenderFingerprint() {
+      const bFp = (currentBookings || []).map(b => `${b.bookingCode}:${b.status}:${b.dateKey}:${b.timeSlot}:${b.assignedBarberId || b.assignedBarberName}`).join('|');
+      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.bellboyReadyAt || 0}`).join('|');
+      const cLen = (GreenwoodAdminDB.getCustomers ? GreenwoodAdminDB.getCustomers() : []).length;
+      return `${selectedChairId}#${bFp}#${pFp}#${cLen}`;
+    }
+
+    function isUserEditingKasirInput() {
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = String(ae.tagName || '').toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select';
+    }
+
     window.addEventListener('storage', (ev) => {
       if (sessionStorage.getItem(SESSION_KEY) !== 'true') return;
-      if (!ev || !ev.key) return;
+      if (!ev || !ev.key || ev.newValue === ev.oldValue) return;
       if (ev.key === GreenwoodBookingStore.STORAGE_KEY || ev.key.startsWith('greenwood_pos_crm_')) {
-        loadLocalState();
-        renderAll();
+        if (kasirStorageDebounceTimer) clearTimeout(kasirStorageDebounceTimer);
+        kasirStorageDebounceTimer = setTimeout(() => {
+          loadLocalState();
+          const fp = buildKasirRenderFingerprint();
+          if (fp !== lastKasirRenderFp && !isUserEditingKasirInput()) {
+            renderAll();
+            lastKasirRenderFp = fp;
+          }
+        }, 450);
       }
     });
 
@@ -1830,8 +1858,13 @@
           GreenwoodAdminDB.syncOpenBillsFromBookings(currentBookings);
           if (dot) dot.className = 'sync-dot live';
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (lbl) lbl.textContent = `Sinkron Cloud (${res.cloudCount} aktif · ${t})`;
-          renderAll();
+          const activeNow = currentBookings.filter(b => b && !b.isPosReceipt && !String(b.bookingCode || '').startsWith('RCP-') && ['confirmed', 'in-progress', 'checked-in'].includes(String(b.status || '').toLowerCase())).length;
+          if (lbl) lbl.textContent = `Sinkron Cloud (${activeNow} aktif · ${t})`;
+          const nextFp = buildKasirRenderFingerprint();
+          if (isManual || !lastKasirRenderFp || (nextFp !== lastKasirRenderFp && !isUserEditingKasirInput())) {
+            renderAll();
+            lastKasirRenderFp = nextFp;
+          }
         } else {
           if (dot) dot.className = 'sync-dot err';
           if (lbl) lbl.textContent = 'Menyambung ulang...';
@@ -1845,7 +1878,11 @@
         if (GreenwoodAdminDB.syncPrepBoardFromCloud) {
           await GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => {
             loadLocalState();
-            renderAll();
+            const fp = buildKasirRenderFingerprint();
+            if (fp !== lastKasirRenderFp && !isUserEditingKasirInput()) {
+              renderAll();
+              lastKasirRenderFp = fp;
+            }
           }).catch(() => { });
         }
         if (runSecondary) {
@@ -1858,14 +1895,21 @@
           if (GreenwoodAdminDB.syncPgTransactionsFromCloud) {
             await GreenwoodAdminDB.syncPgTransactionsFromCloud().then(() => {
               loadLocalState();
-              renderAll();
+              const fp = buildKasirRenderFingerprint();
+              if (fp !== lastKasirRenderFp && !isUserEditingKasirInput()) {
+                renderAll();
+                lastKasirRenderFp = fp;
+              }
             }).catch(() => { });
           }
           if (GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
             await GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then(syncRes => {
-              if (syncRes && (syncRes.cards || syncRes.accounts)) {
+              if (syncRes && (syncRes.cards || syncRes.accounts) && !isUserEditingKasirInput()) {
                 if (syncRes.accounts) populateBarberSelectors();
-                renderAll();
+                if (isManual || buildKasirRenderFingerprint() !== lastKasirRenderFp) {
+                  renderAll();
+                  lastKasirRenderFp = buildKasirRenderFingerprint();
+                }
               }
             }).catch(() => { });
           }
@@ -2235,6 +2279,17 @@
       document.getElementById('pgVaWrap').style.display = 'none';
       document.getElementById('pgQrisWrap').style.display = 'none';
       document.getElementById('cashCalcBox').style.display = (pm === 'Cash') ? 'block' : 'none';
+      const edcNoteEl = document.getElementById('edcDirectNoteBox');
+      if (edcNoteEl) {
+        if (pm === 'Credit' || pm === 'QRIS') {
+          edcNoteEl.style.display = 'block';
+          edcNoteEl.innerHTML = pm === 'Credit'
+            ? '💳 Pembayaran <strong>Credit Card</strong> diproses di mesin <strong>EDC fisik</strong> — klik Bayar untuk langsung tercatat lunas.'
+            : '📱 Pembayaran <strong>QRIS</strong> diproses di mesin <strong>EDC fisik</strong> — klik Bayar untuk langsung tercatat lunas.';
+        } else {
+          edcNoteEl.style.display = 'none';
+        }
+      }
       const pgCfg = GreenwoodAdminDB.getPgConfig ? GreenwoodAdminDB.getPgConfig() : { environment: 'sandbox' };
       document.getElementById('pgEnvLabel').textContent = String(pgCfg.environment || 'sandbox').toUpperCase();
       document.getElementById('pgApiLabel').textContent = pm.includes('Credit')
