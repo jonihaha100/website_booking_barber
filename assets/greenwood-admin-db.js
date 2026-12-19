@@ -556,8 +556,18 @@
     if (!cust) return 0;
     const history = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
     if (!history.length) return Number(cust.visitCount) || 0;
+    // Exclude standalone recipe-only entries (total === 0, no receiptId) if at least one booking/paid visit exists
+    const realVisits = history.filter(v => {
+      if (!v) return false;
+      const rid = String(v.receiptId || '').trim();
+      const bcode = String(v.bookingCode || '').trim();
+      const hasPaid = Number(v.total || 0) > 0 || Boolean(v.paymentCountedInSpend) || rid.startsWith('RCP-');
+      const hasBooking = /^GWB-/i.test(bcode) || /^GWB-/i.test(rid);
+      return hasPaid || hasBooking;
+    });
+    const source = realVisits.length > 0 ? realVisits : history;
     const keys = new Set();
-    history.forEach((v, idx) => {
+    source.forEach((v, idx) => {
       if (!v) return;
       const linked = extractLinkedBookingCode(v);
       const code = String(v.bookingCode || v.receiptId || '').trim();
