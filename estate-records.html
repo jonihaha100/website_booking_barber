@@ -15,8 +15,8 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261219_v47"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v47"></script>
+  <script src="assets/config.js?v=20261219_v48"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v48"></script>
   <script src="assets/greenwood-vouchers.js?v=20261213_v33"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -16166,10 +16166,18 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         alert("Akses Ditolak: Peran aktif Anda tidak berwenang untuk menghapus/membatalkan data reservasi.");
         return;
       }
-      if (!confirm(`Hapus reservasi ${code}?`)) return;
+      if (!confirm(`Hapus / batalkan reservasi ${code}? Pembatalan juga akan disinkronkan ke Cloud & membebaskan slot jam tersebut.`)) return;
+      const targetBooking = currentBookings.find(x => x.bookingCode === code) || { bookingCode: code };
       currentBookings = currentBookings.filter(x => x.bookingCode !== code);
       if (typeof GreenwoodBookingStore !== 'undefined') {
         GreenwoodBookingStore.deleteBooking(code);
+      }
+      if (typeof pushBookingSessionToCloud === 'function') {
+        pushBookingSessionToCloud(Object.assign({}, targetBooking, {
+          bookingCode: code,
+          status: 'Cancelled',
+          completedAt: Date.now()
+        }), 'CANCEL');
       }
       filterLedger();
       updateMetrics();

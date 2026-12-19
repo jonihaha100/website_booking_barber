@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261219_v47"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v47"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261219_v47"></script>
+  <script src="assets/config.js?v=20261219_v48"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v48"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261219_v48"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -1081,9 +1081,17 @@
         return s && ((normId && s.includes(normId)) || (normName && s.includes(normName)));
       };
 
+      const normPhone = (p) => {
+        let d = String(p || '').replace(/[^0-9]/g, '');
+        if (d.startsWith('0')) d = '62' + d.slice(1);
+        return d.length >= 8 ? d : '';
+      };
+      const myBookingPhones = new Set(myBookings.map(b => normPhone(b.guestPhone)).filter(Boolean));
       const custs = (GreenwoodAdminDB.getCustomers({ keyword: kw, sortBy: 'last_visit_desc' }) || []).filter(c => {
         if (matchBarberStr(c.lastBarber)) return true;
         if (Array.isArray(c.visitHistory) && c.visitHistory.some(v => matchBarberStr(v.barberName))) return true;
+        const cPhone = normPhone(c.phone);
+        if (cPhone && myBookingPhones.has(cPhone)) return true;
         const cName = String(c.name || '').trim().toLowerCase();
         return myBookings.some(b => String(b.guestName || '').trim().toLowerCase() === cName);
       });

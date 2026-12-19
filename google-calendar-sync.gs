@@ -1788,11 +1788,23 @@ function handleSaveGuestCard(data) {
 
     var targetRow = -1;
     var lastRow = tab.getLastRow();
+    var normPhoneGas = function(p) {
+      var d = String(p || "").replace(/[^0-9]/g, "");
+      if (d.indexOf("0") === 0) d = "62" + d.slice(1);
+      return d.length >= 8 ? d : "";
+    };
+    var incomingPhoneKey = normPhoneGas(data.phone || custObj.phone || "");
     if (lastRow > 1) {
-      var idVals = tab.getRange(2, 1, lastRow - 1, 1).getValues();
-      for (var i = 0; i < idVals.length; i++) {
-        if (String(idVals[i][0] || "").replace(/^'/, "").trim() === custId) {
+      var idPhoneVals = tab.getRange(2, 1, lastRow - 1, 3).getValues();
+      for (var i = 0; i < idPhoneVals.length; i++) {
+        var rowId = String(idPhoneVals[i][0] || "").replace(/^'/, "").trim();
+        var rowPhoneKey = normPhoneGas(idPhoneVals[i][2] || "");
+        if (rowId === custId || (incomingPhoneKey && rowPhoneKey && rowPhoneKey === incomingPhoneKey)) {
           targetRow = i + 2;
+          // Preserve canonical Customer ID from existing row so multi-branch tablets stay unified
+          if (rowId && rowId !== custId) {
+            rowVals[0] = sanitizeSpreadsheetCell(rowId);
+          }
           break;
         }
       }

@@ -2850,19 +2850,38 @@
       const managerNotes = (role === 'Owner' || role === 'Manager') ? (cust.managerNotes || '') : null;
 
       // Ambil resep pangkas terakhir dan sebelumnya untuk komparasi 2 kunjungan
+      // + Gabungkan 6 sudut foto valid terbaru lintas seluruh riwayat kunjungan (agar foto dari cabang/barber sebelumnya tidak pernah hilang saat kunjungan baru belum di-upload ulang!)
       const history = cust.visitHistory || [];
       let lastCut = null;
       let previousCut = null;
+      const mergedLatestPhotos = { front: '', left: '', right: '', back: '', top: '', before: '' };
 
       for (let i = 0; i < history.length; i++) {
-        if (history[i].cutRecord) {
-          if (!lastCut) {
-            lastCut = Object.assign({ visitId: history[i].visitId || ('VST-' + history[i].date), date: history[i].date, barberName: history[i].barberName, serviceName: history[i].serviceName }, history[i].cutRecord);
-          } else if (!previousCut) {
-            previousCut = Object.assign({ visitId: history[i].visitId || ('VST-' + history[i].date), date: history[i].date, barberName: history[i].barberName, serviceName: history[i].serviceName }, history[i].cutRecord);
-            break;
+        const h = history[i];
+        if (!h || !h.cutRecord) continue;
+        const hp = h.cutRecord.photos || {};
+        ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
+          if (!mergedLatestPhotos[ang] && this.isValidPhotoUrl(hp[ang])) {
+            mergedLatestPhotos[ang] = hp[ang];
           }
+        });
+        if (!lastCut) {
+          lastCut = Object.assign({ visitId: h.visitId || ('VST-' + h.date), date: h.date, barberName: h.barberName, serviceName: h.serviceName }, h.cutRecord);
+        } else if (!previousCut) {
+          previousCut = Object.assign({ visitId: h.visitId || ('VST-' + h.date), date: h.date, barberName: h.barberName, serviceName: h.serviceName }, h.cutRecord);
         }
+      }
+      const hasAnyMergedPhoto = Object.values(mergedLatestPhotos).some(Boolean);
+      if (lastCut) {
+        lastCut.photos = Object.assign({}, lastCut.photos || {}, mergedLatestPhotos);
+      } else if (hasAnyMergedPhoto) {
+        lastCut = {
+          visitId: (history[0] && history[0].visitId) || '',
+          date: (history[0] && history[0].date) || cust.lastVisit || '-',
+          barberName: (history[0] && history[0].barberName) || cust.lastBarber || 'Barber',
+          serviceName: (history[0] && history[0].serviceName) || 'The Cut',
+          photos: mergedLatestPhotos
+        };
       }
 
       return {
@@ -3105,19 +3124,27 @@
       }
 
       if (!visit.cutRecord) {
+        // Warisi resep asli dari kunjungan sebelumnya (jika tamu lama) — JANGAN PERNAH mengarang resep palsu!
+        let prevRec = null;
+        for (let pi = 1; pi < cust.visitHistory.length; pi++) {
+          if (cust.visitHistory[pi] && cust.visitHistory[pi].cutRecord) {
+            prevRec = cust.visitHistory[pi].cutRecord;
+            break;
+          }
+        }
         visit.cutRecord = {
-          styleName: 'The Cut Signature',
-          sidesBackGuard: '#2 to #0.5',
-          fadeHeightType: 'Mid, skin / drop / taper',
-          topLengthTechnique: '4 cm, point-cut texture',
-          fringePart: 'Forward fringe, no part',
-          neckline: 'Tapered / natural',
-          beard: '',
-          productsUsed: 'Matte clay',
-          styling: 'Blow-dried forward',
-          hairNotes: '',
-          verdict: 'loved',
-          nextTimeNotes: '',
+          styleName: (prevRec && prevRec.styleName) || '',
+          sidesBackGuard: (prevRec && prevRec.sidesBackGuard) || '',
+          fadeHeightType: (prevRec && prevRec.fadeHeightType) || '',
+          topLengthTechnique: (prevRec && prevRec.topLengthTechnique) || '',
+          fringePart: (prevRec && prevRec.fringePart) || '',
+          neckline: (prevRec && prevRec.neckline) || '',
+          beard: (prevRec && prevRec.beard) || '',
+          productsUsed: (prevRec && prevRec.productsUsed) || '',
+          styling: (prevRec && prevRec.styling) || '',
+          hairNotes: (prevRec && prevRec.hairNotes) || '',
+          verdict: (prevRec && prevRec.verdict) || 'loved',
+          nextTimeNotes: (prevRec && prevRec.nextTimeNotes) || '',
           photos: {}
         };
       }
@@ -3170,7 +3197,9 @@
         withdrawnDate: null
       };
 
+      cust.updatedAt = new Date().toISOString();
       setStorage(KEYS.CUSTOMERS, list);
+      this.pushGuestCardToCloud(cust);
       this.logActivity(
         "Persetujuan UU PDP Dicatat",
         `Persetujuan foto tamu ID: ${customerId} diperbarui (Foto Referensi: ${cust.consent.referencePhotos ? 'YA' : 'TIDAK'}, Portofolio Medsos: ${cust.consent.portfolioUse ? 'YA' : 'TIDAK'})`
@@ -3196,17 +3225,20 @@
         withdrawnDate: new Date().toISOString()
       };
 
-      // UU PDP: Hapus seluruh foto dari riwayat kunjungan (tidak hanya disembunyikan)
+      // UU PDP: Hapus seluruh foto dari riwayat kunjungan (tidak hanya disembunyikan) + sinkron hapus ke Cloud
       if (cust.visitHistory) {
         cust.visitHistory.forEach(v => {
           if (v.cutRecord && v.cutRecord.photos) {
-            v.cutRecord.photos = { front: "", left: "", right: "", back: "", top: "" };
+            v.cutRecord.photos = { front: "", left: "", right: "", back: "", top: "", before: "" };
             v.cutRecord.isComplete = false;
           }
         });
       }
+      cust.avatarUrl = '';
+      cust.updatedAt = new Date().toISOString();
 
       setStorage(KEYS.CUSTOMERS, list);
+      this.pushGuestCardToCloud(cust);
       this.logActivity(
         "Pencabutan Izin Foto UU PDP",
         `Tamu ID: ${customerId} mencabut izin foto. Seluruh file foto pangkas telah dihapus permanen dari basis data.`
@@ -3821,55 +3853,88 @@
 
     mergeCloudGuestCards: function (cloudCards) {
       if (!Array.isArray(cloudCards) || cloudCards.length === 0) return getStorage(KEYS.CUSTOMERS, []);
-      const local = getStorage(KEYS.CUSTOMERS, []);
-      const byId = new Map();
-      local.forEach(c => { if (c && c.id) byId.set(c.id, c); });
-
-      cloudCards.forEach(cc => {
-        if (!cc || !cc.id) return;
-        // Sanitasi legacy "[LOCAL_PHOTO]" agar tidak pernah memunculkan gambar rusak
-        if (Array.isArray(cc.visitHistory)) {
-          cc.visitHistory.forEach(v => {
-            if (v && v.cutRecord && v.cutRecord.photos) {
-              Object.keys(v.cutRecord.photos).forEach(ang => {
-                if (!this.isValidPhotoUrl(v.cutRecord.photos[ang])) v.cutRecord.photos[ang] = '';
-              });
-            }
-          });
-        }
-        const ex = byId.get(cc.id);
-        if (!ex) {
-          byId.set(cc.id, cc);
-          return;
-        }
-        // Union tombstone deletions so deleted risky notes NEVER resurrect across devices!
+      const self = this;
+      const normPhoneKey = (p) => {
+        let d = String(p || '').replace(/[^0-9]/g, '');
+        if (d.startsWith('0')) d = '62' + d.slice(1);
+        return d.length >= 8 ? d : '';
+      };
+      const sanitizeVisitPhotos = (card) => {
+        if (!card || !Array.isArray(card.visitHistory)) return;
+        card.visitHistory.forEach(v => {
+          if (v && v.cutRecord && v.cutRecord.photos) {
+            Object.keys(v.cutRecord.photos).forEach(ang => {
+              if (!self.isValidPhotoUrl(v.cutRecord.photos[ang])) v.cutRecord.photos[ang] = '';
+            });
+          }
+        });
+      };
+      const mergeTwoCards = (ex, cc) => {
         const deletedSet = new Set([...(ex.deletedNoteIds || []), ...(cc.deletedNoteIds || [])]);
         const exTime = Date.parse(ex.updatedAt || '') || 0;
         const ccTime = Date.parse(cc.updatedAt || '') || 0;
-        const base = ccTime > exTime ? Object.assign({}, ex, cc) : Object.assign({}, cc, ex);
+        const base = ccTime >= exTime ? Object.assign({}, ex, cc) : Object.assign({}, cc, ex);
+        // Gunakan ID kanonik dari Cloud agar semua tablet/cabang merujuk ke 1 ID pelanggan yang sama
+        base.id = cc.id || ex.id;
 
-        // Pertahankan seluruh foto valid dari lokal maupun cloud agar tidak pernah saling menimpa dengan kosong
-        const localPhotoByVisit = new Map();
-        (ex.visitHistory || []).forEach(v => {
-          const vk = (v && (v.visitId || v.bookingCode || v.date)) || '';
-          if (vk && v.cutRecord && v.cutRecord.photos) localPhotoByVisit.set(vk, v.cutRecord.photos);
-        });
-        if (Array.isArray(base.visitHistory)) {
-          base.visitHistory.forEach(v => {
-            const vk = (v && (v.visitId || v.bookingCode || v.date)) || '';
-            const lp = vk ? localPhotoByVisit.get(vk) : null;
-            if (v && v.cutRecord && v.cutRecord.photos) {
+        // Union-merge visitHistory lintas perangkat/cabang agar tidak saling menimpa foto maupun kunjungan!
+        const visitMap = new Map();
+        const addVisits = (arr, isPreferred) => {
+          (arr || []).forEach((v, idx) => {
+            if (!v) return;
+            const vk = String(v.visitId || v.bookingCode || v.receiptId || (v.date ? `${v.date}_${v.barberName || ''}_${idx}` : `v_${idx}`));
+            const prev = visitMap.get(vk);
+            if (!prev) {
+              visitMap.set(vk, JSON.parse(JSON.stringify(v)));
+              return;
+            }
+            const mergedV = isPreferred ? Object.assign({}, prev, v) : Object.assign({}, v, prev);
+            if (prev.cutRecord || v.cutRecord) {
+              const pCr = prev.cutRecord || {};
+              const nCr = v.cutRecord || {};
+              const mergedCr = isPreferred ? Object.assign({}, pCr, nCr) : Object.assign({}, nCr, pCr);
+              const mergedPh = {};
+              const pPh = pCr.photos || {};
+              const nPh = nCr.photos || {};
               ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
-                if (!this.isValidPhotoUrl(v.cutRecord.photos[ang])) {
-                  v.cutRecord.photos[ang] = (lp && this.isValidPhotoUrl(lp[ang])) ? lp[ang] : '';
-                }
+                const prefVal = isPreferred ? nPh[ang] : pPh[ang];
+                const altVal = isPreferred ? pPh[ang] : nPh[ang];
+                if (self.isValidPhotoUrl(prefVal)) mergedPh[ang] = prefVal;
+                else if (self.isValidPhotoUrl(altVal)) mergedPh[ang] = altVal;
+                else mergedPh[ang] = '';
               });
+              mergedCr.photos = mergedPh;
+              mergedV.cutRecord = mergedCr;
+            }
+            visitMap.set(vk, mergedV);
+          });
+        };
+        addVisits(ex.visitHistory, ccTime < exTime);
+        addVisits(cc.visitHistory, ccTime >= exTime);
+
+        base.visitHistory = Array.from(visitMap.values()).sort((a, b) => {
+          const da = Date.parse(a.date || '') || 0;
+          const db = Date.parse(b.date || '') || 0;
+          return db - da;
+        });
+        // Jika izin foto dicabut (UU PDP), jangan bangkitkan foto dari salinan lama
+        if (base.consent && base.consent.withdrawnDate) {
+          base.visitHistory.forEach(v => {
+            if (v && v.cutRecord && v.cutRecord.photos) {
+              v.cutRecord.photos = { front: '', left: '', right: '', back: '', top: '', before: '' };
+              v.cutRecord.isComplete = false;
             }
           });
-        }
-        if (!this.isValidPhotoUrl(base.avatarUrl) && this.isValidPhotoUrl(ex.avatarUrl)) {
+          base.avatarUrl = '';
+        } else if (!self.isValidPhotoUrl(base.avatarUrl) && self.isValidPhotoUrl(ex.avatarUrl)) {
           base.avatarUrl = ex.avatarUrl;
         }
+
+        // Union-merge rapportTopics & tags
+        base.rapportTopics = Array.from(new Set([...(ex.rapportTopics || []), ...(cc.rapportTopics || [])].filter(Boolean)));
+        base.tags = Array.from(new Set([...(ex.tags || []), ...(cc.tags || [])].filter(Boolean)));
+        base.visitCount = Math.max(Number(ex.visitCount) || 0, Number(cc.visitCount) || 0, base.visitHistory.length);
+        base.totalSpend = Math.max(Number(ex.totalSpend) || 0, Number(cc.totalSpend) || 0);
 
         // Merge conversationNotes by id, preferring moderated/newer versions & excluding tombstones
         const noteMap = new Map();
@@ -3887,10 +3952,46 @@
             }
           }
         });
-
         base.conversationNotes = Array.from(noteMap.values());
         base.deletedNoteIds = Array.from(deletedSet);
-        byId.set(cc.id, base);
+        return base;
+      };
+
+      const local = getStorage(KEYS.CUSTOMERS, []);
+      const byId = new Map();
+      const idByPhone = new Map();
+      local.forEach(c => {
+        if (!c || !c.id) return;
+        sanitizeVisitPhotos(c);
+        const pk = normPhoneKey(c.phone);
+        if (pk && idByPhone.has(pk)) {
+          // Gabungkan duplikat nomor HP yang sudah terlanjur ada di lokal
+          const prevId = idByPhone.get(pk);
+          const mergedDup = mergeTwoCards(byId.get(prevId), c);
+          byId.delete(prevId);
+          byId.set(mergedDup.id, mergedDup);
+          idByPhone.set(pk, mergedDup.id);
+        } else {
+          byId.set(c.id, c);
+          if (pk) idByPhone.set(pk, c.id);
+        }
+      });
+
+      cloudCards.forEach(cc => {
+        if (!cc || !cc.id) return;
+        sanitizeVisitPhotos(cc);
+        const pk = normPhoneKey(cc.phone);
+        let matchId = byId.has(cc.id) ? cc.id : (pk && idByPhone.has(pk) ? idByPhone.get(pk) : null);
+        if (!matchId) {
+          byId.set(cc.id, cc);
+          if (pk) idByPhone.set(pk, cc.id);
+          return;
+        }
+        const ex = byId.get(matchId);
+        const mergedCard = mergeTwoCards(ex, cc);
+        if (matchId !== mergedCard.id) byId.delete(matchId);
+        byId.set(mergedCard.id, mergedCard);
+        if (pk) idByPhone.set(pk, mergedCard.id);
       });
 
       const merged = Array.from(byId.values());

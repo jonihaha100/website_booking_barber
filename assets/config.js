@@ -402,8 +402,27 @@ const GreenwoodBookingStore = {
     return this.updateBookingStatus(bookingCode, status);
   },
 
-  // Delete booking by code
+  // Delete / cancel booking by code (with persistent local tombstone so cloud sync never resurrects it before sheet updates)
+  CANCELLED_TOMBSTONE_KEY: 'greenwood_cancelled_bookings_v1',
+
+  getCancelledTombstones: function() {
+    try {
+      const arr = JSON.parse((typeof localStorage !== 'undefined' ? localStorage.getItem(this.CANCELLED_TOMBSTONE_KEY) : '[]') || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) { return new Set(); }
+  },
+
+  markBookingCancelledTombstone: function(bookingCode) {
+    if (!bookingCode || typeof localStorage === 'undefined') return;
+    try {
+      const s = this.getCancelledTombstones();
+      s.add(String(bookingCode));
+      localStorage.setItem(this.CANCELLED_TOMBSTONE_KEY, JSON.stringify(Array.from(s).slice(-200)));
+    } catch (e) {}
+  },
+
   deleteBooking: function(bookingCode) {
+    this.markBookingCancelledTombstone(bookingCode);
     let list = this.getBookings();
     const initialLen = list.length;
     list = list.filter(b => b.bookingCode !== bookingCode);
@@ -679,9 +698,15 @@ const GreenwoodBookingStore = {
       }
     });
 
-    const statusRank = { 'pending': 1, 'confirmed': 2, 'in-progress': 3, 'completed': 4, 'cancelled': 4, 'no-show': 4 };
+    const statusRank = { 'pending': 1, 'confirmed': 2, 'in-progress': 3, 'completed': 4, 'cancelled': 5, 'no-show': 4 };
+    const cancelledTombstones = this.getCancelledTombstones();
 
     normalizedCloud.forEach(cb => {
+      if (cancelledTombstones.has(cb.bookingCode)) {
+        // Keep cancelled/deleted booking tombstoned locally so it never resurrects while Cloud finishes updating
+        byCode.delete(cb.bookingCode);
+        return;
+      }
       const existing = byCode.get(cb.bookingCode);
       if (!existing) {
         byCode.set(cb.bookingCode, cb);

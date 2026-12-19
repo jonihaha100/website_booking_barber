@@ -153,6 +153,72 @@ module.exports = async function handler(req, res) {
 
     const gasUrl = getEnv('GW_GAS_WEBHOOK_URL', DEFAULT_GAS_WEBHOOK);
     const adminKey = getEnv('GW_ADMIN_API_KEY', '');
+
+    // 3. Server-side double-booking conflict guard against live Cloud bookings (prevents 2 guests grabbing same chair/slot simultaneously!)
+    if (adminKey && gasUrl) {
+      try {
+        const slotCheckRes = await Promise.race([
+          fetch(`${gasUrl}?action=get_bookings&key=${encodeURIComponent(adminKey)}&t=${Date.now()}`, { redirect: 'follow' }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('conflict_check_timeout')), 4500))
+        ]);
+        const slotJson = await slotCheckRes.json().catch(() => null);
+        const rows = (slotJson && Array.isArray(slotJson.bookings)) ? slotJson.bookings : [];
+        const normBarber = (rawId, rawName) => {
+          const s = `${rawId || ''} ${rawName || ''}`.toLowerCase();
+          if (s.includes('ardi')) return 'ardi';
+          if (s.includes('dio')) return 'dio';
+          if (s.includes('ridwan')) return 'ridwan';
+          if (s.includes('aden')) return 'aden';
+          if (s.includes('any') || s.includes('first available') || s.includes('pertama')) return 'any';
+          return '';
+        };
+        const reqBarber = normBarber(body.barberId || body.assignedBarberId, body.barberName || body.assignedBarberName);
+        const reqEnd = startMins + effectiveDur;
+        const activeRowsSameDay = rows.filter(r => {
+          if (!r) return false;
+          const st = String(r.status || '').toLowerCase();
+          if (st.includes('cancel') || st.includes('batal') || st.includes('complet') || st.includes('selesai') || st.includes('no-show')) return false;
+          const bCode = String(r.bookingCode || r.pass_code || '').toUpperCase();
+          if (bCode.startsWith('RCP-')) return false;
+          const dk = String(r.dateKey || r.date || '').slice(0, 10);
+          return dk === dateKey;
+        });
+        const overlaps = activeRowsSameDay.filter(r => {
+          const ts = String(r.timeSlot || r.start || '').trim();
+          const m = ts.match(/^(\d{1,2}):(\d{2})/);
+          if (!m) return false;
+          const bStart = (Number(m[1]) * 60) + Number(m[2]);
+          const bDur = Math.max(30, Math.min(240, Number(r.totalDuration || r.duration) || 50));
+          const bEnd = bStart + bDur;
+          return startMins < bEnd && bStart < reqEnd;
+        });
+
+        if (reqBarber && reqBarber !== 'any') {
+          const sameBarberConflict = overlaps.some(r => {
+            const bKey = normBarber(r.assignedBarberId || r.barberId, r.assignedBarberName || r.barberName) || 'aden';
+            return bKey === reqBarber;
+          });
+          if (sameBarberConflict) {
+            res.status(409).json({
+              status: 'error',
+              conflict: true,
+              error: 'Maaf, jadwal barber tersebut di jam ini baru saja terisi. Silakan pilih jam atau barber lain.'
+            });
+            return;
+          }
+        } else if (overlaps.length >= 4) {
+          res.status(409).json({
+            status: 'error',
+            conflict: true,
+            error: 'Maaf, seluruh 4 kursi barber sudah penuh pada jam tersebut. Silakan pilih jam lain.'
+          });
+          return;
+        }
+      } catch (conflictErr) {
+        // Non-fatal: if Cloud check times out, proceed so guest booking isn't blocked by GAS latency
+      }
+    }
+
     const upstream = await fetch(gasUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
