@@ -513,7 +513,7 @@
     const bc = String(input.bookingCode || '').trim();
     if (/^GWB-/i.test(bc)) return bc;
     const notesStr = `${input.notes || ''} ${input.guestNotes || ''} ${input.internalNotes || ''}`;
-    const m = notesStr.match(/\[SESSION:(GWB-[A-Z0-9-]+)(?:\||])/i);
+    const m = notesStr.match(/\[SESSION:(GWB-[A-Z0-9-]+)(?:\||])/i) || notesStr.match(/\b(GWB-[A-Z0-9-]+)\b/i);
     return m ? m[1] : '';
   }
 
