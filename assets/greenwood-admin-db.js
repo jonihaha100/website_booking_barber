@@ -576,6 +576,29 @@
     });
     return Math.max(1, keys.size);
   }
+
+  function computeEffectiveTotalSpend(cust) {
+    if (!cust) return 0;
+    const history = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+    const maxByKey = new Map();
+    history.forEach((v, idx) => {
+      if (!v) return;
+      const st = String(v.status || '').toLowerCase();
+      const rid = String(v.receiptId || '').trim();
+      const isPaid = st === 'completed' || rid.startsWith('RCP-') || Boolean(v.paymentCountedInSpend);
+      if (!isPaid) return;
+      const amt = Number(v.total) || 0;
+      if (amt <= 0) return;
+      const linked = extractLinkedBookingCode(v);
+      const code = String(v.bookingCode || rid || '').trim();
+      const key = linked || (code && code !== 'BK-ONLINE' ? code : `${v.date || ''}|${v.barberName || ''}|${idx}`);
+      const prev = maxByKey.get(key) || 0;
+      if (amt > prev) maxByKey.set(key, amt);
+    });
+    let fromHistory = 0;
+    maxByKey.forEach(val => { fromHistory += val; });
+    return Math.max(Number(cust.totalSpend) || 0, fromHistory);
+  }
   // Core database API
   const GreenwoodAdminDB = {
     extractLinkedBookingCode: extractLinkedBookingCode,
@@ -583,6 +606,7 @@
     normalizeAttendanceDate: normalizeAttendanceDate,
     normalizeAttendanceTime: normalizeAttendanceTime,
     getEffectiveVisitCount: computeEffectiveVisitCount,
+    getEffectiveTotalSpend: computeEffectiveTotalSpend,
     DEFAULT_BRANCH_ID: DEFAULT_BRANCH_ID,
     init: function () {
       // Ensure one-time clean-slate migration runs before initializing admin tables
@@ -954,6 +978,9 @@
                 notes: nextNote || prevV.notes || ''
               });
               cust.visitCount = computeEffectiveVisitCount(cust);
+              if (nextStatus === 'Completed') {
+                cust.totalSpend = computeEffectiveTotalSpend(cust);
+              }
               changed = true;
             }
           }
