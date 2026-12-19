@@ -3007,26 +3007,45 @@
         cust.lastBarber = visit.barberName;
       }
 
-      // Evaluasi apakah kartu memenuhi syarat lengkap:
-      // Syarat client: style name, sides, top, neckline, verdict dan minimal foto depan & belakang asli
+      // Evaluasi apakah kartu memenuhi syarat lengkap & cegah duplikasi base64 foto antar kunjungan
+      // (Foto yang sudah tersimpan di kunjungan sebelumnya tetap tampil di Zona 4 lewat pewarisan getGuestCard()
+      //  tanpa menggandakan ukuran JSON melewati batas 50.000 karakter sel Google Sheets!)
       const prevPhotos = (visit.cutRecord && visit.cutRecord.photos) ? visit.cutRecord.photos : {};
       const incomingPhotos = cutRecordData.photos || {};
+      const hasSamePhotoInOtherVisit = (angleKey, candidateUrl) => {
+        if (!this.isValidPhotoUrl(candidateUrl)) return false;
+        return cust.visitHistory.some(otherV =>
+          otherV && otherV !== visit && otherV.cutRecord && otherV.cutRecord.photos &&
+          otherV.cutRecord.photos[angleKey] === candidateUrl
+        );
+      };
       const cleanPhotos = {};
       ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
         const inc = incomingPhotos[ang];
         const prv = prevPhotos[ang];
-        if (this.isValidPhotoUrl(inc)) cleanPhotos[ang] = inc;
-        else if (this.isValidPhotoUrl(prv)) cleanPhotos[ang] = prv;
-        else cleanPhotos[ang] = '';
+        if (this.isValidPhotoUrl(inc)) {
+          cleanPhotos[ang] = hasSamePhotoInOtherVisit(ang, inc) ? '' : inc;
+        } else if (this.isValidPhotoUrl(prv)) {
+          cleanPhotos[ang] = hasSamePhotoInOtherVisit(ang, prv) ? '' : prv;
+        } else {
+          cleanPhotos[ang] = '';
+        }
       });
+      const hasValidAngleAnyVisit = (angleKey) => {
+        if (this.isValidPhotoUrl(cleanPhotos[angleKey])) return true;
+        return cust.visitHistory.some(otherV =>
+          otherV && otherV !== visit && otherV.cutRecord && otherV.cutRecord.photos &&
+          this.isValidPhotoUrl(otherV.cutRecord.photos[angleKey])
+        );
+      };
       const isComplete = Boolean(
         cutRecordData.styleName &&
         cutRecordData.sidesBackGuard &&
         cutRecordData.topLengthTechnique &&
         cutRecordData.neckline &&
         cutRecordData.verdict &&
-        this.isValidPhotoUrl(cleanPhotos.front) &&
-        this.isValidPhotoUrl(cleanPhotos.back)
+        hasValidAngleAnyVisit('front') &&
+        hasValidAngleAnyVisit('back')
       );
 
       visit.cutRecord = Object.assign({}, cutRecordData, { photos: cleanPhotos, isComplete: isComplete });
