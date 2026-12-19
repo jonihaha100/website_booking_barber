@@ -15,9 +15,9 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Open+Sans:wght@300;400;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261208_v20">
-  <script src="assets/config.js?v=20261219_v49"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v49"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261219_v49"></script>
+  <script src="assets/config.js?v=20261219_v50"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261219_v50"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261219_v50"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
   <style>
@@ -4669,58 +4669,105 @@
 
     .photo-4angles-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
       margin-top: 10px;
+      align-items: stretch;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1080px) {
       .photo-4angles-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .photo-4angles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
     .photo-angle-card {
-      background: #040d09;
+      background: rgba(3, 12, 8, 0.55);
       border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: 10px;
+      padding: 10px 8px 9px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      position: relative;
+      gap: 7px;
+      height: 100%;
+      box-sizing: border-box;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .photo-angle-card:hover {
+      border-color: rgba(216, 178, 94, 0.62);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     }
 
     .photo-angle-thumb-wrap {
       width: 100%;
-      height: 150px;
-      border-radius: 6px;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
       overflow: hidden;
-      background: #0a1410;
+      background: #040d09;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 8px;
-      border: 1px solid rgba(197,155,72,0.2);
+      border: 1px solid rgba(197,155,72,0.18);
     }
 
     .photo-angle-thumb-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: block;
     }
 
     .photo-angle-badge {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(3,12,8,0.85);
-      border: 1px solid var(--accent-gold);
+      background: rgba(197, 155, 72, 0.14);
+      border: 1px solid rgba(197, 155, 72, 0.45);
       color: var(--accent-gold-bright);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .photo-angle-badge.is-optional {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(163, 184, 153, 0.35);
+      color: var(--text-muted);
+    }
+
+    .photo-angle-cap {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 2.6em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2px;
+    }
+
+    .photo-angle-upload-btn {
+      margin-top: auto;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-sizing: border-box;
     }
 
     .topic-pill-container {
@@ -8265,7 +8312,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
           <!-- Avatar / Thumbnail of Last Cut -->
           <div style="width: 80px; height: 80px; border-radius: 10px; overflow: hidden; border: 2px solid var(--accent-gold); background: #040d09; flex-shrink: 0; position: relative;">
-            <img id="zone1AvatarImg" src="assets/cuts/cust001_front.svg" alt="Foto Tamu" style="width: 100%; height: 100%; object-fit: cover;">
+            <img id="zone1AvatarImg" src="assets/cuts/cust001_front.svg?v=20261219_v50" alt="Foto Tamu" style="width: 100%; height: 100%; object-fit: cover;">
           </div>
           <!-- Guest Details -->
           <div style="flex: 1; min-width: 220px;">
@@ -8483,82 +8530,76 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           <span style="font-size: 11px; color: var(--text-muted);">Depan, Samping Kiri, Samping Kanan, Belakang</span>
         </div>
 
-        <!-- 4 Angles Grid -->
+        <!-- 6 Angles Studio Grid -->
         <div class="photo-4angles-grid">
-          <!-- Front -->
           <div class="photo-angle-card">
             <span class="photo-angle-badge">1. DEPAN</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleFront" src="assets/cuts/cust001_front.svg" alt="Sudut Depan">
+              <img id="thumbAngleFront" src="assets/cuts/cust001_front.svg?v=20261219_v50" alt="Sudut Depan">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Frame Wajah &amp; Poni</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Wajah &amp; Poni</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('front', event)">
             </label>
           </div>
 
-          <!-- Left -->
           <div class="photo-angle-card">
             <span class="photo-angle-badge">2. KIRI</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleLeft" src="assets/cuts/cust001_left.svg" alt="Sudut Kiri">
+              <img id="thumbAngleLeft" src="assets/cuts/cust001_left.svg?v=20261219_v50" alt="Sudut Kiri">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Frame Fade &amp; Cambang</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Fade &amp; Cambang</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('left', event)">
             </label>
           </div>
 
-          <!-- Right -->
           <div class="photo-angle-card">
             <span class="photo-angle-badge">3. KANAN</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleRight" src="assets/cuts/cust001_right.svg" alt="Sudut Kanan">
+              <img id="thumbAngleRight" src="assets/cuts/cust001_right.svg?v=20261219_v50" alt="Sudut Kanan">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Frame Fade &amp; Arch Telinga</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Fade &amp; Telinga</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('right', event)">
             </label>
           </div>
 
-          <!-- Back -->
           <div class="photo-angle-card">
             <span class="photo-angle-badge">4. BELAKANG</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleBack" src="assets/cuts/cust001_back.svg" alt="Sudut Belakang">
+              <img id="thumbAngleBack" src="assets/cuts/cust001_back.svg?v=20261219_v50" alt="Sudut Belakang">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Frame Garis Leher &amp; Pusar</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Leher &amp; Pusar</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('back', event)">
             </label>
           </div>
 
-          <!-- Top / Crown (Optional) -->
           <div class="photo-angle-card">
-            <span class="photo-angle-badge" style="background:#0a1f18; color:#a3b899; border-color:#22382c;">5. ATAS (OPSIONAL)</span>
+            <span class="photo-angle-badge is-optional">5. ATAS</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleTop" src="assets/cuts/cust001_top.svg" alt="Sudut Atas Mahkota">
+              <img id="thumbAngleTop" src="assets/cuts/cust001_top.svg?v=20261219_v50" alt="Sudut Atas Mahkota">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Tekstur Atas &amp; Mahkota</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Tekstur (Opsional)</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('top', event)">
             </label>
           </div>
 
-          <!-- Before (Optional) -->
           <div class="photo-angle-card">
-            <span class="photo-angle-badge" style="background:#0a1f18; color:#a3b899; border-color:#22382c;">BEFORE (OPSIONAL)</span>
+            <span class="photo-angle-badge is-optional">BEFORE</span>
             <div class="photo-angle-thumb-wrap">
-              <img id="thumbAngleBefore" src="assets/cuts/cust001_before.svg" alt="Foto Sebelum Pangkas">
+              <img id="thumbAngleBefore" src="assets/cuts/cust001_before.svg?v=20261219_v50" alt="Foto Sebelum Pangkas">
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 6px;">Kondisi Awal Rambut</div>
-            <label class="btn-portal-action" style="font-size: 11px; padding: 4px 8px; cursor: pointer;">
-              <span>📷</span> Ambil / Upload
+            <div class="photo-angle-cap">Awal (Opsional)</div>
+            <label class="btn-portal-action photo-angle-upload-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Upload</span>
               <input type="file" accept="image/*" style="display:none;" onchange="handleUploadAnglePhoto('before', event)">
             </label>
           </div>
@@ -12568,7 +12609,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       // 2. Zone 1: Header (Who He Is)
       const avatarImg = document.getElementById('zone1AvatarImg');
       if (avatarImg) {
-        avatarImg.src = safeCardPhoto(card.lastCut && card.lastCut.photos && card.lastCut.photos.front, 'assets/cuts/cust001_front.svg');
+        avatarImg.src = safeCardPhoto(card.lastCut && card.lastCut.photos && card.lastCut.photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50');
       }
 
       const nameEl = document.getElementById('zone1GuestName');
@@ -12710,14 +12751,14 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       const thumbR = document.getElementById('thumbAngleRight');
       const thumbB = document.getElementById('thumbAngleBack');
 
-      if (thumbF) thumbF.src = safeCardPhoto(photos.front, 'assets/cuts/cust001_front.svg');
-      if (thumbL) thumbL.src = safeCardPhoto(photos.left, 'assets/cuts/cust001_left.svg');
-      if (thumbR) thumbR.src = safeCardPhoto(photos.right, 'assets/cuts/cust001_right.svg');
-      if (thumbB) thumbB.src = safeCardPhoto(photos.back, 'assets/cuts/cust001_back.svg');
+      if (thumbF) thumbF.src = safeCardPhoto(photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50');
+      if (thumbL) thumbL.src = safeCardPhoto(photos.left, 'assets/cuts/cust001_left.svg?v=20261219_v50');
+      if (thumbR) thumbR.src = safeCardPhoto(photos.right, 'assets/cuts/cust001_right.svg?v=20261219_v50');
+      if (thumbB) thumbB.src = safeCardPhoto(photos.back, 'assets/cuts/cust001_back.svg?v=20261219_v50');
       const thumbT = document.getElementById('thumbAngleTop');
       const thumbBf = document.getElementById('thumbAngleBefore');
-      if (thumbT) thumbT.src = safeCardPhoto(photos.top, 'assets/cuts/cust001_top.svg');
-      if (thumbBf) thumbBf.src = safeCardPhoto(photos.before, 'assets/cuts/cust001_before.svg');
+      if (thumbT) thumbT.src = safeCardPhoto(photos.top, 'assets/cuts/cust001_top.svg?v=20261219_v50');
+      if (thumbBf) thumbBf.src = safeCardPhoto(photos.before, 'assets/cuts/cust001_before.svg?v=20261219_v50');
 
       // Dropdown Komparasi Kunjungan
       populateComparisonDropdowns(card.allVisits);
@@ -13200,7 +13241,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
             <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(v.barberName)}</span>
           </div>
           <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: #0a1410; margin-bottom: 8px;">
-            <img src="${(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(v.cutRecord.photos && v.cutRecord.photos.front)) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg'}" style="width: 100%; height: 100%; object-fit: cover;">
+            <img src="${(typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.isValidPhotoUrl && GreenwoodAdminDB.isValidPhotoUrl(v.cutRecord.photos && v.cutRecord.photos.front)) ? v.cutRecord.photos.front : 'assets/cuts/cust001_front.svg?v=20261219_v50'}" style="width: 100%; height: 100%; object-fit: cover;">
           </div>
           <div style="font-size: 12px; font-weight: 600; color: #fff;">${escapeHtml(v.cutRecord.styleName || '-')}</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Samping: <strong>${escapeHtml(v.cutRecord.sidesBackGuard || '-')}</strong></div>

@@ -258,39 +258,83 @@
 
       .gwgc-photos-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 10px;
+        align-items: stretch;
+      }
+      @media (max-width: 980px) {
+        .gwgc-photos-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 560px) {
+        .gwgc-photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .gwgc-photo-card {
-        background: rgba(0, 0, 0, 0.22);
-        border: 1px solid var(--border, rgba(197, 155, 72, 0.25));
-        border-radius: 9px;
-        padding: 8px;
+        background: rgba(3, 12, 8, 0.45);
+        border: 1px solid var(--border, rgba(197, 155, 72, 0.28));
+        border-radius: 10px;
+        padding: 10px 8px 9px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        gap: 7px;
+        height: 100%;
+        box-sizing: border-box;
+        transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+      }
+      .gwgc-photo-card:hover {
+        border-color: rgba(216, 178, 94, 0.62);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
       }
       body.light-mode .gwgc-photo-card { background: #faf9f5; }
       .gwgc-photo-badge {
-        font-size: 10px;
+        font-size: 9.5px;
         font-weight: 700;
-        padding: 2px 7px;
+        letter-spacing: 0.4px;
+        padding: 3px 9px;
         border-radius: 999px;
-        background: rgba(197, 155, 72, 0.16);
+        background: rgba(197, 155, 72, 0.14);
         border: 1px solid var(--border-strong, rgba(197, 155, 72, 0.45));
         color: var(--gold-bright, #e5b95f);
+        white-space: nowrap;
+      }
+      .gwgc-photo-badge.is-optional {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(163, 184, 153, 0.35);
+        color: var(--muted, #a3b899);
       }
       .gwgc-photo-thumb {
         width: 100%;
-        height: 112px;
-        border-radius: 6px;
+        aspect-ratio: 1 / 1;
+        border-radius: 8px;
         overflow: hidden;
         background: #040d09;
+        border: 1px solid rgba(197, 155, 72, 0.18);
       }
       .gwgc-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .gwgc-photo-cap { font-size: 10.5px; color: var(--muted, #93a89c); text-align: center; }
+      .gwgc-photo-cap {
+        font-size: 10.5px;
+        line-height: 1.3;
+        color: var(--muted, #93a89c);
+        text-align: center;
+        min-height: 2.6em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 2px;
+      }
+      .gwgc-photo-upload-btn {
+        margin-top: auto;
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        box-sizing: border-box;
+      }
 
       .gwgc-compare-box {
         margin-top: 14px;
@@ -643,21 +687,22 @@
 
             <div class="gwgc-photos-grid">
               ${[
-                { key: 'front', badge: '1. DEPAN', cap: 'Frame Wajah & Poni', def: 'assets/cuts/cust001_front.svg' },
-                { key: 'left', badge: '2. KIRI', cap: 'Frame Fade & Cambang', def: 'assets/cuts/cust001_left.svg' },
-                { key: 'right', badge: '3. KANAN', cap: 'Frame Fade & Arch Telinga', def: 'assets/cuts/cust001_right.svg' },
-                { key: 'back', badge: '4. BELAKANG', cap: 'Garis Leher & Pusar', def: 'assets/cuts/cust001_back.svg' },
-                { key: 'top', badge: '5. ATAS (OPSIONAL)', cap: 'Tekstur Atas & Mahkota', def: 'assets/cuts/cust001_top.svg' },
-                { key: 'before', badge: 'BEFORE (OPSIONAL)', cap: 'Kondisi Awal Rambut', def: 'assets/cuts/cust001_before.svg' }
+                { key: 'front', badge: '1. DEPAN', opt: false, cap: 'Wajah & Poni', def: 'assets/cuts/cust001_front.svg?v=20261219_v50' },
+                { key: 'left', badge: '2. KIRI', opt: false, cap: 'Fade & Cambang', def: 'assets/cuts/cust001_left.svg?v=20261219_v50' },
+                { key: 'right', badge: '3. KANAN', opt: false, cap: 'Fade & Telinga', def: 'assets/cuts/cust001_right.svg?v=20261219_v50' },
+                { key: 'back', badge: '4. BELAKANG', opt: false, cap: 'Leher & Pusar', def: 'assets/cuts/cust001_back.svg?v=20261219_v50' },
+                { key: 'top', badge: '5. ATAS', opt: true, cap: 'Tekstur (Opsional)', def: 'assets/cuts/cust001_top.svg?v=20261219_v50' },
+                { key: 'before', badge: 'BEFORE', opt: true, cap: 'Awal (Opsional)', def: 'assets/cuts/cust001_before.svg?v=20261219_v50' }
               ].map(p => `
                 <div class="gwgc-photo-card" id="gwgcPhotoCard_${p.key}">
-                  <span class="gwgc-photo-badge">${p.badge}</span>
+                  <span class="gwgc-photo-badge${p.opt ? ' is-optional' : ''}">${p.badge}</span>
                   <div class="gwgc-photo-thumb">
                     <img id="gwgcThumb_${p.key}" src="${p.def}" alt="${p.badge}">
                   </div>
                   <div class="gwgc-photo-cap">${p.cap}</div>
                   <label class="gwgc-btn-sm gwgc-photo-upload-btn" style="cursor:pointer;">
-                    📷 Ambil / Upload
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Upload</span>
                     <input type="file" accept="image/*" style="display:none;" onchange="GreenwoodGuestCard.uploadPhoto('${p.key}', event)">
                   </label>
                 </div>
@@ -832,7 +877,7 @@
           <span style="font-size:11px; color:var(--muted);">${esc(v.barberName || '-')}</span>
         </div>
         <div style="width:100%; height:130px; border-radius:6px; overflow:hidden; background:#040d09; margin-bottom:8px;">
-          <img src="${esc(safePhoto(v.cutRecord.photos && v.cutRecord.photos.front, 'assets/cuts/cust001_front.svg'))}" style="width:100%; height:100%; object-fit:cover;">
+          <img src="${esc(safePhoto(v.cutRecord.photos && v.cutRecord.photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50'))}" style="width:100%; height:100%; object-fit:cover;">
         </div>
         <div style="font-size:12.5px; font-weight:700;">${esc(v.cutRecord.styleName || '-')}</div>
         <div style="font-size:11px; color:var(--muted); margin-top:2px;">Samping: <strong>${esc(v.cutRecord.sidesBackGuard || '-')}</strong></div>
@@ -981,7 +1026,7 @@
     }
 
     // Zona 1
-    document.getElementById('gwgcAvatarImg').src = safePhoto(last.photos && last.photos.front, 'assets/cuts/cust001_front.svg');
+    document.getElementById('gwgcAvatarImg').src = safePhoto(last.photos && last.photos.front, 'assets/cuts/cust001_front.svg?v=20261219_v50');
     document.getElementById('gwgcGuestName').textContent = card.customer.name;
     document.getElementById('gwgcTierBadge').textContent = (card.customer.tags && card.customer.tags.includes('VIP')) ? '⭐ VIP' : 'Reguler';
     document.getElementById('gwgcHowToAddress').textContent = `Sapaan: ${card.customer.howToAddress || card.customer.name.split(' ')[0]}`;
@@ -1027,19 +1072,19 @@
     // Zona 4 (6-Angle Photos + Comparison + History)
     const photos = last.photos || {};
     const defaults = {
-      front: 'assets/cuts/cust001_front.svg',
-      left: 'assets/cuts/cust001_left.svg',
-      right: 'assets/cuts/cust001_right.svg',
-      back: 'assets/cuts/cust001_back.svg',
-      top: 'assets/cuts/cust001_top.svg',
-      before: 'assets/cuts/cust001_before.svg'
+      front: 'assets/cuts/cust001_front.svg?v=20261219_v50',
+      left: 'assets/cuts/cust001_left.svg?v=20261219_v50',
+      right: 'assets/cuts/cust001_right.svg?v=20261219_v50',
+      back: 'assets/cuts/cust001_back.svg?v=20261219_v50',
+      top: 'assets/cuts/cust001_top.svg?v=20261219_v50',
+      before: 'assets/cuts/cust001_before.svg?v=20261219_v50'
     };
     Object.keys(defaults).forEach(k => {
       const img = document.getElementById('gwgcThumb_' + k);
       if (img) img.src = safePhoto(photos[k], defaults[k]);
     });
     document.querySelectorAll('.gwgc-photo-upload-btn').forEach(lbl => {
-      lbl.style.display = perms.canUploadPhotos ? 'inline-block' : 'none';
+      lbl.style.display = perms.canUploadPhotos ? 'inline-flex' : 'none';
     });
     populateComparison(card.allVisits);
     renderHistory(card.allVisits);

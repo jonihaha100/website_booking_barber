@@ -1,38 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Panduan Sudut Kiri">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#040d09"/>
-      <stop offset="100%" stop-color="#0e1f18"/>
+    <radialGradient id="gwBg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#112b20"/>
+      <stop offset="70%" stop-color="#081812"/>
+      <stop offset="100%" stop-color="#040d09"/>
+    </radialGradient>
+    <linearGradient id="gwGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ecd089" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#b88d3a" stop-opacity="0.82"/>
     </linearGradient>
-    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#e5b95f"/>
-      <stop offset="100%" stop-color="#c59b48"/>
+    <linearGradient id="gwFadeZone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d8b25e" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#d8b25e" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="gwSkin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#153126"/>
+      <stop offset="100%" stop-color="#0c1f18"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="500" rx="16" fill="url(#bgGrad)"/>
-  <rect x="8" y="8" width="384" height="484" rx="12" fill="none" stroke="#c59b48" stroke-width="1.5" stroke-opacity="0.35" stroke-dasharray="6 4"/>
+  <rect width="240" height="240" rx="14" fill="url(#gwBg)"/>
+  <!-- Subtle camera framing grid -->
+  <rect x="10" y="10" width="220" height="220" rx="10" fill="none" stroke="#c59b48" stroke-width="0.75" stroke-opacity="0.16"/>
+  <!-- Luxury viewfinder corner brackets -->
+  <g fill="none" stroke="#d8b25e" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.62">
+    <path d="M22 38 V22 H38"/>
+    <path d="M202 22 H218 V38"/>
+    <path d="M22 202 V218 H38"/>
+    <path d="M202 218 H218 V202"/>
+  </g>
   
-  <!-- Silhouette Graphics -->
+  <!-- Horizontal fade guide line -->
+  <line x1="42" y1="110" x2="198" y2="110" stroke="#c59b48" stroke-width="0.7" stroke-dasharray="2 4" stroke-opacity="0.22"/>
+  <!-- Left-facing anatomical profile silhouette -->
+  <path d="M132 162 L144 210 L86 210 L92 174 C80 172 72 167 70 156 L72 146 L68 140 L72 132 L62 121 L72 104 C72 70 96 48 128 50 C161 52 178 78 175 112 C173 136 158 156 132 162 Z" fill="url(#gwSkin)" stroke="#c59b48" stroke-width="1.35" stroke-opacity="0.68" stroke-linejoin="round"/>
+  <!-- Hair Cap (Left Profile) -->
+  <path d="M74 84 C75 56 102 42 132 45 C163 48 180 74 176 104 C166 96 152 94 134 96 C116 98 98 92 74 84 Z" fill="url(#gwGold)" stroke="#f3dea0" stroke-width="0.9" stroke-opacity="0.65"/>
+  <!-- Fade blend gradient zone -->
+  <path d="M98 92 C116 98 152 94 176 104 C174 128 164 148 146 156 L128 154 C132 138 128 118 118 106 Z" fill="url(#gwFadeZone)"/>
+  <!-- Crisp texture arcs -->
+  <path d="M102 58 Q116 68 128 84 M124 54 Q138 66 148 84 M146 60 Q158 72 164 88" fill="none" stroke="#081812" stroke-width="1.2" stroke-opacity="0.42" stroke-linecap="round"/>
+  <!-- Taper Fade Elevation Arc -->
+  <path d="M94 94 C118 106 148 104 172 114" fill="none" stroke="#e5b95f" stroke-width="1.3" stroke-dasharray="3.5 2.5" stroke-opacity="0.88"/>
+  <path d="M116 122 C136 124 156 126 168 134" fill="none" stroke="#c59b48" stroke-width="0.9" stroke-dasharray="2.5 3" stroke-opacity="0.48"/>
+  <!-- Ear contour -->
+  <path d="M132 112 C124 109 119 117 121 128 C123 137 131 141 136 135" fill="#0d231a" stroke="#d8b25e" stroke-width="1.3" stroke-opacity="0.8"/>
+  <path d="M130 119 C126 120 125 127 129 131" fill="none" stroke="#d8b25e" stroke-width="0.9" stroke-opacity="0.45"/>
+  <!-- Clean sideburn & jaw contour line -->
+  <path d="M106 101 L106 124" stroke="#e5b95f" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.72"/>
+  <path d="M96 154 C106 158 118 158 128 152" fill="none" stroke="#c59b48" stroke-width="0.9" stroke-opacity="0.4" stroke-linecap="round"/>
+  <!-- Natural tapered nape curve -->
+  <path d="M142 158 L138 176" stroke="#e5b95f" stroke-width="1.15" stroke-dasharray="2.5 2.5" stroke-opacity="0.65"/>
   
-    <!-- Profile Left -->
-    <path d="M180 120 C230 115, 270 160, 260 230 C250 300, 220 340, 190 350 L170 340 L160 300 C150 280, 140 260, 140 220 C140 160, 150 125, 180 120 Z" fill="#162a22" stroke="#4ade80" stroke-width="1.5" stroke-opacity="0.4"/>
-    <!-- Hair Top & Back -->
-    <path d="M175 110 C220 105, 265 140, 255 190 L210 185 C190 185, 160 170, 160 140 Z" fill="url(#goldGrad)"/>
-    <!-- Guard #2 to #0.5 Mid Fade Guide -->
-    <path d="M160 190 C180 200, 220 210, 240 220" stroke="#e5b95f" stroke-width="2" stroke-dasharray="4 2" fill="none"/>
-    <text x="165" y="225" fill="#e5b95f" font-size="11" font-family="monospace">Guard #2 &gt; #0.5</text>
-    <text x="165" y="240" fill="#4ade80" font-size="10" font-family="monospace">Mid Skin Fade</text>
-    <!-- Ear Arch & Temple -->
-    <path d="M180 240 C170 240, 165 260, 175 275 C185 285, 195 270, 190 250 Z" fill="#0e1f18" stroke="#c59b48" stroke-width="1.5"/>
-    <!-- Sharp Cheek Line Beard -->
-    <path d="M200 280 L230 310 L200 340" stroke="#e5b95f" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-  
-
-  <!-- Overlay Labels -->
-  <rect x="20" y="20" width="120" height="28" rx="6" fill="#030c08" fill-opacity="0.85" stroke="#c59b48" stroke-width="1"/>
-  <text x="80" y="38" fill="#e5b95f" font-family="'Lora', serif" font-size="12" font-weight="bold" text-anchor="middle">SUDUT KIRI</text>
-  
-  <rect x="20" y="450" width="360" height="32" rx="6" fill="#030c08" fill-opacity="0.9" stroke="#22382c" stroke-width="1"/>
-  <text x="30" y="471" fill="#a3b899" font-family="'Open Sans', sans-serif" font-size="11">Mid Skin Fade · Guard #2 > #0.5</text>
-  <text x="370" y="471" fill="#c59b48" font-family="'Open Sans', sans-serif" font-size="11" text-anchor="end">4 Nov 2026</text>
 </svg>

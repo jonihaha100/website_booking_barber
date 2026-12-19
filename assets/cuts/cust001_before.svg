@@ -1,32 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Panduan Foto Before">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#040d09"/>
-      <stop offset="100%" stop-color="#0e1f18"/>
+    <radialGradient id="gwBg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#112b20"/>
+      <stop offset="70%" stop-color="#081812"/>
+      <stop offset="100%" stop-color="#040d09"/>
+    </radialGradient>
+    <linearGradient id="gwGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ecd089" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#b88d3a" stop-opacity="0.82"/>
     </linearGradient>
-    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#e5b95f"/>
-      <stop offset="100%" stop-color="#c59b48"/>
+    <linearGradient id="gwFadeZone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d8b25e" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#d8b25e" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="gwSkin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#153126"/>
+      <stop offset="100%" stop-color="#0c1f18"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="500" rx="16" fill="url(#bgGrad)"/>
-  <rect x="8" y="8" width="384" height="484" rx="12" fill="none" stroke="#c59b48" stroke-width="1.5" stroke-opacity="0.35" stroke-dasharray="6 4"/>
+  <rect width="240" height="240" rx="14" fill="url(#gwBg)"/>
+  <!-- Subtle camera framing grid -->
+  <rect x="10" y="10" width="220" height="220" rx="10" fill="none" stroke="#c59b48" stroke-width="0.75" stroke-opacity="0.16"/>
+  <!-- Luxury viewfinder corner brackets -->
+  <g fill="none" stroke="#d8b25e" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.62">
+    <path d="M22 38 V22 H38"/>
+    <path d="M202 22 H218 V38"/>
+    <path d="M22 202 V218 H38"/>
+    <path d="M202 218 H218 V202"/>
+  </g>
   
-  <!-- Silhouette Graphics -->
+  <!-- Symmetry centerline -->
+  <line x1="120" y1="28" x2="120" y2="212" stroke="#c59b48" stroke-width="0.75" stroke-dasharray="3 4" stroke-opacity="0.22"/>
+  <!-- Shoulders & Neck -->
+  <path d="M62 212 C68 188 86 179 102 174 L102 156 L138 156 L138 174 C154 179 172 188 178 212" fill="url(#gwSkin)" stroke="#c59b48" stroke-width="1.15" stroke-opacity="0.42"/>
+  <!-- Ears (partially covered by longer hair) -->
+  <path d="M84 110 C77 110 75 121 78 129 C80 134 84 134 86 132" fill="#0f261d" stroke="#a3b899" stroke-width="1" stroke-opacity="0.38"/>
+  <path d="M156 110 C163 110 165 121 162 129 C160 134 156 134 154 132" fill="#0f261d" stroke="#a3b899" stroke-width="1" stroke-opacity="0.38"/>
+  <!-- Head Contour -->
+  <path d="M84 104 C84 64 156 64 156 104 C156 136 141 162 120 166 C99 162 84 136 84 104 Z" fill="url(#gwSkin)" stroke="#a3b899" stroke-width="1.2" stroke-opacity="0.45"/>
+  <!-- Overgrown Outer Hair Silhouette (Before Volume) -->
+  <path d="M74 128 C66 94 74 52 104 42 C116 38 128 38 140 42 C168 52 175 94 166 128 C164 118 158 112 156 104 C150 96 142 106 134 98 C126 108 116 96 106 105 C98 96 90 102 84 104 C82 112 76 118 74 128 Z" fill="#1c3b2e" stroke="#a3b899" stroke-width="1.35" stroke-dasharray="4 3" stroke-opacity="0.82"/>
+  <!-- Inner Target Cut Guide Line (Gold) -->
+  <path d="M86 88 C94 64 146 64 154 88" fill="none" stroke="#e5b95f" stroke-width="1.25" stroke-dasharray="2.5 2.5" stroke-opacity="0.78"/>
+  <!-- Subtle brow/nose guides -->
+  <path d="M97 113 Q107 111 114 113" fill="none" stroke="#a3b899" stroke-width="0.85" stroke-opacity="0.26" stroke-linecap="round"/>
+  <path d="M143 113 Q133 111 126 113" fill="none" stroke="#a3b899" stroke-width="0.85" stroke-opacity="0.26" stroke-linecap="round"/>
+  <line x1="120" y1="117" x2="120" y2="134" stroke="#a3b899" stroke-width="0.8" stroke-opacity="0.2" stroke-linecap="round"/>
   
-  <!-- Overgrown hair head silhouette -->
-  <path d="M130 180 C130 90, 270 90, 270 180 C270 260, 245 320, 200 340 C155 320, 130 260, 130 180 Z" fill="#162a22" stroke="#e5b95f" stroke-width="1.5" stroke-opacity="0.4"/>
-  <!-- Overgrown thick hair messy -->
-  <path d="M120 190 C110 110, 150 70, 200 68 C250 70, 290 110, 280 190 C280 230, 260 270, 260 270 C240 250, 230 230, 200 230 C170 230, 160 250, 140 270 C140 270, 120 230, 120 190 Z" fill="#22382c" stroke="#a3b899" stroke-width="2"/>
-  <text x="200" y="160" fill="#a3b899" font-size="14" font-family="'Lora', serif" text-anchor="middle">Kondisi Awal (Before)</text>
-  <text x="200" y="185" fill="#e5b95f" font-size="11" font-family="monospace" text-anchor="middle">Rambut Panjang Belum Dipangkas</text>
-
-
-  <!-- Overlay Labels -->
-  <rect x="20" y="20" width="150" height="28" rx="6" fill="#030c08" fill-opacity="0.85" stroke="#c59b48" stroke-width="1"/>
-  <text x="95" y="38" fill="#e5b95f" font-family="'Lora', serif" font-size="12" font-weight="bold" text-anchor="middle">BEFORE (AWAL)</text>
-  
-  <rect x="20" y="450" width="360" height="32" rx="6" fill="#030c08" fill-opacity="0.9" stroke="#22382c" stroke-width="1"/>
-  <text x="30" y="471" fill="#a3b899" font-family="'Open Sans', sans-serif" font-size="11">Kondisi Rambut Sebelum Pangkas</text>
-  <text x="370" y="471" fill="#c59b48" font-family="'Open Sans', sans-serif" font-size="11" text-anchor="end">4 Nov 2026</text>
 </svg>
