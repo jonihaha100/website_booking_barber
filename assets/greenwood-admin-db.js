@@ -1385,6 +1385,18 @@
         customers.unshift(newCust);
       }
       setStorage(KEYS.CUSTOMERS, customers);
+      const syncedCust = cust || customers[0];
+      if (syncedCust && isPaidNow && syncedCust.name && syncedCust.name !== 'Walk-In Guest') {
+        syncedCust.totalSpend = computeEffectiveTotalSpend(syncedCust);
+        syncedCust.visitCount = computeEffectiveVisitCount(syncedCust);
+        if (syncedCust.internalNotes) {
+          syncedCust.internalNotes = stripSessionMarker(syncedCust.internalNotes);
+        }
+        setStorage(KEYS.CUSTOMERS, customers);
+        if (typeof this.pushGuestCardToCloud === 'function') {
+          try { this.pushGuestCardToCloud(syncedCust); } catch (e) {}
+        }
+      }
     },
 
     getTransactions: function (limit) {

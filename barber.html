@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261219_v55"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261219_v55"></script>
-  <script src="assets/greenwood-guest-card.js?v=20261219_v55"></script>
+  <script src="assets/config.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
       --bg: #030c08;
@@ -1140,9 +1140,10 @@
       }
       grid.innerHTML = custs.map(c => {
         const lastCut = GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(c) : null;
+        const cleanFallbackNote = (GreenwoodAdminDB.stripSessionMarker ? GreenwoodAdminDB.stripSessionMarker(c.internalNotes || '') : String(c.internalNotes || '').replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').trim());
         const cutLine = lastCut
           ? `✂️ ${lastCut.summaryLine || lastCut.styleName || '-'}`
-          : (c.internalNotes || 'Belum ada formula potongan — klik untuk isi 12 field resep & foto 6 sudut.');
+          : (cleanFallbackNote || 'Belum ada formula potongan — klik untuk isi 12 field resep & foto 6 sudut.');
         const statusTag = lastCut && lastCut.isComplete
           ? `<span style="font-size:10.5px; color:#4ade80; font-weight:700;">✓ Resep + Foto Lengkap</span>`
           : `<span style="font-size:10.5px; color:var(--muted);">Resep Belum Lengkap</span>`;
