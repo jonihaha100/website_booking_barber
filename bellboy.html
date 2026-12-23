@@ -249,6 +249,8 @@
     let currentOrders = [];
     let isBoardSyncing = false;
     let boardSyncCycle = 0;
+    let lastBoardFingerprint = '';
+    let lastDoneFingerprint = '';
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -452,7 +454,18 @@
           </article>`;
       }).join('');
 
-      grid.innerHTML = html;
+      const boardFp = chairs.map(ch => {
+        const o = activeOrders.find(x =>
+          x.chairId === ch.chairId ||
+          String(x.barberName || '').toLowerCase() === String(ch.barberName || '').toLowerCase()
+        );
+        if (!o) return `${ch.chairId}:IDLE`;
+        return `${ch.chairId}:${o.bookingCode}:${o.status}:${o.serviceName}:${(o.addons || []).join(',')}:${o.shaveOrTrim || ''}:${o.consultationDoneAt || 0}:${o.bellboyReadyAt || 0}:${o.startedAt || 0}`;
+      }).join('||');
+      if (boardFp !== lastBoardFingerprint) {
+        lastBoardFingerprint = boardFp;
+        grid.innerHTML = html;
+      }
       renderCompletedToday();
       if (shouldBeep) playChime();
     }
@@ -474,10 +487,14 @@
         .sort((a, b) => Number(b.completedAt || b.updatedAt || 0) - Number(a.completedAt || a.updatedAt || 0));
 
       if (done.length === 0) {
+        lastDoneFingerprint = '';
         sec.style.display = 'none';
         listEl.innerHTML = '';
         return;
       }
+      const doneFp = done.map(o => `${o.bookingCode}:${o.completedAt || o.updatedAt || 0}:${o.serviceName}:${(o.addons || []).join(',')}:${o.shaveOrTrim || ''}`).join('||');
+      if (doneFp === lastDoneFingerprint) return;
+      lastDoneFingerprint = doneFp;
       sec.style.display = 'block';
       if (countEl) countEl.textContent = `${done.length} sesi`;
       listEl.innerHTML = done.map(o => {
