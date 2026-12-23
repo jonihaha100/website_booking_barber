@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261223_v57"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
@@ -855,15 +855,16 @@
       const b = pendingAlertBooking;
       pendingAlertBooking = null;
       if (GreenwoodAdminDB.savePrepOrder) {
+        const existingPrep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(b.bookingCode) : null;
         GreenwoodAdminDB.savePrepOrder({
           bookingCode: b.bookingCode,
           chairId: activeBarberId,
           barberName: activeBarberName,
-          guestFirstName: String(b.guestName || 'Tamu').split(/\s+/)[0],
-          serviceName: b.packageName || b.serviceName || 'The Cut',
-          startedAt: b.startedAt || Date.now(),
+          guestFirstName: String(b.guestName || (existingPrep && existingPrep.guestFirstName) || 'Tamu').split(/\s+/)[0],
+          serviceName: (existingPrep && existingPrep.serviceName) || b.packageName || b.serviceName || 'The Cut',
+          startedAt: (existingPrep && existingPrep.startedAt) || b.startedAt || Date.now(),
           pickupAt: Date.now(),
-          status: 'PICKING_UP'
+          status: (existingPrep && existingPrep.consultationDoneAt) ? (existingPrep.status || 'CONSULTATION_DONE') : 'PICKING_UP'
         }, true);
       }
       renderAll();

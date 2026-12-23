@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261223_v57"></script>
   <style>
     :root {
       --bg: #05110b;
@@ -154,6 +154,33 @@
     }
     .btn-siap:disabled { opacity: 0.5; cursor: default; }
     .empty-chair { color: var(--muted); font-size: 13.5px; padding: 24px 0; text-align: center; }
+    .done-section {
+      margin-top: 22px; padding: 16px 18px; border-radius: 14px;
+      background: rgba(13, 32, 23, 0.72); border: 1px solid var(--border);
+    }
+    .done-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 10px;
+    }
+    .done-head h2 {
+      font-family: 'Playfair Display', serif; font-size: 16px; color: var(--gold-bright);
+    }
+    .done-list { display: grid; gap: 8px; }
+    .done-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      font-size: 13px;
+    }
+    .done-row .done-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .done-tag {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(34,197,94,0.32);
+    }
+    .done-addon {
+      font-size: 11.5px; padding: 2px 7px; border-radius: 6px;
+      background: rgba(245,158,11,0.16); color: #fde68a; border: 1px solid rgba(245,158,11,0.4);
+    }
   </style>
 </head>
 <body>
@@ -202,6 +229,14 @@
 
     <section class="board-grid" id="prepBoardGrid">
       <div class="chair-card"><div class="empty-chair">Memuat papan persiapan...</div></div>
+    </section>
+
+    <section class="done-section" id="prepDoneSection" style="display:none;">
+      <div class="done-head">
+        <h2>Selesai Hari Ini</h2>
+        <span style="font-size:12px; color:var(--muted);" id="prepDoneCount">0 sesi</span>
+      </div>
+      <div class="done-list" id="prepDoneList"></div>
     </section>
   </main>
 
@@ -418,7 +453,52 @@
       }).join('');
 
       grid.innerHTML = html;
+      renderCompletedToday();
       if (shouldBeep) playChime();
+    }
+
+    function renderCompletedToday() {
+      const sec = document.getElementById('prepDoneSection');
+      const listEl = document.getElementById('prepDoneList');
+      const countEl = document.getElementById('prepDoneCount');
+      if (!sec || !listEl) return;
+      const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const done = (currentOrders || [])
+        .filter(o => {
+          if (!o || o.status !== 'COMPLETED') return false;
+          const ts = Number(o.completedAt || o.updatedAt || o.startedAt || 0);
+          if (!ts) return false;
+          const day = new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+          return day === todayKey;
+        })
+        .sort((a, b) => Number(b.completedAt || b.updatedAt || 0) - Number(a.completedAt || a.updatedAt || 0));
+
+      if (done.length === 0) {
+        sec.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+      }
+      sec.style.display = 'block';
+      if (countEl) countEl.textContent = `${done.length} sesi`;
+      listEl.innerHTML = done.map(o => {
+        const addons = Array.isArray(o.addons) ? o.addons : [];
+        const guestFirst = String(o.guestFirstName || 'Tamu').split(/\s+/)[0];
+        const doneTime = formatTimeWib(o.completedAt || o.updatedAt || o.startedAt);
+        return `
+          <div class="done-row">
+            <div class="done-main">
+              <span class="done-tag">✓ Selesai</span>
+              <strong>${esc(o.barberName || '-')}</strong>
+              <span style="color:var(--muted);">·</span>
+              <span>${esc(guestFirst)}</span>
+              <span style="color:var(--muted);">—</span>
+              <span>${esc(o.serviceName || 'The Cut')}</span>
+              ${o.shaveOrTrim ? `<span class="done-addon">${esc(o.shaveOrTrim)}</span>` : ''}
+              ${addons.map(a => `<span class="done-addon">+ ${esc(a)}</span>`).join('')}
+            </div>
+            <span style="color:var(--muted); font-size:12px;">${esc(doneTime)}</span>
+          </div>`;
+      }).join('');
     }
 
     async function syncBoard(isManual) {

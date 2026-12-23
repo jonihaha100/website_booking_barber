@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261223_v57"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261222_v56"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -2074,6 +2074,9 @@
       if (idx !== -1) items[idx] = Object.assign({}, items[idx], { qty: Number(items[idx].qty || 1) + 1 });
       else items.push({ id: item.id, type: item.type, name: item.name, price: item.price, qty: 1 });
       GreenwoodAdminDB.saveOpenBill(selectedChairId, { items: items });
+      if (GreenwoodAdminDB.syncPrepOrderAddonsFromBill) {
+        GreenwoodAdminDB.syncPrepOrderAddonsFromBill(selectedChairId);
+      }
       renderChairsStrip();
       renderSelectedBill();
     }
@@ -2086,6 +2089,9 @@
       items[idx].qty = Number(items[idx].qty || 1) + delta;
       if (items[idx].qty <= 0) items.splice(idx, 1);
       GreenwoodAdminDB.saveOpenBill(selectedChairId, { items: items });
+      if (GreenwoodAdminDB.syncPrepOrderAddonsFromBill) {
+        GreenwoodAdminDB.syncPrepOrderAddonsFromBill(selectedChairId);
+      }
       renderChairsStrip();
       renderSelectedBill();
     }
@@ -2716,7 +2722,7 @@
         if (idx !== -1) Object.assign(currentBookings[idx], completed);
         GreenwoodAdminDB.pushBookingSessionToCloud(completed, 'checkout');
         if (GreenwoodAdminDB.savePrepOrder) {
-          GreenwoodAdminDB.savePrepOrder({ bookingCode: completed.bookingCode, status: 'COMPLETED' }, true);
+          GreenwoodAdminDB.savePrepOrder({ bookingCode: completed.bookingCode, status: 'COMPLETED', completedAt: Date.now() }, true);
         }
         GreenwoodAdminDB.logActivity(
           'Auto-Stop Timer Setelah Bayar',

@@ -5600,12 +5600,31 @@
       const list = this.getPrepOrders();
       const idx = list.findIndex(o => o && o.bookingCode === orderPatch.bookingCode);
       const prev = idx >= 0 ? list[idx] : {};
-      const guestFirst = String(orderPatch.guestFirstName || orderPatch.guestName || prev.guestFirstName || 'Tamu').trim().split(/\s+/)[0];
-      const merged = Object.assign({}, prev, orderPatch, {
-        bookingCode: String(orderPatch.bookingCode).trim(),
+      const skipBillSync = Boolean(orderPatch._skipBillSync);
+      const cleanPatch = Object.assign({}, orderPatch);
+      delete cleanPatch._skipBillSync;
+
+      const rawSvc = cleanPatch.serviceName !== undefined ? String(cleanPatch.serviceName || '') : String(prev.serviceName || '');
+      const svcParts = rawSvc.split(/\s*\+\s*/).map(s => s.trim()).filter(Boolean);
+      const baseService = svcParts.length > 0 ? svcParts[0] : (prev.serviceName || 'The Cut');
+      const parsedFromService = svcParts.length > 1 ? svcParts.slice(1) : [];
+
+      const baseAddons = Array.isArray(cleanPatch.addons)
+        ? cleanPatch.addons.slice()
+        : (Array.isArray(prev.addons) ? prev.addons.slice() : []);
+      const addonSet = [];
+      baseAddons.concat(parsedFromService).forEach(a => {
+        const t = String(a || '').trim();
+        if (t && !addonSet.some(x => x.toLowerCase() === t.toLowerCase())) addonSet.push(t);
+      });
+
+      const guestFirst = String(cleanPatch.guestFirstName || cleanPatch.guestName || prev.guestFirstName || 'Tamu').trim().split(/\s+/)[0];
+      const merged = Object.assign({}, prev, cleanPatch, {
+        bookingCode: String(cleanPatch.bookingCode).trim(),
         guestFirstName: guestFirst,
-        addons: Array.isArray(orderPatch.addons) ? orderPatch.addons : (Array.isArray(prev.addons) ? prev.addons : []),
-        shaveOrTrim: orderPatch.shaveOrTrim !== undefined ? String(orderPatch.shaveOrTrim || '') : (prev.shaveOrTrim || ''),
+        serviceName: baseService,
+        addons: addonSet,
+        shaveOrTrim: cleanPatch.shaveOrTrim !== undefined ? String(cleanPatch.shaveOrTrim || '') : (prev.shaveOrTrim || ''),
         updatedAt: Date.now()
       });
       if (idx >= 0) list[idx] = merged;
@@ -5613,7 +5632,7 @@
       setStorage(KEYS.PREP_BOARD, list.slice(0, 80));
 
       // Sinkron add-on pilihan barber ke Open Bill kursi yang bersangkutan agar kasir tidak perlu ketik ulang (SOP #3)
-      if (merged.chairId && merged.consultationDoneAt) {
+      if (!skipBillSync && merged.chairId && merged.consultationDoneAt) {
         this.applyPrepAddonsToChairBill(merged);
       }
 
@@ -5621,6 +5640,47 @@
         this.adminProxyPost('save_prep_order', merged).catch(() => { });
       }
       return merged;
+    },
+
+    syncPrepOrderAddonsFromBill: function (chairId) {
+      if (!chairId || chairId === 'walkin') return null;
+      const bill = this.getOpenBill(chairId);
+      if (!bill || bill.status !== 'IN_PROGRESS' || !bill.bookingCode) return null;
+      const catalog = this.getCatalogItems();
+      const billAddonNames = [];
+      (Array.isArray(bill.items) ? bill.items : []).forEach(it => {
+        if (!it || !it.name) return;
+        const cat = catalog.find(c => c.id === it.id);
+        const isAddon = it.type === 'addon' || (cat && cat.type === 'addon');
+        if (isAddon) {
+          const clean = String(it.name).trim();
+          if (clean && !billAddonNames.some(x => x.toLowerCase() === clean.toLowerCase())) {
+            billAddonNames.push(clean);
+          }
+        }
+      });
+
+      const existing = this.getPrepOrderByBooking(bill.bookingCode);
+      const prevAddons = (existing && Array.isArray(existing.addons)) ? existing.addons : [];
+      const prevKey = prevAddons.map(x => String(x).trim().toLowerCase()).sort().join('|');
+      const nextKey = billAddonNames.map(x => x.toLowerCase()).sort().join('|');
+      if (existing && prevKey === nextKey) return existing;
+
+      const addedNew = billAddonNames.some(a => !prevAddons.some(p => String(p).trim().toLowerCase() === a.toLowerCase()));
+      const nextPatch = {
+        bookingCode: bill.bookingCode,
+        chairId: chairId,
+        barberName: (existing && existing.barberName) || bill.barberName || 'Aden',
+        guestFirstName: (existing && existing.guestFirstName) || String(bill.customerName || 'Tamu').split(/\s+/)[0],
+        addons: billAddonNames,
+        startedAt: (existing && existing.startedAt) || bill.startedAt || Date.now(),
+        _skipBillSync: true
+      };
+      if (addedNew && existing && existing.status === 'READY') {
+        nextPatch.status = 'CONSULTATION_DONE';
+        nextPatch.bellboyReadyAt = 0;
+      }
+      return this.savePrepOrder(nextPatch, true);
     },
 
     applyPrepAddonsToChairBill: function (prepOrder) {
