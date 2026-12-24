@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261223_v57"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261224_v58"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261222_v56"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -3660,7 +3660,7 @@
         const cashiers = (GreenwoodAdminDB.getAccounts() || []).filter(a => a && a.role === 'Cashier' && a.active !== false);
         const curAcc = GreenwoodAdminDB.getActiveAccount();
         const otherCashier = cashiers.find(c => !curAcc || c.username !== curAcc.username) || cashiers[0];
-        const otherCashierLabel = otherCashier ? `${otherCashier.displayName} (@${otherCashier.username})` : 'Kasir Shift 2';
+        const otherCashierLabel = otherCashier ? `${otherCashier.displayName} (@${otherCashier.username})` : 'Asha';
         body.innerHTML = `
           <div style="font-size:13px; line-height:1.7; margin-bottom:12px;">
             <div>Kasir Aktif: <strong>${esc(shift.cashierName)}</strong></div>

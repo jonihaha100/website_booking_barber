@@ -137,9 +137,9 @@
     const defs = [
       { username: 'owner', displayName: 'Owner', jobTitle: 'Owner (Super Admin)', role: 'Owner', shiftLabel: 'Akses Penuh', barberId: '', chair: '-', active: true },
       { username: 'manager', displayName: 'Store Manager', jobTitle: 'Store Manager', role: 'Manager', shiftLabel: 'Operasional Penuh', barberId: '', chair: '-', active: true },
-      { username: 'kasir1', displayName: 'Kasir Shift 1', jobTitle: 'Kasir Shift 1', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
-      { username: 'kasir2', displayName: 'Kasir Shift 2', jobTitle: 'Kasir Shift 2', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
-      { username: 'bellboy', displayName: 'Bellboy', jobTitle: 'Bellboy / Prep Board', role: 'Bellboy', shiftLabel: '10:30 - 20:00', barberId: '', chair: 'Prep Station', active: true },
+      { username: 'kasir1', displayName: 'Nifsi', jobTitle: 'Kasir Shift 1', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
+      { username: 'kasir2', displayName: 'Asha', jobTitle: 'Kasir Shift 2', role: 'Cashier', shiftLabel: 'Bergilir Mingguan', barberId: '', chair: 'Meja Kasir', active: true },
+      { username: 'bellboy', displayName: 'Pirman', jobTitle: 'Bellboy / Prep Board', role: 'Bellboy', shiftLabel: '10:30 - 20:00', barberId: '', chair: 'Prep Station', active: true },
       { username: 'barber1', displayName: 'Aden', jobTitle: 'Barber 1', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-aden', chair: 'Kursi #1', active: true },
       { username: 'barber2', displayName: 'Ardi', jobTitle: 'Barber 2', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-ardi', chair: 'Kursi #2', active: true },
       { username: 'barber3', displayName: 'Dio', jobTitle: 'Barber 3', role: 'Barber', shiftLabel: '09:30 - 20:00', barberId: 'barber-dio', chair: 'Kursi #3', active: true },
@@ -671,7 +671,7 @@
             const cleaned = curAccs.filter(a => a && a.username !== 'barber5');
             if (!cleaned.some(a => a.username === 'bellboy')) {
               cleaned.splice(4, 0, {
-                username: 'bellboy', displayName: 'Bellboy', jobTitle: 'Bellboy / Prep Board',
+                username: 'bellboy', displayName: 'Pirman', jobTitle: 'Bellboy / Prep Board',
                 role: 'Bellboy', shiftLabel: '10:30 - 20:00', barberId: '', chair: 'Prep Station',
                 pinHash: '', active: true, updatedAt: new Date().toISOString(), updatedBy: 'system'
               });
@@ -744,6 +744,19 @@
           }
           localStorage.setItem(ROSTER_MIG_KEY, 'done');
         } catch (migErr) { }
+      }
+      // One-time safe migration: assign real names (Nifsi, Asha, Pirman) to kasir1, kasir2, bellboy
+      const NAME_MIG_KEY = 'greenwood_staff_names_nifsi_asha_pirman_v1';
+      if (localStorage.getItem(NAME_MIG_KEY) !== 'done') {
+        try {
+          const curAccs = getStorage(KEYS.ACCOUNTS, []);
+          const nameMap = { kasir1: 'Nifsi', kasir2: 'Asha', bellboy: 'Pirman' };
+          if (Array.isArray(curAccs) && curAccs.length > 0) {
+            const nextAccs = curAccs.map(a => (a && nameMap[a.username]) ? Object.assign({}, a, { displayName: nameMap[a.username] }) : a);
+            setStorage(KEYS.ACCOUNTS, nextAccs);
+          }
+          localStorage.setItem(NAME_MIG_KEY, 'done');
+        } catch (nameMigErr) { }
       }
       this.recalculatePassiveCustomers();
     },

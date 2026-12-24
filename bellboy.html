@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261223_v57"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261224_v58"></script>
   <style>
     :root {
       --bg: #05110b;
@@ -343,7 +343,7 @@
     }
 
     function renderBellboyAttendance() {
-      const acc = GreenwoodAdminDB.getActiveAccount() || { username: 'bellboy', displayName: 'Bellboy', role: 'Bellboy' };
+      const acc = GreenwoodAdminDB.getActiveAccount() || { username: 'bellboy', displayName: 'Pirman', role: 'Bellboy' };
       const all = GreenwoodAdminDB.getAllClockableMembers ? GreenwoodAdminDB.getAllClockableMembers() : [];
       const me = all.find(m => m.username === acc.username || m.username === 'bellboy');
       const titleEl = document.getElementById('bbAttTitle');
