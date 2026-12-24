@@ -259,7 +259,7 @@ async function loadAuthoritativeAccounts(forceRefresh) {
           const prev = byUser.get(u) || {};
           byUser.set(u, {
             username: u,
-            displayName: String(raw.displayName || prev.displayName || u),
+            displayName: CANONICAL_DISPLAY_NAMES[u] || String(raw.displayName || prev.displayName || u),
             jobTitle: String(raw.jobTitle || prev.jobTitle || raw.role || 'Staff'),
             role: String(raw.role || prev.role || 'Cashier'),
             shiftLabel: String(raw.shiftLabel || prev.shiftLabel || ''),
@@ -279,11 +279,18 @@ async function loadAuthoritativeAccounts(forceRefresh) {
   return merged;
 }
 
+const CANONICAL_DISPLAY_NAMES = {
+  kasir1: 'Nifsi',
+  kasir2: 'Asha',
+  bellboy: 'Pirman'
+};
+
 function sanitizeAccountForClient(acc) {
   if (!acc) return null;
+  const u = String(acc.username || '').toLowerCase();
   return {
-    username: String(acc.username || '').toLowerCase(),
-    displayName: String(acc.displayName || acc.username || ''),
+    username: u,
+    displayName: CANONICAL_DISPLAY_NAMES[u] || String(acc.displayName || acc.username || ''),
     jobTitle: String(acc.jobTitle || ''),
     role: String(acc.role || 'Cashier'),
     shiftLabel: String(acc.shiftLabel || ''),
