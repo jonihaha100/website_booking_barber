@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261222_v56">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/greenwood-i18n.js?v=20261222_v56" defer></script>
 
   <style>
@@ -1836,7 +1836,9 @@
       const isEn = (typeof GreenwoodI18n !== 'undefined' && GreenwoodI18n.getLanguage() === 'en');
       if (!inp || typeof GreenwoodVouchers === 'undefined') return;
 
-      const rawCode = inp.value.trim();
+      const rawCode = (typeof GreenwoodVouchers.extractVoucherCode === 'function')
+        ? GreenwoodVouchers.extractVoucherCode(inp.value)
+        : inp.value.trim();
       if (!rawCode) {
         if (fb) { fb.className = 'voucher-feedback err'; fb.textContent = isEn ? 'Please enter a voucher or gift card code.' : 'Silakan masukkan kode voucher atau gift card.'; }
         return;
@@ -2979,6 +2981,21 @@
       const barberParam = urlParams.get('barber');
       if (barberParam) {
         selectBarber(barberParam);
+      }
+      const voucherParam = urlParams.get('voucher') || urlParams.get('code');
+      if (voucherParam && typeof GreenwoodVouchers !== 'undefined') {
+        const cleanCode = GreenwoodVouchers.extractVoucherCode ? GreenwoodVouchers.extractVoucherCode(voucherParam) : String(voucherParam).trim().toUpperCase();
+        const vInp = document.getElementById('bookingVoucherInput');
+        const vFb = document.getElementById('bookingVoucherFeedback');
+        if (vInp && cleanCode) {
+          vInp.value = cleanCode;
+          if (selectedPackage) {
+            applyBookingVoucher();
+          } else if (vFb) {
+            vFb.className = 'voucher-feedback ok';
+            vFb.textContent = `🎟️ Kode ${cleanCode} siap dipakai — pilih layanan & klik Terapkan pada langkah konfirmasi.`;
+          }
+        }
       }
     });
 

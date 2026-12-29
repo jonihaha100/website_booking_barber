@@ -526,6 +526,25 @@
     return String(notes || '').replace(/\s*\[VOUCHER:[^\]]+\]/gi, '').trim();
   }
 
+  function buildBookingUrl(code) {
+    return `https://greenwood.id/booking.html?voucher=${encodeURIComponent(normalizeCode(code))}`;
+  }
+
+  function extractVoucherCode(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      if (/^https?:\/\//i.test(s)) {
+        const u = new URL(s);
+        const param = u.searchParams.get('voucher') || u.searchParams.get('code');
+        if (param) return normalizeCode(param);
+      }
+    } catch (e) {}
+    const m = s.match(/[?&](?:voucher|code)=([A-Za-z0-9_-]+)/i);
+    if (m && m[1]) return normalizeCode(m[1]);
+    return normalizeCode(s);
+  }
+
   function formatShareText(v) {
     if (!v) return '';
     const isGift = v.type === 'gift_card';
@@ -535,12 +554,14 @@
       : `Benefit: *${v.title}*`;
     const expLine = v.expiresAt ? `\nBerlaku hingga: ${v.expiresAt}` : '';
     const recLine = v.recipientName ? `Untuk: *${v.recipientName}*\n` : '';
+    const link = buildBookingUrl(v.code);
     return (
       `${header}\n\n` +
       `${recLine}` +
       `Kode: *${v.code}*\n` +
       `${benefitLine}${expLine}\n\n` +
-      `Cara pakai: Kunjungi https://greenwood.id/booking.html lalu masukkan kode *${v.code}* pada langkah konfirmasi reservasi.\n` +
+      `Link Booking Otomatis (Voucher Terpasang):\n${link}\n\n` +
+      `Atau tunjukkan QR/kode *${v.code}* saat di kasir.\n` +
       `📍 Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan`
     );
   }
@@ -840,6 +861,7 @@
           <td>${esc(v.expiresAt || 'Tanpa batas')}</td>
           <td><span class="gwv-badge ${esc(v.status)}">${esc(v.status)}</span></td>
           <td style="text-align:right; white-space:nowrap;">
+            <button type="button" class="gwv-btn-sm" style="color:#e5b95f; border-color:rgba(197,155,72,0.55);" onclick="GreenwoodVouchers._showQr('${safeCode}')">📱 QR</button>
             <button type="button" class="gwv-btn-sm" onclick="GreenwoodVouchers._copyCode('${safeCode}')">📋 Salin</button>
             <button type="button" class="gwv-btn-sm" style="color:#4ade80; border-color:rgba(37,211,102,0.45);" onclick="GreenwoodVouchers._shareWa('${safeCode}')">💬 WA</button>
             ${v.status === 'ACTIVE'
@@ -906,10 +928,322 @@
     if (m) m.style.display = 'none';
   }
 
+  function _closeManagerModalLegacyPlaceholder() {}
+
+  let _activeQrVoucher = null;
+  let _qrScanStream = null;
+  let _qrScanRaf = null;
+  let _qrScanCallback = null;
+
+  function _makeQrDataUrl(text, cellSize) {
+    if (typeof qrcode !== 'function') return '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      return qr.createDataURL(cellSize || 6, 8);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function _ensureQrModalMounted() {
+    if (document.getElementById('gwvQrModal')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'gwvQrModal';
+    wrap.style.cssText = 'display:none; position:fixed; inset:0; z-index:10050; background:rgba(3,10,7,0.86); align-items:center; justify-content:center; padding:18px; backdrop-filter:blur(4px);';
+    wrap.innerHTML = `
+      <div style="width:100%; max-width:380px; background:linear-gradient(160deg,#0c2117,#143324); border:1.5px solid #c5a059; border-radius:16px; padding:22px 20px; color:#f4f0e6; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.65); position:relative;">
+        <button type="button" onclick="GreenwoodVouchers._closeQrModal()" style="position:absolute; top:12px; right:14px; background:none; border:none; color:#c8d5ce; font-size:22px; cursor:pointer;" aria-label="Tutup">&times;</button>
+        <img src="assets/greenwood_monogram_official.png" alt="Greenwood" style="height:36px; margin-bottom:6px;">
+        <div id="gwvQrKind" style="font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#e5b95f; font-weight:800;">VOUCHER RESMI</div>
+        <div id="gwvQrTitle" style="font-family:Georgia,serif; font-size:19px; font-weight:700; color:#fff; margin-top:4px;"></div>
+        <div id="gwvQrMeta" style="font-size:12px; color:#b8ccc1; margin-top:3px;"></div>
+        <div style="display:inline-block; background:#ffffff; padding:12px; border-radius:12px; margin:14px auto; border:2px solid #c5a059;">
+          <img id="gwvQrImg" src="" alt="QR Code Voucher" style="width:200px; height:200px; display:block; image-rendering:pixelated;">
+        </div>
+        <div style="font-size:11px; color:#9db5a8; text-transform:uppercase; letter-spacing:1px;">Kode Manual (Cadangan)</div>
+        <div id="gwvQrCodeText" style="font-family:ui-monospace,Menlo,monospace; font-size:19px; font-weight:800; color:#f3d284; letter-spacing:1.4px; margin:2px 0 14px;"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <button type="button" onclick="GreenwoodVouchers._downloadQrPng()" style="padding:10px 12px; border-radius:8px; border:none; background:linear-gradient(135deg,#d6b064,#b88e3e); color:#0b1c13; font-weight:800; font-size:12.5px; cursor:pointer;">⬇️ Simpan PNG</button>
+          <button type="button" onclick="GreenwoodVouchers._printQrCard()" style="padding:10px 12px; border-radius:8px; border:1px solid #c5a059; background:rgba(197,160,89,0.14); color:#f3d284; font-weight:700; font-size:12.5px; cursor:pointer;">🖨️ Cetak Kartu</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" onclick="GreenwoodVouchers._copyActiveQrLink()" style="padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.05); color:#e6eee9; font-weight:600; font-size:11.5px; cursor:pointer;">🔗 Salin Link Booking</button>
+          <button type="button" onclick="GreenwoodVouchers._shareActiveQrWa()" style="padding:8px 10px; border-radius:8px; border:1px solid rgba(37,211,102,0.45); background:rgba(37,211,102,0.12); color:#4ade80; font-weight:700; font-size:11.5px; cursor:pointer;">💬 Kirim WA</button>
+        </div>
+        <div style="font-size:10.5px; color:#8ea699; margin-top:10px;">Scan QR dengan kamera HP untuk booking otomatis, atau scan di Kasir POS.</div>
+      </div>
+    `;
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) _closeQrModal(); });
+    document.body.appendChild(wrap);
+  }
+
+  function _showQr(code) {
+    const v = findLocal(code);
+    if (!v) return;
+    _activeQrVoucher = v;
+    _ensureQrModalMounted();
+    const url = buildBookingUrl(v.code);
+    const qrSrc = _makeQrDataUrl(url, 6);
+    const isGift = v.type === 'gift_card';
+    document.getElementById('gwvQrKind').textContent = isGift ? 'GIFT CARD EKSKLUSIF' : 'VOUCHER RESMI GREENWOOD';
+    document.getElementById('gwvQrTitle').textContent = isGift ? `Saldo ${rupiah(v.remainingBalance || v.value)}` : v.title;
+    const parts = [];
+    if (v.recipientName) parts.push(`Untuk: ${v.recipientName}`);
+    parts.push(v.expiresAt ? `Berlaku s/d ${v.expiresAt}` : 'Tanpa batas waktu');
+    document.getElementById('gwvQrMeta').textContent = parts.join(' • ');
+    document.getElementById('gwvQrCodeText').textContent = v.code;
+    const imgEl = document.getElementById('gwvQrImg');
+    if (imgEl) imgEl.src = qrSrc;
+    document.getElementById('gwvQrModal').style.display = 'flex';
+  }
+
+  function _closeQrModal() {
+    const m = document.getElementById('gwvQrModal');
+    if (m) m.style.display = 'none';
+  }
+
+  function _copyActiveQrLink() {
+    if (!_activeQrVoucher) return;
+    const url = buildBookingUrl(_activeQrVoucher.code);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    alert(`Link booking otomatis disalin:\n${url}`);
+  }
+
+  function _shareActiveQrWa() {
+    if (!_activeQrVoucher) return;
+    _shareWa(_activeQrVoucher.code);
+  }
+
+  function _drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function _downloadQrPng() {
+    const v = _activeQrVoucher;
+    if (!v) return;
+    const url = buildBookingUrl(v.code);
+    const qrSrc = _makeQrDataUrl(url, 8);
+    if (!qrSrc) { alert('Generator QR belum termuat.'); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 960;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 720, 960);
+    grad.addColorStop(0, '#0a1d14');
+    grad.addColorStop(1, '#153827');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 720, 960);
+
+    _drawRoundedRect(ctx, 28, 28, 664, 904, 24);
+    ctx.strokeStyle = '#c5a059';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    const finishRender = (logoImg, qrImg) => {
+      if (logoImg) {
+        const lh = 64;
+        const lw = logoImg.width * (lh / logoImg.height);
+        ctx.drawImage(logoImg, (720 - lw) / 2, 64, lw, lh);
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5b95f';
+      ctx.font = 'bold 18px Helvetica, Arial, sans-serif';
+      ctx.fillText(v.type === 'gift_card' ? 'GIFT CARD EKSKLUSIF' : 'VOUCHER RESMI GREENWOOD BARBERS', 360, 166);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 40px Georgia, serif';
+      const titleText = v.type === 'gift_card' ? `Saldo ${rupiah(v.remainingBalance || v.value)}` : v.title;
+      ctx.fillText(titleText, 360, 224, 600);
+
+      ctx.fillStyle = '#c3d5ca';
+      ctx.font = '22px Helvetica, Arial, sans-serif';
+      const metaParts = [];
+      if (v.recipientName) metaParts.push(`Untuk: ${v.recipientName}`);
+      metaParts.push(v.expiresAt ? `Berlaku s/d ${v.expiresAt}` : 'Tanpa batas waktu');
+      ctx.fillText(metaParts.join('  •  '), 360, 266, 600);
+
+      _drawRoundedRect(ctx, 180, 310, 360, 360, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#c5a059';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.drawImage(qrImg, 204, 334, 312, 312);
+
+      ctx.fillStyle = '#9bb3a5';
+      ctx.font = 'bold 17px Helvetica, Arial, sans-serif';
+      ctx.fillText('KODE MANUAL (CADANGAN)', 360, 722);
+
+      ctx.fillStyle = '#f3d284';
+      ctx.font = 'bold 44px Menlo, Consolas, monospace';
+      ctx.fillText(v.code, 360, 774, 600);
+
+      ctx.fillStyle = '#d8e3dd';
+      ctx.font = '20px Helvetica, Arial, sans-serif';
+      ctx.fillText('Scan QR untuk booking online otomatis atau tunjukkan di Kasir POS.', 360, 836, 620);
+
+      ctx.fillStyle = '#9bb3a5';
+      ctx.font = '17px Helvetica, Arial, sans-serif';
+      ctx.fillText('Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan • greenwood.id', 360, 882, 630);
+
+      const a = document.createElement('a');
+      a.download = `Voucher_Greenwood_${v.code}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+
+    const qrImg = new Image();
+    qrImg.onload = () => {
+      const logoImg = new Image();
+      logoImg.onload = () => finishRender(logoImg, qrImg);
+      logoImg.onerror = () => finishRender(null, qrImg);
+      logoImg.src = 'assets/greenwood_monogram_official.png';
+    };
+    qrImg.src = qrSrc;
+  }
+
+  function _printQrCard() {
+    const v = _activeQrVoucher;
+    if (!v) return;
+    const url = buildBookingUrl(v.code);
+    const qrSrc = _makeQrDataUrl(url, 6);
+    const isGift = v.type === 'gift_card';
+    const titleText = isGift ? `Saldo ${rupiah(v.remainingBalance || v.value)}` : v.title;
+    const win = window.open('', '_blank', 'width=480,height=640');
+    if (!win) { alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak kartu voucher.'); return; }
+    win.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Voucher ${esc(v.code)}</title><style>body{font-family:-apple-system,Arial,sans-serif;display:flex;justify-content:center;padding:24px;background:#fff;margin:0;}.card{width:340px;border:3px solid #163726;border-radius:14px;padding:22px;text-align:center;}.k{font-size:10px;letter-spacing:2px;color:#8c6a24;font-weight:800;text-transform:uppercase;}.t{font-family:Georgia,serif;font-size:21px;font-weight:700;color:#102a1d;margin:6px 0 3px;}.m{font-size:12px;color:#4a5c53;margin-bottom:14px;}.qr{width:200px;height:200px;border:1px solid #d5dfd9;padding:8px;border-radius:10px;}.c{font-family:Menlo,monospace;font-size:20px;font-weight:800;color:#102a1d;margin:10px 0 8px;letter-spacing:1.2px;}.f{font-size:10.5px;color:#5c6b63;line-height:1.4;}@media print{body{padding:0;}}</style></head><body><div class="card"><div class="k">${isGift ? 'GIFT CARD EKSKLUSIF' : 'VOUCHER RESMI GREENWOOD BARBERS'}</div><div class="t">${esc(titleText)}</div><div class="m">${v.recipientName ? 'Untuk: ' + esc(v.recipientName) + ' • ' : ''}${v.expiresAt ? 'Berlaku s/d ' + esc(v.expiresAt) : 'Tanpa batas waktu'}</div><img class="qr" src="${qrSrc}" alt="QR"><div class="c">${esc(v.code)}</div><div class="f">Scan QR untuk booking online otomatis<br>atau tunjukkan ke Kasir POS.<br><strong>Ruko PancaTengah, Jl. Parahyangan No. 87</strong></div></div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    win.document.close();
+  }
+
+  function _stopQrScanner() {
+    if (_qrScanRaf) { cancelAnimationFrame(_qrScanRaf); _qrScanRaf = null; }
+    if (_qrScanStream) {
+      try { _qrScanStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      _qrScanStream = null;
+    }
+  }
+
+  function _closeQrScanner() {
+    _stopQrScanner();
+    const m = document.getElementById('gwvQrScanModal');
+    if (m) m.style.display = 'none';
+  }
+
+  function _handleScannedValue(raw) {
+    const code = extractVoucherCode(raw);
+    if (!code) return;
+    const cb = _qrScanCallback;
+    _closeQrScanner();
+    if (typeof cb === 'function') cb(code);
+  }
+
+  function openQrScanner(onCode) {
+    _qrScanCallback = onCode;
+    let m = document.getElementById('gwvQrScanModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'gwvQrScanModal';
+      m.style.cssText = 'display:none; position:fixed; inset:0; z-index:10060; background:rgba(3,10,7,0.88); align-items:center; justify-content:center; padding:18px;';
+      m.innerHTML = `
+        <div style="width:100%; max-width:380px; background:#0d2218; border:1.5px solid #c5a059; border-radius:14px; padding:18px; color:#f4f0e6; text-align:center; position:relative;">
+          <button type="button" onclick="GreenwoodVouchers._closeQrScanner()" style="position:absolute; top:10px; right:12px; background:none; border:none; color:#c8d5ce; font-size:22px; cursor:pointer;" aria-label="Tutup">&times;</button>
+          <div style="font-weight:800; color:#e5b95f; font-size:15px; margin-bottom:4px;">📷 Scan QR Voucher / Gift Card</div>
+          <div id="gwvQrScanMsg" style="font-size:11.5px; color:#b8ccc1; margin-bottom:10px;">Arahkan kamera ke QR Code voucher tamu...</div>
+          <video id="gwvQrScanVideo" autoplay playsinline muted style="width:100%; max-height:240px; border-radius:10px; background:#050f0a; object-fit:cover;"></video>
+          <div style="margin-top:10px; display:flex; gap:6px; justify-content:center;">
+            <label style="padding:7px 12px; border-radius:7px; border:1px solid #c5a059; color:#f3d284; font-size:11.5px; font-weight:700; cursor:pointer;">
+              🖼️ Pilih Foto QR
+              <input type="file" id="gwvQrScanFile" accept="image/*" style="display:none;">
+            </label>
+            <button type="button" onclick="GreenwoodVouchers._closeQrScanner()" style="padding:7px 12px; border-radius:7px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.06); color:#e6eee9; font-size:11.5px; cursor:pointer;">Tutup</button>
+          </div>
+          <div style="font-size:10.5px; color:#8ea699; margin-top:8px;">Anda juga tetap bisa mengetik kode manual atau memakai USB QR Scanner di kolom kode.</div>
+        </div>
+      `;
+      m.addEventListener('click', (e) => { if (e.target === m) _closeQrScanner(); });
+      document.body.appendChild(m);
+      const fileInp = m.querySelector('#gwvQrScanFile');
+      fileInp.addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        const msgEl = document.getElementById('gwvQrScanMsg');
+        if (!('BarcodeDetector' in window)) {
+          if (msgEl) msgEl.textContent = 'Browser ini belum mendukung baca QR dari foto. Silakan ketik kode manual di bawah QR.';
+          return;
+        }
+        try {
+          const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const bmp = await createImageBitmap(file);
+          const found = await det.detect(bmp);
+          if (found && found[0] && found[0].rawValue) _handleScannedValue(found[0].rawValue);
+          else if (msgEl) msgEl.textContent = 'QR tidak terdeteksi di foto. Coba foto lebih dekat/jelas atau ketik kode manual.';
+        } catch (err) {
+          if (msgEl) msgEl.textContent = 'Gagal membaca gambar QR. Silakan ketik kode manual.';
+        }
+      });
+    }
+    m.style.display = 'flex';
+    const msgEl = document.getElementById('gwvQrScanMsg');
+    const vid = document.getElementById('gwvQrScanVideo');
+    if (!('BarcodeDetector' in window)) {
+      if (msgEl) msgEl.textContent = 'Browser ini belum mendukung scan kamera otomatis (gunakan Chrome/Android, USB scanner, atau ketik kode manual).';
+      if (vid) vid.style.display = 'none';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (msgEl) msgEl.textContent = 'Kamera tidak tersedia. Gunakan "Pilih Foto QR" atau ketik kode manual.';
+      if (vid) vid.style.display = 'none';
+      return;
+    }
+    if (vid) vid.style.display = 'block';
+    if (msgEl) msgEl.textContent = 'Arahkan kamera ke QR Code voucher tamu...';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(stream => {
+        _qrScanStream = stream;
+        vid.srcObject = stream;
+        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const tick = async () => {
+          if (!_qrScanStream) return;
+          try {
+            if (vid.readyState >= 2) {
+              const codes = await det.detect(vid);
+              if (codes && codes[0] && codes[0].rawValue) {
+                _handleScannedValue(codes[0].rawValue);
+                return;
+              }
+            }
+          } catch (e) {}
+          _qrScanRaf = requestAnimationFrame(tick);
+        };
+        _qrScanRaf = requestAnimationFrame(tick);
+      })
+      .catch(() => {
+        if (msgEl) msgEl.textContent = 'Izin kamera ditolak. Gunakan "Pilih Foto QR" atau ketik kode manual.';
+      });
+  }
+
   global.GreenwoodVouchers = {
     STORAGE_KEY,
     SERVICE_CATALOG,
     normalizeCode,
+    buildBookingUrl,
+    extractVoucherCode,
     getAll,
     findLocal,
     saveVoucher,
@@ -925,6 +1259,14 @@
     formatShareText,
     openManagerModal,
     closeManagerModal,
+    openQrScanner,
+    _showQr,
+    _closeQrModal,
+    _downloadQrPng,
+    _printQrCard,
+    _copyActiveQrLink,
+    _shareActiveQrWa,
+    _closeQrScanner,
     _onTypeChange,
     _applyPreset,
     _handleCreateSubmit,

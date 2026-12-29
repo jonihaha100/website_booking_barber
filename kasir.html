@@ -17,7 +17,7 @@
   <script src="assets/config.js?v=20261222_v56"></script>
   <script src="assets/greenwood-admin-db.js?v=20261229_v59"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261222_v56"></script>
+  <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -1239,6 +1239,9 @@
                   placeholder="Kode voucher / gift card..."
                   onkeydown="if(event.key==='Enter'){event.preventDefault();applyChairVoucher();}">
                 <button type="button" class="btn-outline"
+                  style="padding:5px 8px; font-size:11px; border-color:var(--gold); color:var(--gold-bright);"
+                  onclick="scanChairVoucherQr()" title="Scan QR Voucher / Gift Card">📷 QR</button>
+                <button type="button" class="btn-outline"
                   style="padding:5px 10px; font-size:11px; border-color:var(--gold); color:var(--gold-bright);"
                   onclick="applyChairVoucher()">Pakai</button>
               </div>
@@ -2409,10 +2412,22 @@
       document.getElementById('cashChange').textContent = rupiah(tendered >= total ? tendered - total : 0);
     }
 
+    function scanChairVoucherQr() {
+      if (typeof GreenwoodVouchers === 'undefined' || !GreenwoodVouchers.openQrScanner) return;
+      GreenwoodVouchers.openQrScanner((code) => {
+        const inp = document.getElementById('billVoucherInput');
+        if (inp) inp.value = code;
+        applyChairVoucher();
+      });
+    }
+
     async function applyChairVoucher() {
       if (!window.GreenwoodVouchers) return;
       const inp = document.getElementById('billVoucherInput');
-      const code = (inp && inp.value || '').trim();
+      const code = (typeof GreenwoodVouchers.extractVoucherCode === 'function')
+        ? GreenwoodVouchers.extractVoucherCode(inp && inp.value)
+        : (inp && inp.value || '').trim();
+      if (inp && code) inp.value = code;
       if (!code) { alert('Masukkan kode voucher atau gift card terlebih dahulu.'); return; }
       const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
       const items = bill.items || [];
