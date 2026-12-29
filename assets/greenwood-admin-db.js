@@ -770,6 +770,10 @@
       setStorage(KEYS.LOGS, []);
       setStorage(KEYS.SHIFTS, []);
       setStorage(KEYS.PG_TRANSACTIONS, []);
+      setStorage(KEYS.OPEN_BILLS, {});
+      setStorage(KEYS.PREP_BOARD, []);
+      setStorage(KEYS.INCIDENTS, []);
+      setStorage(KEYS.SHIFT_EVENTS, []);
       localStorage.removeItem(KEYS.ACTIVE_SHIFT);
       localStorage.removeItem('greenwood_guest_feedbacks_v1');
       // Reset staff clock-in status to cleanly clocked out while keeping commission & shift config
@@ -2893,9 +2897,10 @@
         const caTime = Date.parse(ca.updatedAt || '') || 0;
         const exTime = ex ? (Date.parse(ex.updatedAt || '') || 0) : 0;
         if (!ex || caTime >= exTime) {
+          const canonicalNames = { kasir1: 'Nifsi', kasir2: 'Asha', bellboy: 'Pirman' };
           byUser.set(key, Object.assign({}, ex || {}, {
             username: key,
-            displayName: String(ca.displayName || (ex ? ex.displayName : key)).trim(),
+            displayName: canonicalNames[key] || String(ca.displayName || (ex ? ex.displayName : key)).trim(),
             jobTitle: String(ca.jobTitle || (ex ? ex.jobTitle : ca.role || '')).trim(),
             role: String(ca.role || (ex ? ex.role : 'Barber')).trim(),
             shiftLabel: String(ca.shiftLabel || (ex ? ex.shiftLabel : '')).trim(),
@@ -2903,7 +2908,7 @@
             chair: String(ca.chair || (ex ? ex.chair : '')).trim(),
             pinHash: ca.pinHash ? String(ca.pinHash).trim() : (ex ? ex.pinHash : ''),
             active: ca.active !== false && String(ca.active).toLowerCase() !== 'false',
-            updatedAt: ca.updatedAt || new Date().toISOString(),
+            updatedAt: ca.updatedAt || (ex && ex.updatedAt) || '',
             updatedBy: ca.updatedBy || 'cloud'
           }));
         }
@@ -4214,20 +4219,36 @@
 
     syncAccountsAndCardsFromCloud: function () {
       if (typeof fetch === 'undefined' || !getSessionAuthToken()) return Promise.resolve({ accounts: false, cards: false });
+      const prevAccRaw = localStorage.getItem(KEYS.ACCOUNTS) || '';
+      const prevCardsRaw = localStorage.getItem(KEYS.CUSTOMERS) || '';
       const pAcc = this.adminProxyGet('get_accounts')
         .then(res => {
           if (res && res.status === 'success' && Array.isArray(res.accounts) && res.accounts.length > 0) {
             this.mergeCloudAccounts(res.accounts);
-            return true;
+            return (localStorage.getItem(KEYS.ACCOUNTS) || '') !== prevAccRaw;
           }
           return false;
         }).catch(() => false);
 
       const pCards = this.adminProxyGet('get_guest_cards')
         .then(res => {
-          if (res && res.status === 'success' && Array.isArray(res.cards) && res.cards.length > 0) {
-            this.mergeCloudGuestCards(res.cards);
-            return true;
+          if (res && res.status === 'success' && Array.isArray(res.cards)) {
+            if (res.cards.length > 0) {
+              this.mergeCloudGuestCards(res.cards);
+            } else {
+              const cutoff = (window.GreenwoodBookingStore && typeof window.GreenwoodBookingStore.getCloudCutoffMs === 'function')
+                ? Number(window.GreenwoodBookingStore.getCloudCutoffMs() || 0)
+                : 0;
+              const existingLocal = getStorage(KEYS.CUSTOMERS, []);
+              if (cutoff > 0 && Array.isArray(existingLocal) && existingLocal.length > 0) {
+                const kept = existingLocal.filter(c => {
+                  const t = Date.parse(c.updatedAt || c.createdAt || '') || 0;
+                  return t > cutoff;
+                });
+                if (kept.length !== existingLocal.length) setStorage(KEYS.CUSTOMERS, kept);
+              }
+            }
+            return (localStorage.getItem(KEYS.CUSTOMERS) || '') !== prevCardsRaw;
           }
           return false;
         }).catch(() => false);

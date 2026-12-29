@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261222_v56">
   <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261224_v58"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261229_v59"></script>
   <script src="assets/greenwood-vouchers.js?v=20261222_v56"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -7988,9 +7988,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
         <!-- CLEAN-SLATE PRODUCTION RESET (OWNER ONLY) -->
         <div style="margin-top: 20px; padding: 14px; border: 1px solid rgba(185, 28, 28, 0.35); border-radius: 8px; background: rgba(185, 28, 28, 0.06);">
-          <div style="font-weight: 700; font-size: 13px; color: var(--danger); margin-bottom: 4px;">Reset Data Uji Coba (Kondisi Bersih / Siap Pakai)</div>
+          <div style="font-weight: 700; font-size: 13px; color: var(--danger); margin-bottom: 4px;">Reset Cache Lokal Browser Ini (Uji Coba)</div>
           <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-bottom: 10px;">
-            Menghapus seluruh reservasi, pelanggan CRM, transaksi POS, shift, absensi, dan log audit uji coba hingga kembali nol (0). Daftar 4 barber aktif (Aden, Ardi, Dio, Ridwan), katalog layanan/produk, dan akun PIN tetap aman.
+            Membersihkan cache lokal browser ini (reservasi, Kartu Tamu CRM, Open Bill, transaksi POS, shift, absensi, &amp; log). <strong>Penting:</strong> Demi keamanan produksi, data yang sudah tersimpan di <strong>Google Sheets Cloud</strong> tidak dihapus dari tombol ini (agar tidak ikut menghapus data pelanggan asli). Jika Cloud masih berisi data uji, data tersebut akan tersinkron kembali — gunakan fungsi <code>resetDataUjiUntukGoLive()</code> di Apps Script untuk reset total semua perangkat.
           </div>
           <button type="button" class="btn-portal-action" onclick="handleResetAllTestData()"
             style="border-color: rgba(185, 28, 28, 0.55); color: var(--danger); font-weight: 700; font-size: 12px;">
@@ -14452,9 +14452,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         return;
       }
       const ok = confirm(
-        'Hapus SEMUA data uji coba (reservasi, pelanggan CRM, transaksi POS, shift, absensi, & log audit)?\n\n' +
-        '• Daftar 4 barber aktif (Aden, Ardi, Dio, Ridwan), katalog layanan/produk, dan akun PIN tetap tersimpan.\n' +
-        '• Setelah reset, website siap dipakai dari 0 untuk pelanggan real.'
+        'Bersihkan cache lokal browser ini (reservasi, Kartu Tamu CRM, Open Bill, transaksi POS, shift, absensi, & log)?\n\n' +
+        '• Catatan: Data di Google Sheets Cloud TIDAK dihapus dari tombol ini demi keamanan produksi. Jika Google Sheets masih berisi data uji, data tersebut akan muncul kembali saat sinkronisasi Cloud.\n' +
+        '• Daftar 4 barber aktif (Aden, Ardi, Dio, Ridwan), katalog layanan/produk, dan akun PIN tetap aman.'
       );
       if (!ok) return;
 
@@ -14856,6 +14856,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
       }).join('');
     }
 
+    let lastStaffAttManualFp = '';
     async function syncStaffAttendanceNow(showFeedback) {
       const btn = document.getElementById('btnSyncAttendanceCloud');
       if (btn && showFeedback) { btn.disabled = true; btn.textContent = '⏳ Menyinkronkan...'; }
@@ -14863,8 +14864,12 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncAttendanceFromCloud) {
           await GreenwoodAdminDB.syncAttendanceFromCloud();
         }
-        renderStaffCards();
-        renderStaffAttendanceTable();
+        const curAttFp = (localStorage.getItem('greenwood_pos_crm_attendance_v1') || '').length + ':' + (localStorage.getItem('greenwood_pos_crm_attendance_v1') || '').slice(-120);
+        if (showFeedback || curAttFp !== lastStaffAttManualFp) {
+          lastStaffAttManualFp = curAttFp;
+          renderStaffCards();
+          renderStaffAttendanceTable();
+        }
       } finally {
         if (btn && showFeedback) { btn.disabled = false; btn.textContent = '🔄 Sinkron Absensi Cloud'; }
       }
@@ -14880,6 +14885,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     // Auto-sync cloud attendance every 30s when Staff tab is visible
     setInterval(() => {
+      if (document.hidden || isLedgerCloudSyncing) return;
       const staffTab = document.getElementById('tab-staff');
       if (staffTab && staffTab.classList.contains('active')) {
         syncStaffAttendanceNow(false);
@@ -16279,6 +16285,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
 
     let estateStorageDebounce = null;
     let lastLedgerSyncFp = '';
+    let lastSecAttFp = '';
+    let lastSecIncFp = '';
+    let lastSecShiftFp = '';
     // Instant cross-tab sync when customer books in another tab of the same browser
     window.addEventListener('storage', (ev) => {
       if (!ev || ev.newValue === ev.oldValue || sessionStorage.getItem(SESSION_KEY) !== 'true') return;
@@ -16353,13 +16362,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           } else {
             currentBookings = activeCloud;
           }
-          if (currentBookings.length > 0) {
-            syncCloudCustomersToCRM(currentBookings);
-          }
-          if (activeCloud.length > 0) {
-            syncCloudTransactionsToLocalDB(activeCloud);
-          }
           const nextLedgerFp = activeCloud.map(b => `${b.bookingCode}:${b.status}:${b.totalPrice || b.total || 0}:${b.actualDuration || ''}`).join('|') + '#' + (currentBookings || []).length;
+          if (isManual || nextLedgerFp !== lastLedgerSyncFp) {
+            if (currentBookings.length > 0) syncCloudCustomersToCRM(currentBookings);
+            if (activeCloud.length > 0) syncCloudTransactionsToLocalDB(activeCloud);
+          }
           if (isManual || nextLedgerFp !== lastLedgerSyncFp) {
             lastLedgerSyncFp = nextLedgerFp;
             refreshPosCustomerDropdown();
@@ -16386,9 +16393,11 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         if (primaryOk && runSecondary && typeof GreenwoodAdminDB !== 'undefined') {
           if (GreenwoodAdminDB.syncAccountsAndCardsFromCloud) {
             await GreenwoodAdminDB.syncAccountsAndCardsFromCloud().then((syncRes) => {
-              if (syncRes && (syncRes.accounts || syncRes.cards)) {
+              if (syncRes && syncRes.cards) {
                 renderCrmTable();
                 refreshPosCustomerDropdown();
+              }
+              if (syncRes && (syncRes.accounts || syncRes.cards)) {
                 const r = GreenwoodAdminDB.getActiveRole();
                 if (r === 'Owner' || r === 'Manager') renderActivityLogs();
               }
@@ -16401,19 +16410,34 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           }
           if (GreenwoodAdminDB.syncAttendanceFromCloud) {
             await GreenwoodAdminDB.syncAttendanceFromCloud().then(() => {
-              if (typeof renderStaffDirectory === 'function') renderStaffDirectory();
-              if (typeof renderStaffAttendanceTable === 'function') renderStaffAttendanceTable();
+              const attRaw = localStorage.getItem('greenwood_pos_crm_attendance_v1') || '';
+              const attFp = attRaw.length + ':' + attRaw.slice(-120);
+              if (isManual || attFp !== lastSecAttFp) {
+                lastSecAttFp = attFp;
+                if (typeof renderStaffDirectory === 'function') renderStaffDirectory();
+                if (typeof renderStaffAttendanceTable === 'function') renderStaffAttendanceTable();
+              }
             }).catch(() => {});
           }
           if (GreenwoodAdminDB.syncIncidentsFromCloud) {
             await GreenwoodAdminDB.syncIncidentsFromCloud().then(() => {
-              if (typeof renderIncidentsTable === 'function') renderIncidentsTable();
-              if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
+              const incRaw = localStorage.getItem('greenwood_pos_crm_incidents_v1') || '';
+              const incFp = incRaw.length + ':' + incRaw.slice(-120);
+              if (isManual || incFp !== lastSecIncFp) {
+                lastSecIncFp = incFp;
+                if (typeof renderIncidentsTable === 'function') renderIncidentsTable();
+                if (typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
+              }
             }).catch(() => {});
           }
           if (GreenwoodAdminDB.syncShiftEventsFromCloud) {
             await GreenwoodAdminDB.syncShiftEventsFromCloud().then(() => {
-              if (typeof updatePosShiftToolbar === 'function') updatePosShiftToolbar();
+              const shRaw = (localStorage.getItem('greenwood_pos_crm_shift_events_v1') || '') + '|' + (localStorage.getItem('greenwood_pos_crm_active_shift_v1') || '');
+              const shFp = shRaw.length + ':' + shRaw.slice(-120);
+              if (isManual || shFp !== lastSecShiftFp) {
+                lastSecShiftFp = shFp;
+                if (typeof updatePosShiftToolbar === 'function') updatePosShiftToolbar();
+              }
             }).catch(() => {});
           }
           if (GreenwoodAdminDB.syncPrepBoardFromCloud) {
