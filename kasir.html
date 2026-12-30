@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v64"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v65"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -2105,10 +2105,36 @@
       renderSelectedBill();
     }
 
+    function cancelActiveChairSession(bookingCode, chairId) {
+      if (!bookingCode) return;
+      const b = currentBookings.find(x => x && x.bookingCode === bookingCode) || null;
+      const guestLabel = (b && b.guestName) || 'Tamu';
+      if (!confirm(`Batalkan sesi berjalan ${bookingCode} (${guestLabel})?\n\nTimer di HP Barber & papan Bellboy akan langsung BERHENTI & status diubah ke Cancelled.`)) return;
+      if (b) {
+        b.status = 'Cancelled';
+        b.completedAt = Date.now();
+        b.paymentLocked = false;
+        GreenwoodBookingStore.saveBookings(currentBookings);
+        if (GreenwoodAdminDB.pushBookingSessionToCloud) {
+          GreenwoodAdminDB.pushBookingSessionToCloud(b, 'cancel');
+        }
+        if (GreenwoodAdminDB.upsertCustomerFromBooking) {
+          GreenwoodAdminDB.upsertCustomerFromBooking(b);
+        }
+      }
+      if (GreenwoodAdminDB.savePrepOrder) {
+        GreenwoodAdminDB.savePrepOrder({ bookingCode: bookingCode, status: 'COMPLETED', completedAt: Date.now() }, true);
+      }
+      GreenwoodAdminDB.clearOpenBill(chairId || selectedChairId);
+      GreenwoodAdminDB.logActivity('Batalkan Sesi Berjalan', `Sesi ${bookingCode} (${guestLabel}) dibatalkan dari Meja Kasir.`);
+      renderAll();
+    }
+
     function resetSelectedChairBill() {
       const bill = GreenwoodAdminDB.getOpenBill(selectedChairId);
       if (bill.status === 'IN_PROGRESS' && bill.bookingCode) {
-        if (!confirm(`Kursi ini terhubung ke sesi berjalan ${bill.bookingCode} (${bill.customerName}). Yakin kosongkan draft tagihan kursi ini?`)) return;
+        cancelActiveChairSession(bill.bookingCode, selectedChairId);
+        return;
       }
       GreenwoodAdminDB.clearOpenBill(selectedChairId);
       renderAll();
@@ -2168,7 +2194,8 @@
         }
 
         document.getElementById('billSessionInfo').innerHTML =
-          `<div><strong>${esc(bill.bookingCode)}</strong> &bull; ${esc(bill.customerName || 'Tamu')} (Est. ${bill.standardDuration || 45} mnt) &mdash; <em>Otomatis STOP &amp; terkunci saat lunas.</em></div>${pendingHtml}`;
+          `<div><strong>${esc(bill.bookingCode)}</strong> &bull; ${esc(bill.customerName || 'Tamu')} (Est. ${bill.standardDuration || 45} mnt) &mdash; <em>Otomatis STOP &amp; terkunci saat lunas.</em></div>` +
+          `<div style="margin-top:6px;"><button type="button" class="btn-outline" style="font-size:10.5px; padding:3px 9px; border-color:rgba(248,113,113,0.5); color:#fca5a5;" onclick="cancelActiveChairSession('${safeCode}','${safeChair}')">✖ Batalkan Sesi Salah Input</button></div>${pendingHtml}`;
       } else {
         banner.style.display = 'none';
       }
@@ -3599,6 +3626,27 @@
       const now = new Date();
       const timeSlot = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const dk = todayDateKey();
+
+      // Duplicate Walk-In guard: warn if same phone or name has an active session today or paid within last 30 min
+      const normWiPhone = GreenwoodAdminDB.normalizePhoneDigits ? GreenwoodAdminDB.normalizePhoneDigits(phone) : '';
+      const normWiName = name.toLowerCase().replace(/\s+/g, ' ');
+      const dupMatch = (currentBookings || []).find(b => {
+        if (!b || b.isPosReceipt || String(b.bookingCode || '').startsWith('RCP-')) return false;
+        const st = String(b.status || '').toLowerCase();
+        if (st === 'cancelled' || st === 'no-show') return false;
+        const samePhone = normWiPhone && GreenwoodAdminDB.normalizePhoneDigits(b.guestPhone) === normWiPhone;
+        const sameName = normWiName && String(b.guestName || '').trim().toLowerCase().replace(/\s+/g, ' ') === normWiName;
+        if (!samePhone && !sameName) return false;
+        if (b.dateKey === dk && (st === 'confirmed' || st === 'in-progress')) return true;
+        if (st === 'completed' && b.completedAt && (Date.now() - Number(b.completedAt)) < 30 * 60 * 1000) return true;
+        return false;
+      });
+      if (dupMatch) {
+        const proceedDup = confirm(
+          `⚠️ Peringatan Duplikat!\n\nTamu "${dupMatch.guestName}" sudah tercatat di sesi ${dupMatch.bookingCode} (${dupMatch.status} · ${dupMatch.assignedBarberName || dupMatch.barberName} · ${dupMatch.timeSlot}).\n\nYakin tetap membuat Walk-In BARU?`
+        );
+        if (!proceedDup) return;
+      }
 
       // SOP #10: Enforce Tuesday closed, 20:00 close, and no overlap on walk-ins
       if (GreenwoodBookingStore.validateBookingRule) {

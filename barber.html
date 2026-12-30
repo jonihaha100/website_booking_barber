@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v64"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v65"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
@@ -878,6 +878,7 @@
     }
 
     function toggleConsultAddon(addonName) {
+      consultDraft.dirty = true;
       const idx = consultDraft.addons.indexOf(addonName);
       if (idx >= 0) consultDraft.addons.splice(idx, 1);
       else consultDraft.addons.push(addonName);
@@ -885,6 +886,7 @@
     }
 
     function selectConsultShaveTrim(choice) {
+      consultDraft.dirty = true;
       consultDraft.shaveOrTrim = choice;
       renderLiveHero(getMyBookings());
     }
@@ -904,15 +906,16 @@
         chairId: activeBarberId,
         barberName: activeBarberName,
         guestFirstName: String(b.guestName || 'Tamu').split(/\s+/)[0],
-        serviceName: b.packageName || b.serviceName || 'The Cut',
+        serviceName: (existingPrep && existingPrep.serviceName) || b.packageName || b.serviceName || 'The Cut',
         addons: consultDraft.addons.slice(),
         shaveOrTrim: consultDraft.shaveOrTrim || '',
-        startedAt: b.startedAt || Date.now(),
+        startedAt: (existingPrep && existingPrep.startedAt) || b.startedAt || Date.now(),
         pickupAt: (existingPrep && existingPrep.pickupAt) || Date.now(),
         consultationDoneAt: Date.now(),
         bellboyReadyAt: 0,
         status: 'CONSULTATION_DONE'
       }, true);
+      consultDraft.dirty = false;
       renderAll();
     }
 
@@ -929,12 +932,21 @@
       if (running) {
         hero.classList.add('running');
         const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(running.bookingCode) : null;
+        const prepHasData = Boolean(prep && ((Array.isArray(prep.addons) && prep.addons.length > 0) || prep.shaveOrTrim || prep.consultationDoneAt));
+        const prepSig = prep ? `${prep.updatedAt || 0}|${(Array.isArray(prep.addons) ? prep.addons : []).join(',')}|${prep.shaveOrTrim || ''}` : '';
         if (consultDraft.bookingCode !== running.bookingCode) {
           consultDraft = {
             bookingCode: running.bookingCode,
             addons: prep && Array.isArray(prep.addons) ? prep.addons.slice() : [],
-            shaveOrTrim: (prep && prep.shaveOrTrim) || ''
+            shaveOrTrim: (prep && prep.shaveOrTrim) || '',
+            dirty: false,
+            prepSig: prepSig
           };
+        } else if (!consultDraft.dirty && prepHasData && prepSig !== consultDraft.prepSig) {
+          // Re-hydrate once Cloud Chair_Prep_Board finishes syncing so tapping "Perbarui" never wipes existing add-ons!
+          consultDraft.addons = Array.isArray(prep.addons) ? prep.addons.slice() : [];
+          consultDraft.shaveOrTrim = prep.shaveOrTrim || '';
+          consultDraft.prepSig = prepSig;
         }
         pill.className = 'status-pill running';
         pill.textContent = prep && prep.consultationDoneAt
