@@ -556,34 +556,22 @@
     if (!cust) return 0;
     const history = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
     if (!history.length) return Number(cust.visitCount) || 0;
-    // Exclude standalone recipe-only entries (total === 0, no receiptId) if at least one booking/paid visit exists
-    const realVisits = history.filter(v => {
-      if (!v) return false;
-      const st = String(v.status || '').toLowerCase();
-      if (st === 'cancelled' || st === 'no-show' || st === 'dibatalkan') return false;
-      const rid = String(v.receiptId || '').trim();
-      const bcode = String(v.bookingCode || '').trim();
-      const hasPaid = Number(v.total || 0) > 0 || Boolean(v.paymentCountedInSpend) || rid.startsWith('RCP-');
-      const hasBooking = /^GWB-/i.test(bcode) || /^GWB-/i.test(rid);
-      return hasPaid || hasBooking;
-    });
-    if (realVisits.length === 0) {
-      const hasAnyActive = history.some(v => {
-        if (!v) return false;
-        const st = String(v.status || '').toLowerCase();
-        return st !== 'cancelled' && st !== 'no-show' && st !== 'dibatalkan';
-      });
-      return hasAnyActive ? 1 : 0;
-    }
-    const keys = new Set();
-    realVisits.forEach((v, idx) => {
+    // Count ONLY unique completed/paid visits (deduplicated by linked GWB-/RCP- code).
+    // Cancelled/No-Show and unpaid Confirmed/In-Progress bookings never inflate a first-time guest to "2x"!
+    const paidKeys = new Set();
+    history.forEach((v, idx) => {
       if (!v) return;
+      const st = String(v.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'no-show' || st === 'dibatalkan') return;
+      const rid = String(v.receiptId || '').trim();
+      const isPaid = st === 'completed' || rid.startsWith('RCP-') || Boolean(v.paymentCountedInSpend);
+      if (!isPaid) return;
       const linked = extractLinkedBookingCode(v);
-      const code = String(v.bookingCode || v.receiptId || '').trim();
+      const code = String(v.bookingCode || rid || '').trim();
       const key = linked || (code && code !== 'BK-ONLINE' ? code : `${v.date || ''}|${v.barberName || ''}|${idx}`);
-      keys.add(key);
+      paidKeys.add(key);
     });
-    return keys.size;
+    return paidKeys.size;
   }
 
   function computeEffectiveTotalSpend(cust) {
@@ -848,7 +836,12 @@
     },
     // CRM and customer management
     getCustomers: function (filterOptions) {
-      let list = getStorage(KEYS.CUSTOMERS, []);
+      let rawList = getStorage(KEYS.CUSTOMERS, []);
+      const deduped = this._dedupeLocalCustomersByPhone(rawList);
+      let list = deduped.list;
+      if (deduped.changed) {
+        try { setStorage(KEYS.CUSTOMERS, list); } catch (e) {}
+      }
       const opts = filterOptions || {};
 
       // Auto update passive flag based on lastVisit
@@ -5807,22 +5800,50 @@
             internalNotes: stripSessionMarker(c.internalNotes || '')
           });
           cleaned.visitCount = computeEffectiveVisitCount(cleaned);
+          cleaned.totalSpend = computeEffectiveTotalSpend(cleaned);
           byKey.set(mk, cleaned);
-          if (cleaned.internalNotes !== (c.internalNotes || '') || cleaned.visitCount !== Number(c.visitCount || 0)) changed = true;
+          if (cleaned.internalNotes !== (c.internalNotes || '') || cleaned.visitCount !== Number(c.visitCount || 0) || cleaned.totalSpend !== Number(c.totalSpend || 0)) changed = true;
           return;
         }
         changed = true;
         const merged = Object.assign({}, prev, c);
         merged.id = (String(prev.phone || '').startsWith('0') || String(prev.phone || '').startsWith('62')) ? prev.id : c.id;
         merged.phone = String(c.phone || '').startsWith('0') ? c.phone : (prev.phone || c.phone);
+        const isCancelledSt = (st) => {
+          const low = String(st || '').toLowerCase();
+          return low === 'cancelled' || low === 'no-show' || low === 'dibatalkan';
+        };
         const vMap = new Map();
         const addV = (arr) => (arr || []).forEach((v, i) => {
           if (!v) return;
-          const vk = String(v.bookingCode || v.receiptId || `${v.date || ''}_${i}`);
+          const vk = String(extractLinkedBookingCode(v) || v.bookingCode || v.receiptId || `${v.date || ''}_${i}`);
           const old = vMap.get(vk);
-          if (!old || v.status === 'Completed' || (Number(v.total) || 0) > (Number(old.total) || 0)) {
-            vMap.set(vk, Object.assign({}, old || {}, v, { notes: stripSessionMarker(v.notes || (old && old.notes) || '') }));
+          if (!old) {
+            vMap.set(vk, Object.assign({}, v, { notes: stripSessionMarker(v.notes || '') }));
+            return;
           }
+          const baseV = (v.status === 'Completed' || (Number(v.total) || 0) > (Number(old.total) || 0))
+            ? Object.assign({}, old, v)
+            : Object.assign({}, v, old);
+          if (isCancelledSt(old.status) || isCancelledSt(v.status)) {
+            baseV.status = isCancelledSt(v.status) ? v.status : old.status;
+            baseV.paymentCountedInSpend = false;
+          }
+          if (old.cutRecord || v.cutRecord) {
+            const pCr = old.cutRecord || {};
+            const nCr = v.cutRecord || {};
+            const mergedCr = Object.assign({}, pCr, nCr);
+            const mergedPh = {};
+            ['front', 'left', 'right', 'back', 'top', 'before'].forEach(ang => {
+              const nv = nCr.photos && nCr.photos[ang];
+              const pv = pCr.photos && pCr.photos[ang];
+              mergedPh[ang] = (self.isValidPhotoUrl(nv) ? nv : (self.isValidPhotoUrl(pv) ? pv : ''));
+            });
+            mergedCr.photos = mergedPh;
+            baseV.cutRecord = mergedCr;
+          }
+          baseV.notes = stripSessionMarker(v.notes || old.notes || '');
+          vMap.set(vk, baseV);
         });
         addV(prev.visitHistory);
         addV(c.visitHistory);

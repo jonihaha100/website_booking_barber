@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v63"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v64"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -3534,13 +3534,20 @@
         const cutCell = lastCut && lastCut.summaryLine
           ? `<span style="color:var(--gold-bright); font-weight:600;">✂️ ${esc(lastCut.summaryLine)}</span>${lastCut.isComplete ? '<div style="font-size:10.5px; color:#4ade80;">✓ Resep+Foto Lengkap</div>' : ''}`
           : `<span style="color:var(--muted);">${esc(String(c.internalNotes || 'Belum ada formula potongan').replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 60))}</span>`;
+        const effVisits = GreenwoodAdminDB.getEffectiveVisitCount ? GreenwoodAdminDB.getEffectiveVisitCount(c) : (c.visitCount || 0);
+        const hist = Array.isArray(c.visitHistory) ? c.visitHistory : [];
+        const hasActiveUnpaid = effVisits === 0 && hist.some(v => v && ['in-progress', 'confirmed', 'checked-in'].includes(String(v.status || '').toLowerCase()));
+        const onlyCancelled = effVisits === 0 && hist.length > 0 && hist.every(v => v && ['cancelled', 'no-show', 'dibatalkan'].includes(String(v.status || '').toLowerCase()));
+        const visitSub = hasActiveUnpaid
+          ? '<div style="font-size:10px; color:#facc15;">Aktif / belum bayar</div>'
+          : (onlyCancelled ? '<div style="font-size:10px; color:#fca5a5;">Dibatalkan</div>' : '');
         return `
         <tr>
           <td><strong>${esc(c.name)}</strong></td>
           <td>${esc(c.phone || '-')}</td>
           <td>${esc(c.lastBarber || '-')}</td>
           <td>${esc(c.lastService || '-')}</td>
-          <td>${c.visitCount || 0}x</td>
+          <td><strong>${effVisits}x</strong>${visitSub}</td>
           <td style="max-width:260px;">${cutCell}</td>
           <td style="text-align:right;">
             <button type="button" class="btn-outline" onclick="openGuestCardModal('${esc(c.id)}')">✂️ Kartu Tamu 4-Zona</button>
