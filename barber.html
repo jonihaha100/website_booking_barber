@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v61"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v62"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
@@ -837,8 +837,15 @@
         return;
       }
       const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(running.bookingCode) : null;
-      const alreadyPickedUp = Boolean(prep && (prep.pickupAt || prep.consultationDoneAt));
-      if (!alreadyPickedUp && !alertedCheckinCodes.has(running.bookingCode)) {
+      const alreadyPickedUp = Boolean(prep && (prep.pickupAt || prep.consultationDoneAt || prep.bellboyReadyAt));
+      if (alreadyPickedUp) {
+        alertedCheckinCodes.add(running.bookingCode);
+        const ov = document.getElementById('checkinAlertOverlay');
+        if (ov) ov.style.display = 'none';
+        pendingAlertBooking = null;
+        return;
+      }
+      if (!alertedCheckinCodes.has(running.bookingCode)) {
         alertedCheckinCodes.add(running.bookingCode);
         pendingAlertBooking = running;
         document.getElementById('checkinAlertGuestName').textContent = running.guestName || 'Tamu';

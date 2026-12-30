@@ -589,10 +589,12 @@
   function computeEffectiveTotalSpend(cust) {
     if (!cust) return 0;
     const history = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+    if (history.length === 0) return Number(cust.totalSpend) || 0;
     const maxByKey = new Map();
     history.forEach((v, idx) => {
       if (!v) return;
       const st = String(v.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'no-show' || st === 'dibatalkan') return;
       const rid = String(v.receiptId || '').trim();
       const isPaid = st === 'completed' || rid.startsWith('RCP-') || Boolean(v.paymentCountedInSpend);
       if (!isPaid) return;
@@ -606,7 +608,7 @@
     });
     let fromHistory = 0;
     maxByKey.forEach(val => { fromHistory += val; });
-    return Math.max(Number(cust.totalSpend) || 0, fromHistory);
+    return fromHistory;
   }
   // Core database API
   const GreenwoodAdminDB = {
@@ -1024,14 +1026,19 @@
           } else {
             const prevV = cust.visitHistory[vIdx];
             const nextReceipt = code.startsWith('RCP-') ? code : (prevV.receiptId || code);
-            const nextStatus = (bookingStatus === 'Completed' || prevV.status === 'Completed') ? 'Completed' : bookingStatus;
+            const isCancelledIncoming = bookingStatus.toLowerCase() === 'cancelled' || bookingStatus.toLowerCase() === 'no-show' || bookingStatus.toLowerCase() === 'dibatalkan';
+            const nextStatus = isCancelledIncoming
+              ? bookingStatus
+              : ((bookingStatus === 'Completed' || prevV.status === 'Completed') ? 'Completed' : bookingStatus);
             const nextTotal = Math.max(Number(prevV.total) || 0, totalPrice);
             const nextNote = stripSessionMarker(prevV.notes || displayNote || '');
+            const nextPaidFlag = isCancelledIncoming ? false : (prevV.paymentCountedInSpend || nextStatus === 'Completed');
             const needsUpdate = prevV.status !== nextStatus ||
               prevV.receiptId !== nextReceipt ||
               prevV.total !== nextTotal ||
               prevV.barberName !== barberName ||
               prevV.serviceName !== serviceName ||
+              Boolean(prevV.paymentCountedInSpend) !== Boolean(nextPaidFlag) ||
               (prevV.notes !== nextNote && /\[SESSION:/i.test(String(prevV.notes || '')));
             if (needsUpdate) {
               cust.visitHistory[vIdx] = Object.assign({}, prevV, {
@@ -1041,12 +1048,11 @@
                 total: nextTotal,
                 barberName: barberName,
                 serviceName: serviceName,
+                paymentCountedInSpend: nextPaidFlag,
                 notes: nextNote || prevV.notes || ''
               });
               cust.visitCount = computeEffectiveVisitCount(cust);
-              if (nextStatus === 'Completed') {
-                cust.totalSpend = computeEffectiveTotalSpend(cust);
-              }
+              cust.totalSpend = computeEffectiveTotalSpend(cust);
               changed = true;
             }
           }

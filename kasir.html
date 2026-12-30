@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v61"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v62"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -2173,11 +2173,16 @@
         banner.style.display = 'none';
       }
 
-      // Customer Dropdown
+      // Customer Dropdown (auto-resolve canonical customerId via normalized phone+name if pre-merge ID differed!)
       const custSel = document.getElementById('billCustomerSelect');
       const customers = GreenwoodAdminDB.getCustomers() || [];
+      let effectiveCustomerId = bill.customerId && customers.some(c => c.id === bill.customerId) ? bill.customerId : '';
+      if (!effectiveCustomerId && (bill.customerPhone || bill.customerName) && GreenwoodAdminDB.findCustomerForBooking) {
+        const matched = GreenwoodAdminDB.findCustomerForBooking(bill.customerPhone, bill.customerName);
+        if (matched && matched.id) effectiveCustomerId = matched.id;
+      }
       custSel.innerHTML = `<option value="">-- Tamu Walk-In --</option>` + customers.map(c =>
-        `<option value="${esc(c.id)}" ${bill.customerId === c.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`
+        `<option value="${esc(c.id)}" ${effectiveCustomerId === c.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`
       ).join('');
 
       // Notes & Detail Potongan banner
