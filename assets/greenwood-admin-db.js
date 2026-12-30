@@ -4158,17 +4158,27 @@
         base.id = cc.id || ex.id;
 
         // Union-merge visitHistory lintas perangkat/cabang agar tidak saling menimpa foto maupun kunjungan!
+        const isCancelledSt = (st) => {
+          const low = String(st || '').toLowerCase();
+          return low === 'cancelled' || low === 'no-show' || low === 'dibatalkan';
+        };
         const visitMap = new Map();
         const addVisits = (arr, isPreferred) => {
           (arr || []).forEach((v, idx) => {
             if (!v) return;
-            const vk = String(v.visitId || v.bookingCode || v.receiptId || (v.date ? `${v.date}_${v.barberName || ''}_${idx}` : `v_${idx}`));
+            const linked = extractLinkedBookingCode(v);
+            const vk = String(linked || v.visitId || v.bookingCode || v.receiptId || (v.date ? `${v.date}_${v.barberName || ''}_${idx}` : `v_${idx}`));
             const prev = visitMap.get(vk);
             if (!prev) {
               visitMap.set(vk, JSON.parse(JSON.stringify(v)));
               return;
             }
             const mergedV = isPreferred ? Object.assign({}, prev, v) : Object.assign({}, v, prev);
+            // Cancelled/No-Show always beats stale In-Progress/Completed copy from another device/cache!
+            if (isCancelledSt(prev.status) || isCancelledSt(v.status)) {
+              mergedV.status = isCancelledSt(v.status) ? v.status : prev.status;
+              mergedV.paymentCountedInSpend = false;
+            }
             if (prev.cutRecord || v.cutRecord) {
               const pCr = prev.cutRecord || {};
               const nCr = v.cutRecord || {};
@@ -4213,8 +4223,9 @@
         // Union-merge rapportTopics & tags
         base.rapportTopics = Array.from(new Set([...(ex.rapportTopics || []), ...(cc.rapportTopics || [])].filter(Boolean)));
         base.tags = Array.from(new Set([...(ex.tags || []), ...(cc.tags || [])].filter(Boolean)));
-        base.visitCount = Math.max(Number(ex.visitCount) || 0, Number(cc.visitCount) || 0, base.visitHistory.length);
-        base.totalSpend = Math.max(Number(ex.totalSpend) || 0, Number(cc.totalSpend) || 0);
+        // Always recompute visitCount & totalSpend from merged visitHistory so Cancelled receipts never inflate KPIs/LTV!
+        base.visitCount = computeEffectiveVisitCount(base);
+        base.totalSpend = computeEffectiveTotalSpend(base);
 
         // Merge conversationNotes by id, preferring moderated/newer versions & excluding tombstones
         const noteMap = new Map();
