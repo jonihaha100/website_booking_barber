@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v65"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v66"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
@@ -150,6 +150,37 @@
     .btn-outline:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #e5b95f; }
     .sync-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.65); }
+    .sync-dot.err { background: var(--red); box-shadow: 0 0 8px rgba(239,68,68,0.65); }
+    .btn-sound-locked {
+      background: rgba(245, 158, 11, 0.2) !important;
+      border-color: #f59e0b !important;
+      color: #fde047 !important;
+      animation: soundBtnPulse 1.6s ease-in-out infinite;
+    }
+    .btn-sound-ready {
+      background: rgba(34, 197, 94, 0.16) !important;
+      border-color: #22c55e !important;
+      color: #86efac !important;
+    }
+    @keyframes soundBtnPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .audio-unlock-banner {
+      display: none;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(120, 53, 15, 0.28));
+      border: 1.5px solid #f59e0b;
+      color: #fef3c7;
+      font-size: 12.5px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    body.light-mode .audio-unlock-banner { color: #78350f; background: #fef3c7; }
 
     .main-wrap { max-width: 1080px; width: 100%; margin: 0 auto; padding: 16px 18px 32px; }
     .view-panel { display: none; }
@@ -270,7 +301,7 @@
     .consult-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
     .consult-toggle {
       padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer;
+      background: var(--surface-2); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
     .consult-toggle.active {
       background: rgba(197, 155, 72, 0.24); border-color: var(--gold-bright); color: var(--gold-bright);
@@ -281,7 +312,7 @@
     }
     /* SOP #5: Full-screen check-in alert overlay */
     .checkin-alert-overlay {
-      position: fixed; inset: 0; z-index: 9500;
+      position: fixed; inset: 0; z-index: 25000;
       background: rgba(4, 15, 10, 0.94);
       display: none; align-items: center; justify-content: center; padding: 24px;
     }
@@ -290,6 +321,11 @@
       background: linear-gradient(160deg, #103322, #071910);
       border: 3px solid #f59e0b; border-radius: 18px; padding: 34px 28px;
       box-shadow: 0 0 60px rgba(245, 158, 11, 0.45);
+      animation: checkinPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes checkinPulse {
+      0%, 100% { border-color: #f59e0b; box-shadow: 0 0 40px rgba(245, 158, 11, 0.45); }
+      50% { border-color: #fef08a; box-shadow: 0 0 75px rgba(250, 204, 21, 0.85); }
     }
     .checkin-alert-guest {
       font-family: 'Lora', serif; font-size: 38px; font-weight: 700; color: #fff; margin: 12px 0 6px;
@@ -351,6 +387,7 @@
 
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <select id="adminChairPreview" class="input-ctrl" style="display:none; width:auto; padding:5px 9px; font-size:12px;" onchange="onAdminChairChange(this.value)"></select>
+        <button type="button" class="btn-outline btn-sound-locked" id="btnAlertSound" onclick="handleEnableAlertSound()">🔇 Aktifkan Suara</button>
         <button type="button" class="btn-outline" onclick="openIncidentModal()" style="border-color:rgba(239,68,68,0.5); color:#fca5a5;">⚠️ Lapor Kejadian</button>
         <button type="button" class="btn-outline" onclick="syncFromCloud(true)">🔄 Sync</button>
         <button type="button" class="btn-outline" onclick="toggleTheme()" id="btnTheme">☀️ Terang</button>
@@ -360,6 +397,9 @@
     </header>
 
     <main class="main-wrap">
+      <button type="button" class="audio-unlock-banner" id="audioUnlockBanner" onclick="handleEnableAlertSound()">
+        <strong>🔇 Suara panggilan tamu belum aktif di HP/browser ini.</strong> Ketuk di sini sekali (dan pastikan HP tidak mode <em>Silent</em> / DND) supaya panggilan dari Kasir langsung berbunyi, bergetar, dan layar tidak mati otomatis.
+      </button>
       <!-- LIVE CHAIR HERO (OTOMATIS AKTIF SAAT RESEPSIONIS KONFIRMASI TAMU DATANG & STOP OTOMATIS SAAT BAYAR DI KASIR) -->
       <div class="chair-hero" id="liveChairHero">
         <div>
@@ -428,6 +468,7 @@
       <div style="font-size:13px; text-transform:uppercase; letter-spacing:1.4px; color:#fde047; font-weight:800;">🔔 Tamu Anda Telah Tiba di Resepsionis</div>
       <div class="checkin-alert-guest" id="checkinAlertGuestName">Tamu</div>
       <div style="font-size:15px; color:var(--gold-bright); font-weight:700;" id="checkinAlertService">The Cut</div>
+      <div style="font-size:12.5px; color:#fde68a; margin-top:8px;" id="checkinAlertWait">Menunggu penjemputan...</div>
       <button type="button" class="btn-pickup" onclick="confirmBarberPickup()">👋 Saya Jemput</button>
     </div>
   </div>
@@ -466,6 +507,8 @@
 
   <script>
     const SESSION_KEY = 'greenwood_ledger_auth_session';
+    const BASE_PAGE_TITLE = 'Stasiun Kursi Barber · Greenwood Barbers';
+    const BARBER_SYNC_INTERVAL_MS = 6000;
     let currentBookings = [];
     let activeBarberId = 'barber-aden';
     let activeBarberName = 'Aden';
@@ -478,29 +521,233 @@
     let cloudSyncCycle = 0;
     let prevBookingFingerprints = {};
     let changedBookingCodes = new Set();
-    let alertedCheckinCodes = new Set();
+    let alertedCheckinMeta = {};
     let pendingAlertBooking = null;
+    let alertRepeatTimer = null;
+    let alertTitleTimer = null;
+    let alertTitleFlip = false;
+    let sharedAudioCtx = null;
+    let fallbackWavUrl = null;
+    let fallbackAudioEl = null;
+    let audioUnlocked = false;
+    let wakeLockSentinel = null;
     let consultDraft = { bookingCode: '', addons: [], shaveOrTrim: '' };
 
-    function playStationAlertSound() {
+    function buildChimeWavUrl() {
+      if (fallbackWavUrl) return fallbackWavUrl;
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        [784, 1046.5, 1318.5].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + idx * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.28);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.14);
-          osc.stop(ctx.currentTime + idx * 0.14 + 0.30);
+        const sampleRate = 8000;
+        const notes = [{ f: 784, d: 0.14 }, { f: 1046.5, d: 0.14 }, { f: 1318.5, d: 0.24 }];
+        const totalSamples = Math.floor(sampleRate * notes.reduce((s, n) => s + n.d, 0));
+        const buf = new ArrayBuffer(44 + totalSamples);
+        const view = new DataView(buf);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + totalSamples, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+        writeStr(36, 'data');
+        view.setUint32(40, totalSamples, true);
+        let pos = 0;
+        notes.forEach(n => {
+          const count = Math.floor(sampleRate * n.d);
+          for (let i = 0; i < count && (pos + i) < totalSamples; i++) {
+            const t = i / sampleRate;
+            const env = Math.min(1, i / 120) * Math.max(0, 1 - (i / count) * 0.85);
+            const val = Math.sin(2 * Math.PI * n.f * t) * 0.65 * env;
+            view.setUint8(44 + pos + i, Math.max(0, Math.min(255, Math.round(128 + val * 127))));
+          }
+          pos += count;
         });
+        fallbackWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      } catch (e) {}
+      return fallbackWavUrl;
+    }
+
+    function updateAudioUi() {
+      const btn = document.getElementById('btnAlertSound');
+      const banner = document.getElementById('audioUnlockBanner');
+      const ctxRunning = Boolean(sharedAudioCtx && sharedAudioCtx.state === 'running');
+      const ready = Boolean(audioUnlocked || ctxRunning);
+      const wakeTag = wakeLockSentinel ? ' • Layar Hidup' : '';
+      if (btn) {
+        if (ready) {
+          btn.className = 'btn-outline btn-sound-ready';
+          btn.textContent = '🔔 Suara Aktif';
+          btn.title = 'Suara panggilan tamu aktif' + wakeTag + '. Ketuk untuk tes bunyi.';
+        } else {
+          btn.className = 'btn-outline btn-sound-locked';
+          btn.textContent = '🔇 Aktifkan Suara';
+          btn.title = 'Ketuk sekali agar bunyi panggilan tamu aktif di HP Anda.';
+        }
+      }
+      if (banner) {
+        banner.style.display = ready ? 'none' : 'block';
+      }
+    }
+
+    async function requestStationWakeLock() {
+      try {
+        if (!('wakeLock' in navigator) || document.hidden) return;
+        if (wakeLockSentinel && !wakeLockSentinel.released) return;
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+          updateAudioUi();
+        });
+        updateAudioUi();
       } catch (e) {}
     }
+
+    function releaseStationWakeLock() {
+      try {
+        if (wakeLockSentinel) { wakeLockSentinel.release().catch(() => {}); wakeLockSentinel = null; }
+      } catch (e) {}
+    }
+
+    function unlockStationAudio(playTestBeep) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+          const buffer = sharedAudioCtx.createBuffer(1, 1, 22050);
+          const source = sharedAudioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(sharedAudioCtx.destination);
+          source.start(0);
+          if (sharedAudioCtx.state === 'suspended' && sharedAudioCtx.resume) {
+            sharedAudioCtx.resume().then(() => {
+              audioUnlocked = sharedAudioCtx.state === 'running';
+              updateAudioUi();
+              if (playTestBeep) playStationAlertSound();
+            }).catch(() => updateAudioUi());
+          } else {
+            audioUnlocked = sharedAudioCtx.state === 'running';
+            updateAudioUi();
+            if (playTestBeep) playStationAlertSound();
+          }
+        }
+        const wavUrl = buildChimeWavUrl();
+        if (wavUrl && !fallbackAudioEl) {
+          fallbackAudioEl = new Audio(wavUrl);
+          fallbackAudioEl.playsInline = true;
+          fallbackAudioEl.preload = 'auto';
+        }
+      } catch (e) {}
+      requestStationWakeLock();
+      updateAudioUi();
+    }
+
+    function handleEnableAlertSound() {
+      unlockStationAudio(true);
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch (e) {}
+      try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+      setTimeout(() => updateAudioUi(), 250);
+    }
+
+    function playStationAlertSound() {
+      let playedWebAudio = false;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+          if (sharedAudioCtx.state === 'suspended' && sharedAudioCtx.resume) {
+            sharedAudioCtx.resume().catch(() => {});
+          }
+          if (sharedAudioCtx.state === 'running') {
+            audioUnlocked = true;
+            const now = sharedAudioCtx.currentTime;
+            [784, 1046.5, 1318.5].forEach((freq, idx) => {
+              const osc = sharedAudioCtx.createOscillator();
+              const gain = sharedAudioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.value = freq;
+              gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+              gain.gain.exponentialRampToValueAtTime(0.36, now + idx * 0.14 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.30);
+              osc.connect(gain); gain.connect(sharedAudioCtx.destination);
+              osc.start(now + idx * 0.14);
+              osc.stop(now + idx * 0.14 + 0.32);
+            });
+            playedWebAudio = true;
+          }
+        }
+      } catch (e) {}
+      if (!playedWebAudio) {
+        try {
+          const url = buildChimeWavUrl();
+          if (url) {
+            if (!fallbackAudioEl) { fallbackAudioEl = new Audio(url); fallbackAudioEl.playsInline = true; }
+            fallbackAudioEl.currentTime = 0;
+            const p = fallbackAudioEl.play();
+            if (p && p.catch) p.catch(() => {});
+          }
+        } catch (e) {}
+      }
+      updateAudioUi();
+    }
+
+    function triggerBrowserNotification(booking) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const n = new Notification(`🔔 Tamu Tiba — ${booking.guestName || 'Tamu'}`, {
+          body: `${booking.serviceName || booking.packageName || 'The Cut'} · ${activeChairLabel} (${activeBarberName})`,
+          tag: 'gw-checkin-' + booking.bookingCode,
+          renotify: true,
+          requireInteraction: true
+        });
+        n.onclick = () => { try { window.focus(); n.close(); } catch (e) {} };
+      } catch (e) {}
+    }
+
+    function stopCheckinAlertLoop() {
+      if (alertRepeatTimer) { clearInterval(alertRepeatTimer); alertRepeatTimer = null; }
+      if (alertTitleTimer) { clearInterval(alertTitleTimer); alertTitleTimer = null; }
+      document.title = BASE_PAGE_TITLE;
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    }
+
+    function startCheckinAlertLoop(booking) {
+      stopCheckinAlertLoop();
+      const pulseAlert = () => {
+        playStationAlertSound();
+        try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+      };
+      pulseAlert();
+      triggerBrowserNotification(booking);
+      alertRepeatTimer = setInterval(() => {
+        if (!pendingAlertBooking) { stopCheckinAlertLoop(); return; }
+        pulseAlert();
+      }, 6000);
+      alertTitleTimer = setInterval(() => {
+        alertTitleFlip = !alertTitleFlip;
+        document.title = alertTitleFlip
+          ? `🔔 TAMU TIBA: ${pendingAlertBooking ? (pendingAlertBooking.guestName || 'Tamu') : ''}`
+          : BASE_PAGE_TITLE;
+      }, 1000);
+    }
+
+    // Unlock AudioContext on first user interaction anywhere on the page (Login tap, tab tap, etc.)
+    ['pointerdown', 'touchstart', 'click'].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (!audioUnlocked || (sharedAudioCtx && sharedAudioCtx.state === 'suspended')) {
+          unlockStationAudio(false);
+        } else if (!wakeLockSentinel && sessionStorage.getItem(SESSION_KEY) === 'true') {
+          requestStationWakeLock();
+        }
+      }, { passive: true });
+    });
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -608,6 +855,8 @@
     }
 
     function logoutBarber() {
+      stopCheckinAlertLoop();
+      releaseStationWakeLock();
       if (syncTimer) clearInterval(syncTimer);
       if (clockTimer) clearInterval(clockTimer);
       sessionStorage.removeItem(SESSION_KEY);
@@ -644,14 +893,17 @@
       }
 
       updateStationHeader(acc);
+      updateAudioUi();
+      requestStationWakeLock();
       loadLocalState();
       renderAll();
+      checkPendingArrivalNow();
       syncFromCloud(false);
 
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
         if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
-      }, 15000);
+      }, BARBER_SYNC_INTERVAL_MS);
 
       if (clockTimer) clearInterval(clockTimer);
       clockTimer = setInterval(() => {
@@ -659,6 +911,10 @@
           const ts = Number(el.getAttribute('data-started-at'));
           if (ts > 0) el.textContent = formatElapsed(ts);
         });
+        const waitEl = document.getElementById('checkinAlertWait');
+        if (waitEl && pendingAlertBooking) {
+          waitEl.textContent = `Menunggu penjemputan · ${formatElapsed(pendingAlertBooking.startedAt || Date.now())}`;
+        }
       }, 1000);
     }
 
@@ -671,6 +927,8 @@
     function onAdminChairChange(chairId) {
       const slot = GreenwoodAdminDB.getChairSlots().find(s => s.chairId === chairId);
       if (!slot) return;
+      stopCheckinAlertLoop();
+      pendingAlertBooking = null;
       activeBarberId = slot.chairId;
       activeBarberName = slot.barberName;
       activeChairLabel = slot.chairLabel;
@@ -678,6 +936,7 @@
       selectedDateKey = null;
       updateStationHeader(GreenwoodAdminDB.getActiveAccount());
       renderAll();
+      checkPendingArrivalNow();
     }
 
     let lastBarberRenderFp = '';
@@ -706,6 +965,8 @@
         if (barberStorageDebounceTimer) clearTimeout(barberStorageDebounceTimer);
         barberStorageDebounceTimer = setTimeout(() => {
           loadLocalState();
+          // Always check pending arrival immediately even if barber has Kartu Tamu modal or input open
+          checkPendingArrivalNow();
           const nextFp = buildBarberRenderFingerprint();
           if (nextFp !== lastBarberRenderFp && !isUserInteractingBarber()) {
             renderAll();
@@ -714,9 +975,20 @@
       }
     });
 
+    function triggerImmediateWakeSync() {
+      if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+        requestStationWakeLock();
+        updateAudioUi();
+        syncFromCloud(false);
+      }
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && sessionStorage.getItem(SESSION_KEY) === 'true') syncFromCloud(false);
+      if (!document.hidden) triggerImmediateWakeSync();
     });
+    window.addEventListener('focus', triggerImmediateWakeSync);
+    window.addEventListener('pageshow', triggerImmediateWakeSync);
+    window.addEventListener('online', triggerImmediateWakeSync);
 
     function loadLocalState() {
       currentBookings = GreenwoodBookingStore.getBookings() || [];
@@ -727,7 +999,7 @@
       if (isCloudSyncing && !isManual) return;
       isCloudSyncing = true;
       cloudSyncCycle += 1;
-      const runSecondary = Boolean(isManual) || cloudSyncCycle === 1 || (cloudSyncCycle % 4 === 0);
+      const runSecondary = Boolean(isManual) || cloudSyncCycle === 1 || (cloudSyncCycle % 10 === 0);
 
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
@@ -765,6 +1037,8 @@
           const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           if (lbl) lbl.textContent = `Sinkron Cloud (${t})`;
           const nextFpAll = buildBarberRenderFingerprint();
+          // Never gate check-in arrival alerts behind isUserInteractingBarber()
+          checkPendingArrivalNow();
           if (isManual || !lastBarberRenderFp || (nextFpAll !== lastBarberRenderFp && !isUserInteractingBarber())) {
             renderAll();
           }
@@ -780,6 +1054,7 @@
       try {
         if (typeof GreenwoodAdminDB !== 'undefined' && GreenwoodAdminDB.syncPrepBoardFromCloud) {
           await GreenwoodAdminDB.syncPrepBoardFromCloud().then(() => {
+            checkPendingArrivalNow();
             if (buildBarberRenderFingerprint() !== lastBarberRenderFp && !isUserInteractingBarber()) renderAll();
           }).catch(() => {});
         }
@@ -829,38 +1104,101 @@
       lastBarberRenderFp = buildBarberRenderFingerprint();
     }
 
-    function checkCheckinAlert(running) {
-      if (!running || !running.bookingCode) {
+    function getActiveRunningBookings(mine) {
+      return (mine || [])
+        .filter(b => b && String(b.status || '').toLowerCase() === 'in-progress')
+        .sort((a, b) => Number(b.startedAt || b.timestamp || 0) - Number(a.startedAt || a.timestamp || 0));
+    }
+
+    function findPendingCheckinBooking(mine) {
+      const runningList = getActiveRunningBookings(mine);
+      for (let i = 0; i < runningList.length; i++) {
+        const b = runningList[i];
+        const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(b.bookingCode) : null;
+        const alreadyPickedUp = Boolean(prep && (prep.pickupAt || prep.consultationDoneAt || prep.bellboyReadyAt));
+        if (!alreadyPickedUp) return b;
+      }
+      // Fallback: if Chair_Prep_Board arrives before get_bookings finishes propagating
+      if (GreenwoodAdminDB.getPrepOrders) {
+        const now = Date.now();
+        const prepOrders = GreenwoodAdminDB.getPrepOrders() || [];
+        const closedCodes = new Set(
+          (currentBookings || [])
+            .filter(b => b && ['completed', 'cancelled', 'no-show'].includes(String(b.status || '').toLowerCase()))
+            .map(b => b.bookingCode)
+        );
+        const recent = prepOrders
+          .filter(o => {
+            if (!o || !o.bookingCode || closedCodes.has(o.bookingCode)) return false;
+            if (o.status !== 'CHECKED_IN' || o.pickupAt || o.consultationDoneAt || o.bellboyReadyAt) return false;
+            const startedMs = Number(o.startedAt || o.updatedAt || 0);
+            if (!startedMs || (now - startedMs) > 4 * 3600 * 1000) return false;
+            return GreenwoodAdminDB.matchesBarberBooking({
+              assignedBarberId: o.chairId,
+              assignedBarberName: o.barberName
+            }, activeBarberId, activeBarberName);
+          })
+          .sort((a, b) => Number(b.updatedAt || b.startedAt || 0) - Number(a.updatedAt || a.startedAt || 0));
+        if (recent.length > 0) {
+          const o = recent[0];
+          return {
+            bookingCode: o.bookingCode,
+            guestName: o.guestFirstName || 'Tamu',
+            serviceName: o.serviceName || 'The Cut',
+            startedAt: o.startedAt || o.updatedAt || now,
+            _fromPrepOnly: true
+          };
+        }
+      }
+      return null;
+    }
+
+    function checkPendingArrivalNow() {
+      checkCheckinAlert(findPendingCheckinBooking(getMyBookings()));
+    }
+
+    function checkCheckinAlert(pending) {
+      if (!pending || !pending.bookingCode) {
         const ov = document.getElementById('checkinAlertOverlay');
         if (ov) ov.style.display = 'none';
         pendingAlertBooking = null;
+        stopCheckinAlertLoop();
         return;
       }
-      const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(running.bookingCode) : null;
+      const prep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(pending.bookingCode) : null;
       const alreadyPickedUp = Boolean(prep && (prep.pickupAt || prep.consultationDoneAt || prep.bellboyReadyAt));
       if (alreadyPickedUp) {
-        alertedCheckinCodes.add(running.bookingCode);
+        alertedCheckinMeta[pending.bookingCode] = { lastPingAt: Number(prep.updatedAt || Date.now()), pickedUp: true };
         const ov = document.getElementById('checkinAlertOverlay');
         if (ov) ov.style.display = 'none';
         pendingAlertBooking = null;
+        stopCheckinAlertLoop();
         return;
       }
-      if (!alertedCheckinCodes.has(running.bookingCode)) {
-        alertedCheckinCodes.add(running.bookingCode);
-        pendingAlertBooking = running;
-        document.getElementById('checkinAlertGuestName').textContent = running.guestName || 'Tamu';
-        document.getElementById('checkinAlertService').textContent = `${running.serviceName || running.packageName || 'The Cut'} · ${activeChairLabel}`;
+      const pingAt = Number((prep && prep.updatedAt) || pending.startedAt || 0);
+      const prev = alertedCheckinMeta[pending.bookingCode];
+      const isShowingSame = Boolean(pendingAlertBooking && pendingAlertBooking.bookingCode === pending.bookingCode);
+      const isReping = Boolean(prev && pingAt > (prev.lastPingAt || 0) + 2000);
+      if (!isShowingSame || isReping) {
+        alertedCheckinMeta[pending.bookingCode] = { lastPingAt: pingAt, pickedUp: false };
+        pendingAlertBooking = pending;
+        document.getElementById('checkinAlertGuestName').textContent = pending.guestName || 'Tamu';
+        document.getElementById('checkinAlertService').textContent = `${pending.serviceName || pending.packageName || 'The Cut'} · ${activeChairLabel}`;
+        const waitEl = document.getElementById('checkinAlertWait');
+        if (waitEl) waitEl.textContent = `Menunggu penjemputan · ${formatElapsed(pending.startedAt || Date.now())}`;
         document.getElementById('checkinAlertOverlay').style.display = 'flex';
-        playStationAlertSound();
+        startCheckinAlertLoop(pending);
       }
     }
 
     function confirmBarberPickup() {
       const ov = document.getElementById('checkinAlertOverlay');
       if (ov) ov.style.display = 'none';
+      stopCheckinAlertLoop();
       if (!pendingAlertBooking) return;
       const b = pendingAlertBooking;
       pendingAlertBooking = null;
+      alertedCheckinMeta[b.bookingCode] = { lastPingAt: Date.now(), pickedUp: true };
       if (GreenwoodAdminDB.savePrepOrder) {
         const existingPrep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(b.bookingCode) : null;
         GreenwoodAdminDB.savePrepOrder({
@@ -875,6 +1213,7 @@
         }, true);
       }
       renderAll();
+      if (b._fromPrepOnly) syncFromCloud(false);
     }
 
     function toggleConsultAddon(addonName) {
@@ -920,14 +1259,14 @@
     }
 
     function renderLiveHero(mine) {
-      const running = mine.find(b => String(b.status || '').toLowerCase() === 'in-progress');
+      const running = getActiveRunningBookings(mine)[0] || null;
       const hero = document.getElementById('liveChairHero');
       const pill = document.getElementById('heroStatusPill');
       const title = document.getElementById('heroGuestTitle');
       const meta = document.getElementById('heroGuestMeta');
       const right = document.getElementById('heroRightBox');
 
-      checkCheckinAlert(running);
+      checkCheckinAlert(findPendingCheckinBooking(mine));
 
       if (running) {
         hero.classList.add('running');

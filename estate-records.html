@@ -16,7 +16,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="assets/greenwood.css?v=20261222_v56">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v65"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v66"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
 
@@ -12492,7 +12492,9 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
           tagHtml = `<span class="badge-tag badge-vip">⭐ VIP</span>`;
         } else if (c.passiveFlag) {
           tagHtml = `<span class="badge-tag badge-passive">⚠️ Butuh Diingatkan (${c.daysSinceLastVisit}h)</span>`;
-        } else if (getEffVisits(c) <= 1) {
+        } else if (getEffVisits(c) === 0) {
+          tagHtml = `<span class="badge-tag badge-new" style="background:rgba(148,163,184,0.14); color:#cbd5e1; border:1px solid rgba(148,163,184,0.3);">⚪ Belum Kunjungan (0x)</span>`;
+        } else if (getEffVisits(c) === 1) {
           tagHtml = `<span class="badge-tag badge-new" style="background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3);">🌱 Baru (1x)</span>`;
         } else {
           tagHtml = `<span class="badge-tag badge-reguler">🔄 Reguler (${getEffVisits(c)}x)</span>`;
@@ -14177,6 +14179,7 @@ Tekan tombol "Jalankan Simulasi" untuk menguji pengiriman data ke simulator webh
         let pillLabel = 'Aktif';
         if (isPassive) { pillClass = 'mn-pill-red'; pillLabel = `Pasif (${days}h)`; }
         else if (isVip) { pillClass = 'mn-pill-gold'; pillLabel = 'VIP'; }
+        else if ((c.visitCount || 0) === 0) { pillClass = 'mn-pill-gray'; pillLabel = 'Belum (0x)'; }
         else if (isNew) { pillClass = 'mn-pill-blue'; pillLabel = 'Baru (1x)'; }
 
         const daysText = days < 0 ? 'Terjadwal' : (days === 0 ? 'Hari ini' : `${days} hari lalu`);

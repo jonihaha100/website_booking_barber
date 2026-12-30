@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v65"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v66"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -2502,7 +2502,26 @@
     // =========================================================================
     // KONFIRMASI KEDATANGAN TAMU (START TIMER + BUKA OPEN BILL KURSI BARBER)
     // =========================================================================
-    function confirmGuestArrival(bookingCode) {
+    function showKasirToast(msg, tone) {
+      let el = document.getElementById('kasirStatusToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'kasirStatusToast';
+        el.style.cssText = 'position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:26000; padding:11px 18px; border-radius:10px; font-size:13px; font-weight:700; max-width:92vw; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,0.45); transition:opacity 0.25s;';
+        document.body.appendChild(el);
+      }
+      const palette = tone === 'ok'
+        ? 'background:#064e3b; border:1.5px solid #22c55e; color:#dcfce7;'
+        : (tone === 'warn'
+          ? 'background:#78350f; border:1.5px solid #f59e0b; color:#fef3c7;'
+          : 'background:#0f2b1d; border:1.5px solid #c59b48; color:#f3efe6;');
+      el.style.cssText = 'position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:26000; padding:11px 18px; border-radius:10px; font-size:13px; font-weight:700; max-width:92vw; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,0.45); transition:opacity 0.25s; opacity:1;' + palette;
+      el.textContent = msg;
+      if (window._kasirToastTimer) clearTimeout(window._kasirToastTimer);
+      window._kasirToastTimer = setTimeout(() => { if (el) el.style.opacity = '0'; }, tone === 'warn' ? 9000 : 5000);
+    }
+
+    async function confirmGuestArrival(bookingCode) {
       const b = currentBookings.find(x => x.bookingCode === bookingCode) || (GreenwoodBookingStore.getBookings() || []).find(x => x.bookingCode === bookingCode);
       if (!b) { alert('Data reservasi tidak ditemukan.'); return; }
 
@@ -2516,32 +2535,34 @@
         if (!proceed) return;
       }
 
-      // 1. START stopwatch pada GreenwoodBookingStore & sinkron Cloud (status: In-Progress)
+      // 1. START stopwatch pada GreenwoodBookingStore
       const started = GreenwoodBookingStore.startBookingSession(b.bookingCode, b);
       if (started) {
         const localIdx = currentBookings.findIndex(x => x.bookingCode === b.bookingCode);
         if (localIdx !== -1) Object.assign(currentBookings[localIdx], started);
         else currentBookings.unshift(started);
-        GreenwoodAdminDB.pushBookingSessionToCloud(started, 'checkin');
       }
 
-      // 2. BUKA Open Bill khusus milik kursi barber tersebut & kirim notifikasi ke Prep Board / Stasiun Barber (SOP #4/#5)
+      // 2. BUKA Open Bill khusus milik kursi barber tersebut & simpan Prep Order lokal (push terverifikasi di bawah)
       const activeBooking = started || b;
+      const barberLabel = activeBooking.assignedBarberName || activeBooking.barberName || 'Aden';
       GreenwoodAdminDB.openChairBillFromBooking(activeBooking);
+      let savedPrep = null;
       if (GreenwoodAdminDB.savePrepOrder) {
-        GreenwoodAdminDB.savePrepOrder({
+        savedPrep = GreenwoodAdminDB.savePrepOrder({
           bookingCode: activeBooking.bookingCode,
           chairId: chairId,
-          barberName: activeBooking.assignedBarberName || activeBooking.barberName || 'Aden',
+          barberName: barberLabel,
           guestFirstName: String(activeBooking.guestName || 'Tamu').split(/\s+/)[0],
           serviceName: activeBooking.packageName || activeBooking.serviceName || 'The Cut',
           startedAt: activeBooking.startedAt || Date.now(),
+          pickupAt: 0,
           status: 'CHECKED_IN'
-        }, true);
+        }, false);
       }
       GreenwoodAdminDB.logActivity(
         'Konfirmasi Kedatangan & Mulai',
-        `${activeBooking.guestName} (${activeBooking.bookingCode}) check-in ke ${activeBooking.assignedBarberName || activeBooking.barberName}. Timer dimulai.`
+        `${activeBooking.guestName} (${activeBooking.bookingCode}) check-in ke ${barberLabel}. Timer dimulai.`
       );
 
       // 3. Pastikan stopwatch ticker aktif & arahkan ke kursi tersebut agar Kasir bisa langsung memantau/menambah item
@@ -2555,6 +2576,47 @@
       }
       selectedChairId = chairId;
       switchView('pos');
+
+      // 4. Verifikasi pengiriman ke Cloud (dengan 1x auto-retry) agar panggilan ke Stasiun Barber tidak gagal diam-diam
+      showKasirToast(`⏳ Mengirim panggilan tamu ${activeBooking.guestName} ke ${barberLabel}...`, 'info');
+      if (GreenwoodAdminDB.confirmCheckinToCloud) {
+        const res = await GreenwoodAdminDB.confirmCheckinToCloud(activeBooking, savedPrep);
+        if (res && res.ok) {
+          showKasirToast(`✅ Check-in tersimpan & panggilan dikirim ke Stasiun ${barberLabel}.`, 'ok');
+        } else {
+          showKasirToast(`⚠️ Koneksi lemah: panggilan ${barberLabel} belum terkonfirmasi Cloud. Cek internet atau klik "🔔 Panggil Ulang" di Antrean Kedatangan.`, 'warn');
+        }
+      } else {
+        GreenwoodAdminDB.pushBookingSessionToCloud(activeBooking, 'checkin');
+        if (savedPrep && GreenwoodAdminDB.savePrepOrder) GreenwoodAdminDB.savePrepOrder(savedPrep, true);
+      }
+    }
+
+    async function repingBarber(bookingCode) {
+      const b = currentBookings.find(x => x.bookingCode === bookingCode) || (GreenwoodBookingStore.getBookings() || []).find(x => x.bookingCode === bookingCode);
+      if (!b) return;
+      const chairId = GreenwoodAdminDB.resolveChairIdForBooking(b);
+      const barberLabel = b.assignedBarberName || b.barberName || 'Barber';
+      const existingPrep = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(bookingCode) : null;
+      const payload = Object.assign({}, existingPrep || {}, {
+        bookingCode: b.bookingCode,
+        chairId: chairId,
+        barberName: barberLabel,
+        guestFirstName: String(b.guestName || (existingPrep && existingPrep.guestFirstName) || 'Tamu').split(/\s+/)[0],
+        serviceName: (existingPrep && existingPrep.serviceName) || b.packageName || b.serviceName || 'The Cut',
+        startedAt: (existingPrep && existingPrep.startedAt) || b.startedAt || Date.now(),
+        pickupAt: 0,
+        status: (existingPrep && existingPrep.consultationDoneAt) ? existingPrep.status : 'CHECKED_IN'
+      });
+      showKasirToast(`🔔 Mengirim panggilan ulang ke ${barberLabel}...`, 'info');
+      const res = GreenwoodAdminDB.repingPrepOrderToCloud
+        ? await GreenwoodAdminDB.repingPrepOrderToCloud(payload)
+        : { ok: false };
+      if (res && res.ok) {
+        showKasirToast(`✅ Panggilan ulang terkirim ke Stasiun ${barberLabel}!`, 'ok');
+      } else {
+        showKasirToast(`⚠️ Gagal mengirim panggilan ulang ke ${barberLabel}. Cek koneksi internet.`, 'warn');
+      }
     }
 
     function jumpToChairBill(bookingCode) {
@@ -3509,8 +3571,12 @@
         const safeCodeJs = String(b.bookingCode).replace(/'/g, "\\'");
         const noteStr = (b.guestNotes && b.guestNotes !== '-' && b.guestNotes.toLowerCase() !== 'none') ? b.guestNotes : '';
         const prepOrd = GreenwoodAdminDB.getPrepOrderByBooking ? GreenwoodAdminDB.getPrepOrderByBooking(b.bookingCode) : null;
-        const pickupBadge = (isInProg && prepOrd && prepOrd.pickupAt)
-          ? `<div style="margin-top:5px;"><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(34,197,94,0.18); color:#86efac; border:1px solid #22c55e;">👋 Barber menjemput${prepOrd.consultationDoneAt ? ' • Konsultasi selesai' : ''}${prepOrd.bellboyReadyAt ? ' • Bellboy siap' : ''}</span></div>`
+        const barberDisp = slot ? slot.barberName : (b.assignedBarberName || b.barberName || 'Barber');
+        const isPickedUp = Boolean(prepOrd && (prepOrd.pickupAt || prepOrd.consultationDoneAt || prepOrd.bellboyReadyAt));
+        const pickupBadge = isInProg
+          ? (isPickedUp
+            ? `<div style="margin-top:5px;"><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(34,197,94,0.18); color:#86efac; border:1px solid #22c55e;">👋 ${esc(barberDisp)} menjemput${prepOrd.consultationDoneAt ? ' • Konsultasi selesai' : ''}${prepOrd.bellboyReadyAt ? ' • Bellboy siap' : ''}</span></div>`
+            : `<div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(245,158,11,0.18); color:#fde047; border:1px solid #f59e0b;">⏳ Menunggu ${esc(barberDisp)} menjemput</span><button type="button" class="btn-outline" style="padding:2px 8px; font-size:10.5px; border-color:#f59e0b; color:#fde047;" onclick="repingBarber('${safeCodeJs}')">🔔 Panggil Ulang</button></div>`)
           : '';
 
         return `

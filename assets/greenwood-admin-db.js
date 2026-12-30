@@ -5494,8 +5494,60 @@
         guestNotes: booking.guestNotes || ''
       };
       try {
-        this.adminProxyPost(action, payload).catch(() => { });
-      } catch (e) { }
+        return this.adminProxyPost(action, payload).then(res => {
+          return { ok: Boolean(res && res.status === 'success'), res: res };
+        }).catch(err => ({ ok: false, error: err && err.message || 'network_error' }));
+      } catch (e) {
+        return Promise.resolve({ ok: false, error: e && e.message || 'error' });
+      }
+    },
+
+    confirmCheckinToCloud: async function (booking, prepOrder) {
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const sendBooking = () => {
+        if (!booking || !booking.bookingCode) return Promise.resolve({ ok: false, skipped: true });
+        return this.pushBookingSessionToCloud(booking, 'checkin');
+      };
+      const sendPrep = () => {
+        if (!prepOrder || !prepOrder.bookingCode || !this.adminProxyPost) return Promise.resolve({ ok: false, skipped: true });
+        return this.adminProxyPost('save_prep_order', prepOrder).then(res => {
+          return { ok: Boolean(res && res.status === 'success'), res: res };
+        }).catch(err => ({ ok: false, error: err && err.message || 'network_error' }));
+      };
+
+      let [bRes, pRes] = await Promise.all([sendBooking(), sendPrep()]);
+      if (!bRes.ok || !pRes.ok) {
+        await wait(1500);
+        const retries = await Promise.all([
+          bRes.ok ? Promise.resolve(bRes) : sendBooking(),
+          pRes.ok ? Promise.resolve(pRes) : sendPrep()
+        ]);
+        bRes = retries[0];
+        pRes = retries[1];
+      }
+      return { ok: Boolean(bRes.ok && pRes.ok), bookingOk: Boolean(bRes.ok), prepOk: Boolean(pRes.ok) };
+    },
+
+    repingPrepOrderToCloud: async function (prepOrder) {
+      if (!prepOrder || !prepOrder.bookingCode || !this.adminProxyPost) {
+        return { ok: false, error: 'prep_order_missing' };
+      }
+      const fresh = Object.assign({}, prepOrder, {
+        pickupAt: 0,
+        status: prepOrder.consultationDoneAt ? prepOrder.status : 'CHECKED_IN',
+        updatedAt: Date.now()
+      });
+      const list = this.getPrepOrders();
+      const idx = list.findIndex(o => o && o.bookingCode === fresh.bookingCode);
+      if (idx >= 0) list[idx] = fresh;
+      else list.unshift(fresh);
+      setStorage(KEYS.PREP_BOARD, list.slice(0, 80));
+      try {
+        const res = await this.adminProxyPost('save_prep_order', fresh);
+        return { ok: Boolean(res && res.status === 'success'), order: fresh, res: res };
+      } catch (e) {
+        return { ok: false, order: fresh, error: e && e.message || 'network_error' };
+      }
     },
 
     pushPosTransactionToCloud: function (txRecord) {
