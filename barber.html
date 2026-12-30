@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261229_v59"></script>
+  <script src="assets/config.js?v=20261230_v61"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v61"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <style>
     :root {
@@ -685,7 +685,7 @@
 
     function buildBarberRenderFingerprint() {
       const bFp = (currentBookings || []).map(b => `${b.bookingCode}:${b.status}:${b.dateKey}:${b.timeSlot}:${b.assignedBarberId || b.assignedBarberName}:${b.actualDuration || ''}`).join('|');
-      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.pickupAt || 0}:${o.consultationDoneAt || 0}:${o.bellboyReadyAt || 0}`).join('|');
+      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.pickupAt || 0}:${o.consultationDoneAt || 0}:${o.bellboyReadyAt || 0}:${o.shaveOrTrim || ''}:${(Array.isArray(o.addons) ? o.addons : []).join(',')}`).join('|');
       const cLen = (GreenwoodAdminDB.getCustomers ? GreenwoodAdminDB.getCustomers() : []).length;
       return `${activeBarberId}#${selectedDateKey || ''}#${bFp}#${pFp}#${cLen}`;
     }

@@ -261,38 +261,78 @@ const GREENWOOD_CONFIG = {
 // =============================================================================
 const GreenwoodBookingStore = {
   STORAGE_KEY: "greenwood_confirmed_bookings_v2",
-  CLEAN_RESET_KEY: "greenwood_prod_clean_reset_20261205_v1",
+  CLEAN_RESET_KEY: "greenwood_prod_clean_reset_20261229_v2",
   CLOUD_CUTOFF_KEY: "greenwood_cloud_reset_cutoff_ms",
-  // Production Clean-Slate baseline (2026-12-05 13:00:00 WIB): excludes pre-launch test rows in Google Sheets
-  DEFAULT_CLOUD_CUTOFF_MS: Date.parse("2026-12-05T06:00:00Z"),
+  // Production Clean-Slate baseline (2026-12-29 11:00:00 WIB): excludes pre-reset test rows from Dec 5–28 (e.g. Jay, sem, udin, Uji Coba)
+  DEFAULT_CLOUD_CUTOFF_MS: Date.parse("2026-12-29T04:00:00Z"),
 
   _memoryBookings: null,
   _didCleanReset: false,
 
-  // One-time browser migration to wipe old dummy/seed testing data so returning browsers start 100% clean
+  // One-time browser migration: drop ONLY stale pre-reset rows (< 2026-12-29 11:00 WIB) on returning laptops/phones
+  // while preserving all real post-reset Dec 30+ bookings & customer cards!
   ensureCleanProductionReset: function() {
     if (this._didCleanReset) return;
     this._didCleanReset = true;
     try {
       if (typeof localStorage === 'undefined') return;
       if (localStorage.getItem(this.CLEAN_RESET_KEY) === 'done') return;
-      const keysToClear = [
-        this.STORAGE_KEY,
-        'greenwood_guest_feedbacks_v1',
-        'greenwood_pos_crm_customers_v2',
+      const cutoffMs = this.DEFAULT_CLOUD_CUTOFF_MS;
+      const cutoffDate = '2026-12-29';
+
+      // 1. Prune stale bookings (< 2026-12-29 11:00 WIB)
+      try {
+        const rawB = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+        if (Array.isArray(rawB)) {
+          const keptB = rawB.filter(b => {
+            if (!b || !b.bookingCode) return false;
+            const dKey = String(b.dateKey || '').slice(0, 10);
+            if (dKey && dKey >= cutoffDate) return true;
+            const rowMs = this.parseCloudRowTimestampMs(b);
+            return rowMs >= cutoffMs;
+          });
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(keptB));
+        }
+      } catch (e) { localStorage.setItem(this.STORAGE_KEY, '[]'); }
+
+      // 2. Prune stale CRM customers whose lastVisit/updatedAt is strictly before 2026-12-29 (drops Jay/sem/udin/Uji Coba ghosts)
+      try {
+        const rawC = JSON.parse(localStorage.getItem('greenwood_pos_crm_customers_v2') || '[]');
+        if (Array.isArray(rawC)) {
+          const keptC = rawC.filter(c => {
+            if (!c) return false;
+            const lv = String(c.lastVisit || '').slice(0, 10);
+            if (lv && lv >= cutoffDate) return true;
+            const ut = Date.parse(c.updatedAt || c.createdAt || '') || 0;
+            if (ut >= cutoffMs) return true;
+            if (Array.isArray(c.visitHistory) && c.visitHistory.some(v => v && String(v.date || '').slice(0, 10) >= cutoffDate)) return true;
+            return false;
+          });
+          localStorage.setItem('greenwood_pos_crm_customers_v2', JSON.stringify(keptC));
+        }
+      } catch (e) {}
+
+      // 3. Clear legacy/stale operational caches (re-hydrated automatically from live Cloud)
+      [
         'greenwood_pos_crm_customers_v1',
         'greenwood_pos_crm_transactions_v1',
         'greenwood_pos_crm_staff_v1',
         'greenwood_pos_crm_attendance_v1',
         'greenwood_pos_crm_activity_logs_v1',
         'greenwood_pos_crm_shifts_v1',
-        'greenwood_pos_crm_active_shift_v1'
-      ];
-      keysToClear.forEach(k => localStorage.removeItem(k));
-      localStorage.setItem(this.STORAGE_KEY, '[]');
-      localStorage.setItem(this.CLOUD_CUTOFF_KEY, String(this.DEFAULT_CLOUD_CUTOFF_MS));
+        'greenwood_pos_crm_active_shift_v1',
+        'greenwood_pos_crm_open_bills_v1',
+        'greenwood_pos_crm_prep_board_v1',
+        'greenwood_pos_crm_incidents_v1',
+        'greenwood_pos_crm_shift_events_v1',
+        'greenwood_pos_crm_pg_transactions_v1',
+        'greenwood_guest_feedbacks_v1',
+        'greenwood_cancelled_bookings_tombstone_v1'
+      ].forEach(k => localStorage.removeItem(k));
+
+      localStorage.setItem(this.CLOUD_CUTOFF_KEY, String(cutoffMs));
       localStorage.setItem(this.CLEAN_RESET_KEY, 'done');
-      this._memoryBookings = [];
+      this._memoryBookings = null;
     } catch (e) {
       console.warn("Clean production reset notice:", e);
     }
@@ -672,14 +712,22 @@ const GreenwoodBookingStore = {
     const localList = this.getBookings();
     const byCode = new Map();
 
-    // Index existing local bookings first
+    // Index existing local bookings first (auto-drop any pre-cutoff stale ghost rows)
+    const cutoffMs = this.getCloudCutoffMs();
     localList.forEach(b => {
-      if (b && b.bookingCode) byCode.set(b.bookingCode, Object.assign({}, b));
+      if (!b || !b.bookingCode) return;
+      const rowMs = this.parseCloudRowTimestampMs(b);
+      if (cutoffMs > 0 && rowMs > 0 && rowMs < cutoffMs) return;
+      byCode.set(b.bookingCode, Object.assign({}, b));
     });
 
     // Filter out historical pre-launch test rows before merging
     const activeCloud = this.filterActiveCloudRows(cloudBookings);
-    if (activeCloud.length === 0) return localList;
+    if (activeCloud.length === 0) {
+      const prunedLocal = Array.from(byCode.values());
+      if (prunedLocal.length !== localList.length) this.saveBookings(prunedLocal);
+      return prunedLocal;
+    }
 
     // Collect POS receipt close-links (works immediately even before Apps Script redeployment!)
     const posClosureMap = new Map();

@@ -14,8 +14,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261222_v56"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261229_v59"></script>
+  <script src="assets/config.js?v=20261230_v61"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261230_v61"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -1773,9 +1773,15 @@
 
     function buildKasirRenderFingerprint() {
       const bFp = (currentBookings || []).map(b => `${b.bookingCode}:${b.status}:${b.dateKey}:${b.timeSlot}:${b.assignedBarberId || b.assignedBarberName}`).join('|');
-      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.bellboyReadyAt || 0}`).join('|');
+      const pFp = (GreenwoodAdminDB.getPrepOrders ? GreenwoodAdminDB.getPrepOrders() : []).map(o => `${o.bookingCode}:${o.status}:${o.pickupAt || 0}:${o.consultationDoneAt || 0}:${o.bellboyReadyAt || 0}:${o.shaveOrTrim || ''}:${(Array.isArray(o.addons) ? o.addons : []).join(',')}`).join('|');
+      const openBills = GreenwoodAdminDB.getOpenBills ? GreenwoodAdminDB.getOpenBills() : {};
+      const obFp = Object.keys(openBills).sort().map(k => {
+        const ob = openBills[k] || {};
+        const itStr = (Array.isArray(ob.items) ? ob.items : []).map(it => `${it.id}x${it.qty || 1}`).join(',');
+        return `${k}:${ob.bookingCode || ''}:${ob.status || ''}:${itStr}`;
+      }).join('|');
       const cLen = (GreenwoodAdminDB.getCustomers ? GreenwoodAdminDB.getCustomers() : []).length;
-      return `${selectedChairId}#${bFp}#${pFp}#${cLen}`;
+      return `${selectedChairId}#${bFp}#${pFp}#${obFp}#${cLen}`;
     }
 
     function isUserEditingKasirInput() {
@@ -2179,7 +2185,7 @@
       const custObj = bill.customerId ? GreenwoodAdminDB.getCustomerById(bill.customerId) : null;
       const lastCut = (custObj && GreenwoodAdminDB.getLatestCutSummary) ? GreenwoodAdminDB.getLatestCutSummary(custObj) : null;
       const drinkPref = custObj && custObj.hospitality && custObj.hospitality.drinkPreference ? custObj.hospitality.drinkPreference : '';
-      const noteText = bill.customerNotes || (custObj && custObj.internalNotes) || '';
+      const noteText = String(bill.customerNotes || (custObj && custObj.internalNotes) || '').replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
       if (bill.customerId || noteText || lastCut) {
         notesBox.style.display = 'block';
         const lines = [];
@@ -3522,7 +3528,7 @@
         const lastCut = GreenwoodAdminDB.getLatestCutSummary ? GreenwoodAdminDB.getLatestCutSummary(c) : null;
         const cutCell = lastCut && lastCut.summaryLine
           ? `<span style="color:var(--gold-bright); font-weight:600;">✂️ ${esc(lastCut.summaryLine)}</span>${lastCut.isComplete ? '<div style="font-size:10.5px; color:#4ade80;">✓ Resep+Foto Lengkap</div>' : ''}`
-          : `<span style="color:var(--muted);">${esc((c.internalNotes || 'Belum ada formula potongan').slice(0, 60))}</span>`;
+          : `<span style="color:var(--muted);">${esc(String(c.internalNotes || 'Belum ada formula potongan').replace(/\s*\[SESSION:[^\]]+\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 60))}</span>`;
         return `
         <tr>
           <td><strong>${esc(c.name)}</strong></td>

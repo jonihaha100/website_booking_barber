@@ -559,22 +559,31 @@
     // Exclude standalone recipe-only entries (total === 0, no receiptId) if at least one booking/paid visit exists
     const realVisits = history.filter(v => {
       if (!v) return false;
+      const st = String(v.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'no-show' || st === 'dibatalkan') return false;
       const rid = String(v.receiptId || '').trim();
       const bcode = String(v.bookingCode || '').trim();
       const hasPaid = Number(v.total || 0) > 0 || Boolean(v.paymentCountedInSpend) || rid.startsWith('RCP-');
       const hasBooking = /^GWB-/i.test(bcode) || /^GWB-/i.test(rid);
       return hasPaid || hasBooking;
     });
-    const source = realVisits.length > 0 ? realVisits : history;
+    if (realVisits.length === 0) {
+      const hasAnyActive = history.some(v => {
+        if (!v) return false;
+        const st = String(v.status || '').toLowerCase();
+        return st !== 'cancelled' && st !== 'no-show' && st !== 'dibatalkan';
+      });
+      return hasAnyActive ? 1 : 0;
+    }
     const keys = new Set();
-    source.forEach((v, idx) => {
+    realVisits.forEach((v, idx) => {
       if (!v) return;
       const linked = extractLinkedBookingCode(v);
       const code = String(v.bookingCode || v.receiptId || '').trim();
       const key = linked || (code && code !== 'BK-ONLINE' ? code : `${v.date || ''}|${v.barberName || ''}|${idx}`);
       keys.add(key);
     });
-    return Math.max(1, keys.size);
+    return keys.size;
   }
 
   function computeEffectiveTotalSpend(cust) {
@@ -758,6 +767,46 @@
           localStorage.setItem(NAME_MIG_KEY, 'done');
         } catch (nameMigErr) { }
       }
+      // Always enforce canonical staff display names & active 4-barber roster on every load (prevents stale Kasir Shift 1 / Jay on old laptops)
+      try {
+        const canonicalMap = {
+          kasir1: { displayName: 'Nifsi' },
+          kasir2: { displayName: 'Asha' },
+          bellboy: { displayName: 'Pirman' },
+          barber1: { displayName: 'Aden', barberId: 'barber-aden', chair: 'Kursi #1' },
+          barber2: { displayName: 'Ardi', barberId: 'barber-ardi', chair: 'Kursi #2' },
+          barber3: { displayName: 'Dio', barberId: 'barber-dio', chair: 'Kursi #3' },
+          barber4: { displayName: 'Ridwan', barberId: 'barber-ridwan', chair: 'Kursi #4' }
+        };
+        const curAccs = getStorage(KEYS.ACCOUNTS, []);
+        if (Array.isArray(curAccs) && curAccs.length > 0) {
+          let accDirty = false;
+          const nextAccs = curAccs
+            .filter(a => {
+              if (!a) return false;
+              if (a.username === 'barber5') { accDirty = true; return false; }
+              return true;
+            })
+            .map(a => {
+              const patch = canonicalMap[a.username];
+              if (!patch) return a;
+              const need = Object.keys(patch).some(k => a[k] !== patch[k]);
+              if (need) { accDirty = true; return Object.assign({}, a, patch); }
+              return a;
+            });
+          if (accDirty) setStorage(KEYS.ACCOUNTS, nextAccs);
+        }
+      } catch (canonErr) {}
+
+      // Auto-deduplicate any existing phone-format duplicates in local CRM (e.g. "8981222717" vs "08981222717" for Rudy!)
+      try {
+        const curCust = getStorage(KEYS.CUSTOMERS, []);
+        if (Array.isArray(curCust) && curCust.length > 0) {
+          const deduped = this._dedupeLocalCustomersByPhone(curCust);
+          if (deduped.changed) setStorage(KEYS.CUSTOMERS, deduped.list);
+        }
+      } catch (dedupeErr) {}
+
       this.recalculatePassiveCustomers();
     },
     // Owner Clean-Slate Reset: clears all operational testing data while keeping barbers, inventory catalog, and PINs intact
@@ -965,8 +1014,8 @@
               cust.lastBarber = barberName;
               cust.lastService = serviceName;
             }
-            if (isPaid && Number(cust.totalSpend || 0) < totalPrice) {
-              cust.totalSpend = Number(cust.totalSpend || 0) + totalPrice;
+            if (isPaid) {
+              cust.totalSpend = computeEffectiveTotalSpend(cust);
             }
             if (displayNote && (!cust.internalNotes || !cust.internalNotes.includes(displayNote))) {
               cust.internalNotes = cust.internalNotes ? `${cust.internalNotes} | ${displayNote}` : displayNote;
@@ -1009,17 +1058,18 @@
         return { customer: list[idx], changed: changed };
       }
 
+      const cleanNewNote = stripSessionMarker(cleanNotes);
       const newCust = {
         name: guestName,
         phone: guestPhoneRaw || '-',
         email: String(booking.guestEmail || '').trim(),
-        internalNotes: cleanNotes || `Reservasi online (${code || 'Web'}). Layanan: ${serviceName} bersama ${barberName}.`,
+        internalNotes: cleanNewNote || `Reservasi online (${code || 'Web'}). Layanan: ${serviceName} bersama ${barberName}.`,
         tags: ['Reguler', 'Online Booking'],
         lastVisit: dateKey,
         lastBarber: barberName,
         lastService: serviceName,
         totalSpend: isPaid ? totalPrice : 0,
-        visitCount: 1,
+        visitCount: (bookingStatus.toLowerCase() === 'cancelled' || bookingStatus.toLowerCase() === 'no-show') ? 0 : 1,
         visitHistory: [{
           date: dateKey,
           timeSlot: booking.timeSlot || '',
@@ -1030,7 +1080,7 @@
           total: totalPrice,
           tip: 0,
           status: bookingStatus,
-          notes: cleanNotes || 'Online reservation'
+          notes: cleanNewNote || 'Online reservation'
         }]
       };
       const saved = this.saveCustomer(newCust);
@@ -2660,7 +2710,14 @@
       try {
         if (typeof sessionStorage !== 'undefined') {
           const raw = sessionStorage.getItem(KEYS.ACTIVE_ACCOUNT_SESSION);
-          if (raw) return JSON.parse(raw);
+          if (raw) {
+            const acc = JSON.parse(raw);
+            if (acc && acc.username) {
+              const canon = { kasir1: 'Nifsi', kasir2: 'Asha', bellboy: 'Pirman', barber1: 'Aden', barber2: 'Ardi', barber3: 'Dio', barber4: 'Ridwan' };
+              if (canon[acc.username]) acc.displayName = canon[acc.username];
+            }
+            return acc;
+          }
         }
       } catch (e) { }
       return null;
@@ -4073,9 +4130,8 @@
       if (!Array.isArray(cloudCards) || cloudCards.length === 0) return getStorage(KEYS.CUSTOMERS, []);
       const self = this;
       const normPhoneKey = (p) => {
-        let d = String(p || '').replace(/[^0-9]/g, '');
-        if (d.startsWith('0')) d = '62' + d.slice(1);
-        return d.length >= 8 ? d : '';
+        const d = self.normalizePhoneDigits(p);
+        return d && d.length >= 8 ? d : '';
       };
       const sanitizeVisitPhotos = (card) => {
         if (!card || !Array.isArray(card.visitHistory)) return;
@@ -5717,9 +5773,58 @@
       return this.savePrepOrder(nextPatch, true);
     },
 
+    _dedupeLocalCustomersByPhone: function (list) {
+      if (!Array.isArray(list) || list.length <= 1) return { list: list || [], changed: false };
+      const self = this;
+      const byKey = new Map();
+      let changed = false;
+      list.forEach(c => {
+        if (!c) return;
+        const p = self.normalizePhoneDigits(c.phone);
+        const nameKey = String(c.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        // Merge cards only when BOTH phone matches AND name matches (preserves distinct family names sharing one phone)
+        const mk = (p && p.length >= 8) ? `${p}::${nameKey}` : `id:${c.id}`;
+        const prev = byKey.get(mk);
+        if (!prev) {
+          const cleaned = Object.assign({}, c, {
+            internalNotes: stripSessionMarker(c.internalNotes || '')
+          });
+          cleaned.visitCount = computeEffectiveVisitCount(cleaned);
+          byKey.set(mk, cleaned);
+          if (cleaned.internalNotes !== (c.internalNotes || '') || cleaned.visitCount !== Number(c.visitCount || 0)) changed = true;
+          return;
+        }
+        changed = true;
+        const merged = Object.assign({}, prev, c);
+        merged.id = (String(prev.phone || '').startsWith('0') || String(prev.phone || '').startsWith('62')) ? prev.id : c.id;
+        merged.phone = String(c.phone || '').startsWith('0') ? c.phone : (prev.phone || c.phone);
+        const vMap = new Map();
+        const addV = (arr) => (arr || []).forEach((v, i) => {
+          if (!v) return;
+          const vk = String(v.bookingCode || v.receiptId || `${v.date || ''}_${i}`);
+          const old = vMap.get(vk);
+          if (!old || v.status === 'Completed' || (Number(v.total) || 0) > (Number(old.total) || 0)) {
+            vMap.set(vk, Object.assign({}, old || {}, v, { notes: stripSessionMarker(v.notes || (old && old.notes) || '') }));
+          }
+        });
+        addV(prev.visitHistory);
+        addV(c.visitHistory);
+        merged.visitHistory = Array.from(vMap.values());
+        merged.internalNotes = stripSessionMarker(c.internalNotes || prev.internalNotes || '');
+        merged.visitCount = computeEffectiveVisitCount(merged);
+        merged.totalSpend = computeEffectiveTotalSpend(merged);
+        byKey.set(mk, merged);
+      });
+      return { list: Array.from(byKey.values()), changed: changed };
+    },
+
     applyPrepAddonsToChairBill: function (prepOrder) {
-      if (!prepOrder || !prepOrder.chairId) return;
-      const cid = prepOrder.chairId;
+      if (!prepOrder) return;
+      const cid = prepOrder.chairId || this.resolveChairIdForBooking({
+        assignedBarberName: prepOrder.barberName,
+        assignedBarberId: prepOrder.chairId
+      });
+      if (!cid) return;
       const bill = this.getOpenBill(cid);
       if (!bill) return;
       if (bill.bookingCode && prepOrder.bookingCode && bill.bookingCode !== prepOrder.bookingCode) return;
@@ -5730,7 +5835,10 @@
         'Hair Spa': catalog.find(x => x.id === 'add-spa')
       };
       const items = Array.isArray(bill.items) ? bill.items.slice() : [];
-      const chosenNames = Array.isArray(prepOrder.addons) ? prepOrder.addons : [];
+      const rawAddons = Array.isArray(prepOrder.addons)
+        ? prepOrder.addons
+        : (typeof prepOrder.addons === 'string' ? prepOrder.addons.split(',').map(s => s.trim()).filter(Boolean) : []);
+      const chosenNames = rawAddons;
       // Remove previously auto-added consultation addons that were unchecked
       const filtered = items.filter(it => !it._fromConsultation || chosenNames.includes(it.name));
       chosenNames.forEach(aName => {
@@ -5761,8 +5869,15 @@
         data.orders.forEach(co => {
           if (!co || !co.bookingCode) return;
           const prev = byCode.get(co.bookingCode);
-          if (!prev || (Number(co.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
-            byCode.set(co.bookingCode, Object.assign({}, prev || {}, co));
+          const coAddons = Array.isArray(co.addons) ? co.addons : [];
+          const prevAddons = (prev && Array.isArray(prev.addons)) ? prev.addons : [];
+          const isNewer = !prev ||
+            (Number(co.updatedAt) || 0) >= (Number(prev.updatedAt) || 0) ||
+            (Number(co.consultationDoneAt) || 0) > (Number(prev.consultationDoneAt) || 0) ||
+            (Number(co.bellboyReadyAt) || 0) > (Number(prev.bellboyReadyAt) || 0) ||
+            coAddons.join(',') !== prevAddons.join(',');
+          if (isNewer) {
+            byCode.set(co.bookingCode, Object.assign({}, prev || {}, co, { addons: coAddons }));
           }
         });
         const merged = Array.from(byCode.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)).slice(0, 80);
