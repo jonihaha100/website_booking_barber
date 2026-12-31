@@ -835,6 +835,100 @@
       return true;
     },
     // CRM and customer management
+    markVisitVoided: function (customerId, visitKey, reason) {
+      const role = this.getActiveRole();
+      if (!['Owner', 'Manager', 'Cashier'].includes(role)) {
+        return { ok: false, error: 'Hanya Kasir, Manager, atau Owner yang dapat membatalkan salah input kunjungan.' };
+      }
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const idx = list.findIndex(c => c.id === customerId);
+      if (idx === -1) return { ok: false, error: 'Data tamu tidak ditemukan.' };
+      const cust = list[idx];
+      cust.visitHistory = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+      const targetKey = String(visitKey || '').trim();
+      const vIdx = cust.visitHistory.findIndex((v, i) => {
+        if (!v) return false;
+        const k1 = String(v.receiptId || '').trim();
+        const k2 = String(v.bookingCode || '').trim();
+        const k3 = String(v.visitId || '').trim();
+        const k4 = String(extractLinkedBookingCode(v) || '').trim();
+        return targetKey && (targetKey === k1 || targetKey === k2 || targetKey === k3 || targetKey === k4 || targetKey === `idx:${i}`);
+      });
+      if (vIdx === -1) return { ok: false, error: 'Baris kunjungan tidak ditemukan.' };
+      const prevV = cust.visitHistory[vIdx];
+      const nowIso = new Date().toISOString();
+      cust.visitHistory[vIdx] = Object.assign({}, prevV, {
+        prevStatusBeforeVoid: prevV.status || 'Completed',
+        status: 'Cancelled',
+        paymentCountedInSpend: false,
+        voidReason: String(reason || 'Salah input kasir').trim(),
+        voidedAt: nowIso,
+        restoredAt: ''
+      });
+      cust.visitCount = computeEffectiveVisitCount(cust);
+      cust.totalSpend = computeEffectiveTotalSpend(cust);
+      cust.updatedAt = nowIso;
+      list[idx] = cust;
+      setStorage(KEYS.CUSTOMERS, list);
+      if (typeof this.logActivity === 'function') {
+        this.logActivity(
+          'Koreksi Kunjungan Salah Input',
+          `${cust.name}: ${prevV.receiptId || prevV.bookingCode || prevV.date} ditandai Dibatalkan/Salah Input. Kunjungan aktif menjadi ${cust.visitCount}x.`
+        );
+      }
+      if (typeof this.pushGuestCardToCloud === 'function') {
+        try { this.pushGuestCardToCloud(cust); } catch (e) {}
+      }
+      return { ok: true, customer: cust, visitCount: cust.visitCount, totalSpend: cust.totalSpend };
+    },
+
+    restoreVoidedVisit: function (customerId, visitKey) {
+      const role = this.getActiveRole();
+      if (!['Owner', 'Manager'].includes(role)) {
+        return { ok: false, error: 'Hanya Manager atau Owner yang dapat memulihkan kunjungan.' };
+      }
+      const list = getStorage(KEYS.CUSTOMERS, []);
+      const idx = list.findIndex(c => c.id === customerId);
+      if (idx === -1) return { ok: false, error: 'Data tamu tidak ditemukan.' };
+      const cust = list[idx];
+      cust.visitHistory = Array.isArray(cust.visitHistory) ? cust.visitHistory : [];
+      const targetKey = String(visitKey || '').trim();
+      const vIdx = cust.visitHistory.findIndex((v, i) => {
+        if (!v) return false;
+        const k1 = String(v.receiptId || '').trim();
+        const k2 = String(v.bookingCode || '').trim();
+        const k3 = String(v.visitId || '').trim();
+        const k4 = String(extractLinkedBookingCode(v) || '').trim();
+        return targetKey && (targetKey === k1 || targetKey === k2 || targetKey === k3 || targetKey === k4 || targetKey === `idx:${i}`);
+      });
+      if (vIdx === -1) return { ok: false, error: 'Baris kunjungan tidak ditemukan.' };
+      const prevV = cust.visitHistory[vIdx];
+      const restoredStatus = prevV.prevStatusBeforeVoid && !['cancelled', 'no-show', 'dibatalkan'].includes(String(prevV.prevStatusBeforeVoid).toLowerCase())
+        ? prevV.prevStatusBeforeVoid
+        : 'Completed';
+      const nowIso = new Date().toISOString();
+      cust.visitHistory[vIdx] = Object.assign({}, prevV, {
+        status: restoredStatus,
+        paymentCountedInSpend: restoredStatus === 'Completed' || String(prevV.receiptId || '').startsWith('RCP-'),
+        restoredAt: nowIso
+      });
+      cust.visitCount = computeEffectiveVisitCount(cust);
+      cust.totalSpend = computeEffectiveTotalSpend(cust);
+      cust.updatedAt = nowIso;
+      list[idx] = cust;
+      setStorage(KEYS.CUSTOMERS, list);
+      if (typeof this.logActivity === 'function') {
+        this.logActivity(
+          'Pulihkan Kunjungan CRM',
+          `${cust.name}: ${prevV.receiptId || prevV.bookingCode || prevV.date} dipulihkan (${restoredStatus}). Kunjungan aktif menjadi ${cust.visitCount}x.`
+        );
+      }
+      if (typeof this.pushGuestCardToCloud === 'function') {
+        try { this.pushGuestCardToCloud(cust); } catch (e) {}
+      }
+      return { ok: true, customer: cust, visitCount: cust.visitCount, totalSpend: cust.totalSpend };
+    },
+
     getCustomers: function (filterOptions) {
       let rawList = getStorage(KEYS.CUSTOMERS, []);
       const deduped = this._dedupeLocalCustomersByPhone(rawList);
@@ -1068,7 +1162,7 @@
         lastBarber: barberName,
         lastService: serviceName,
         totalSpend: isPaid ? totalPrice : 0,
-        visitCount: (bookingStatus.toLowerCase() === 'cancelled' || bookingStatus.toLowerCase() === 'no-show') ? 0 : 1,
+        visitCount: isPaid ? 1 : 0,
         visitHistory: [{
           date: dateKey,
           timeSlot: booking.timeSlot || '',
@@ -3149,7 +3243,7 @@
           email: cust.email || '-',
           birthday: cust.birthday || '-',
           tags: cust.tags || [],
-          visitCount: cust.visitCount || history.length,
+          visitCount: computeEffectiveVisitCount(cust),
           lastVisit: cust.lastVisit || (history[0] ? history[0].date : '-'),
           lastBarber: cust.lastBarber || (history[0] ? history[0].barberName : 'Barber'),
           totalSpend: cust.totalSpend || 0,
@@ -3257,7 +3351,7 @@
           rebookedAtCheckout: false
         };
         cust.visitHistory.unshift(visit);
-        cust.visitCount = cust.visitHistory.length;
+        cust.visitCount = computeEffectiveVisitCount(cust);
         cust.lastVisit = visit.date;
         cust.lastBarber = visit.barberName;
       }
@@ -3392,7 +3486,7 @@
           rebookedAtCheckout: false
         };
         cust.visitHistory.unshift(visit);
-        cust.visitCount = cust.visitHistory.length;
+        cust.visitCount = computeEffectiveVisitCount(cust);
         cust.lastVisit = visit.date;
         cust.lastBarber = visit.barberName;
       }
@@ -4167,10 +4261,22 @@
               return;
             }
             const mergedV = isPreferred ? Object.assign({}, prev, v) : Object.assign({}, v, prev);
-            // Cancelled/No-Show always beats stale In-Progress/Completed copy from another device/cache!
-            if (isCancelledSt(prev.status) || isCancelledSt(v.status)) {
+            // Cancelled/No-Show always beats stale In-Progress/Completed copy unless explicitly restored more recently
+            const pVoidT = Date.parse(prev.voidedAt || '') || 0;
+            const vVoidT = Date.parse(v.voidedAt || '') || 0;
+            const pRestT = Date.parse(prev.restoredAt || '') || 0;
+            const vRestT = Date.parse(v.restoredAt || '') || 0;
+            const maxRest = Math.max(pRestT, vRestT);
+            const maxVoid = Math.max(pVoidT, vVoidT);
+            if ((isCancelledSt(prev.status) || isCancelledSt(v.status)) && !(maxRest > 0 && maxRest > maxVoid)) {
               mergedV.status = isCancelledSt(v.status) ? v.status : prev.status;
               mergedV.paymentCountedInSpend = false;
+              if (maxVoid > 0) mergedV.voidedAt = vVoidT >= pVoidT ? v.voidedAt : prev.voidedAt;
+              if (v.voidReason || prev.voidReason) mergedV.voidReason = vVoidT >= pVoidT ? (v.voidReason || prev.voidReason) : (prev.voidReason || v.voidReason);
+            } else if (maxRest > 0 && maxRest > maxVoid) {
+              mergedV.status = !isCancelledSt(v.status) ? v.status : (!isCancelledSt(prev.status) ? prev.status : 'Completed');
+              mergedV.paymentCountedInSpend = mergedV.status === 'Completed' || String(mergedV.receiptId || '').startsWith('RCP-');
+              mergedV.restoredAt = vRestT >= pRestT ? v.restoredAt : prev.restoredAt;
             }
             if (prev.cutRecord || v.cutRecord) {
               const pCr = prev.cutRecord || {};

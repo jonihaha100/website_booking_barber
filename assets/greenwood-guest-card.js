@@ -733,7 +733,7 @@
                       <th>Layanan</th>
                       <th>Detail Formula Potongan</th>
                       <th>Total</th>
-                      <th>Status Kartu</th>
+                      <th>Status / Koreksi</th>
                     </tr>
                   </thead>
                   <tbody id="gwgcHistoryBody"></tbody>
@@ -916,22 +916,41 @@
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:var(--muted);">Belum ada riwayat pangkas.</td></tr>';
       return;
     }
-    tbody.innerHTML = visits.map(h => {
+    const role = GreenwoodAdminDB.getActiveRole();
+    const canVoid = ['Owner', 'Manager', 'Cashier'].includes(role);
+    const canRestore = ['Owner', 'Manager'].includes(role);
+    tbody.innerHTML = visits.map((h, i) => {
       const cut = h.cutRecord;
       const formula = cut
         ? [cut.styleName, cut.sidesBackGuard, cut.topLengthTechnique].filter(Boolean).join(' • ') || '-'
         : (h.notes || '-');
-      const statusHtml = (cut && cut.isComplete)
+      const stLow = String(h.status || '').toLowerCase();
+      const isCancelled = stLow === 'cancelled' || stLow === 'no-show' || stLow === 'dibatalkan';
+      const visitKey = String(h.receiptId || h.bookingCode || h.visitId || `idx:${i}`).trim();
+      const safeKey = visitKey.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeLabel = String(h.receiptId || h.bookingCode || h.date || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      let statusHtml = (cut && cut.isComplete)
         ? '<span style="color:#4ade80; font-weight:700;">✓ Lengkap (Resep+Foto)</span>'
         : '<span style="color:var(--muted);">Belum Lengkap</span>';
+      if (isCancelled) {
+        statusHtml = '<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);">✖ Dibatalkan / Salah Input</span>';
+        if (canRestore) {
+          statusHtml += `<div style="margin-top:4px;"><button type="button" style="font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid #38bdf8;background:transparent;color:#7dd3fc;cursor:pointer;" onclick="GreenwoodGuestCard.restoreVisit('${esc(safeKey)}','${esc(safeLabel)}')">↩ Pulihkan</button></div>`;
+        }
+      } else if (canVoid && (stLow === 'completed' || stLow === 'in-progress' || stLow === 'confirmed' || String(h.receiptId || '').startsWith('RCP-'))) {
+        statusHtml += `<div style="margin-top:4px;"><button type="button" style="font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid rgba(239,68,68,0.55);background:transparent;color:#fca5a5;cursor:pointer;" onclick="GreenwoodGuestCard.voidVisit('${esc(safeKey)}','${esc(safeLabel)}')">✖ Salah Input</button></div>`;
+      }
+      const totalHtml = isCancelled
+        ? `<span style="text-decoration:line-through;color:var(--muted);">${rupiah(h.total || 0)}</span>`
+        : `<strong>${rupiah(h.total || 0)}</strong>`;
       return `
-        <tr>
+        <tr${isCancelled ? ' style="opacity:0.72;"' : ''}>
           <td>${esc(h.date || '-')}</td>
           <td><code>${esc(h.receiptId || h.bookingCode || '-')}</code></td>
           <td>${esc(h.barberName || '-')}</td>
           <td>${esc(h.serviceName || '-')}</td>
           <td style="color:var(--gold-bright);">${esc(formula)}</td>
-          <td><strong>${rupiah(h.total || 0)}</strong></td>
+          <td>${totalHtml}</td>
           <td>${statusHtml}</td>
         </tr>
       `;
@@ -1377,6 +1396,35 @@
     window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   }
 
+  function voidVisit(visitKey, label) {
+    if (!activeCustomerDetail || !GreenwoodAdminDB.markVisitVoided) return;
+    const ok = confirm(
+      `Tandai kunjungan ${label || visitKey} sebagai SALAH INPUT / DIBATALKAN?\n\n` +
+      `• Hitungan kunjungan & total belanja tamu otomatis dihitung ulang dan disinkronkan ke Cloud.\n` +
+      `• Resep & foto potongan tetap aman tersimpan.`
+    );
+    if (!ok) return;
+    const res = GreenwoodAdminDB.markVisitVoided(activeCustomerDetail.id, visitKey, 'Salah input kasir');
+    if (!res || !res.ok) {
+      alert((res && res.error) || 'Gagal membatalkan kunjungan.');
+      return;
+    }
+    open(activeCustomerDetail.id);
+    notifyParent();
+  }
+
+  function restoreVisit(visitKey, label) {
+    if (!activeCustomerDetail || !GreenwoodAdminDB.restoreVoidedVisit) return;
+    if (!confirm(`Pulihkan kunjungan ${label || visitKey} kembali ke hitungan kunjungan aktif?`)) return;
+    const res = GreenwoodAdminDB.restoreVoidedVisit(activeCustomerDetail.id, visitKey);
+    if (!res || !res.ok) {
+      alert((res && res.error) || 'Gagal memulihkan kunjungan.');
+      return;
+    }
+    open(activeCustomerDetail.id);
+    notifyParent();
+  }
+
   global.GreenwoodGuestCard = {
     open,
     close,
@@ -1399,6 +1447,8 @@
     closeConsent,
     saveConsent,
     withdrawConsent,
-    sendWaFollowUp
+    sendWaFollowUp,
+    voidVisit,
+    restoreVisit
   };
 })(window);
