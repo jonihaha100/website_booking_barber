@@ -43,8 +43,9 @@ function sanitizeSpreadsheetCell(val) {
 // =========================================================================
 // Solusi 1 & 3: Notifikasi Instan & Sistem Alerting ke Telegram Pribadi Anda
 // PENTING (Keamanan NVIDIA SkillSpector): Simpan token asli HANYA di Project Settings -> Script Properties!
-var DEV_TELEGRAM_BOT_TOKEN = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", ""); // Set di Script Properties: DEV_TELEGRAM_BOT_TOKEN
-var DEV_TELEGRAM_CHAT_ID   = getAppSecret("DEV_TELEGRAM_CHAT_ID", "");   // Set di Script Properties: DEV_TELEGRAM_CHAT_ID
+var DEV_TELEGRAM_BOT_TOKEN  = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", ""); // Set di Script Properties: DEV_TELEGRAM_BOT_TOKEN
+var DEV_TELEGRAM_CHAT_ID    = getAppSecret("DEV_TELEGRAM_CHAT_ID", "");   // Set di Script Properties: DEV_TELEGRAM_CHAT_ID
+var BARBER_TELEGRAM_CHAT_ID = getAppSecret("BARBER_TELEGRAM_CHAT_ID", ""); // Grup Telegram Barber (terpisah dari radar pribadi Owner)
 
 // Solusi 2: Google Spreadsheet Master Backup Pribadi Anda (TETAP DIPERTAHANKAN)
 var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
@@ -52,7 +53,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-15_v18";
+var GAS_ENGINE_VERSION     = "2026-12-31_v19";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -275,6 +276,162 @@ function sendTelegramMessage(text, parseMode) {
 
 function sendTelegramShadowRadar(htmlMsg) {
   return sendTelegramMessage(htmlMsg, "HTML");
+}
+
+// Helper universal kirim Telegram ke chatId spesifik (HTML dengan fallback teks polos)
+function sendTelegramToChat_(chatId, text, parseMode) {
+  try {
+    var botToken = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", "");
+    var targetChat = String(chatId || "").trim();
+    if (!botToken || !targetChat || !text) return false;
+    var url = "https://api.telegram.org/bot" + botToken.trim() + "/sendMessage";
+    var payloadObj = {
+      chat_id: targetChat,
+      text: String(text),
+      disable_web_page_preview: true
+    };
+    if (parseMode) payloadObj.parse_mode = parseMode;
+    var res = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify(payloadObj),
+      muteHttpExceptions: true
+    });
+    if (res && res.getResponseCode() === 200) return true;
+    if (parseMode) {
+      var plain = String(text).replace(/<[^>]+>/g, "");
+      var retry = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify({
+          chat_id: targetChat,
+          text: plain,
+          disable_web_page_preview: true
+        }),
+        muteHttpExceptions: true
+      });
+      return Boolean(retry && retry.getResponseCode() === 200);
+    }
+    Logger.log("sendTelegramToChat_ non-200: " + (res ? res.getResponseCode() : "null"));
+    return false;
+  } catch (err) {
+    Logger.log("sendTelegramToChat_ error: " + err);
+    return false;
+  }
+}
+
+// Resolve kursi & tag Telegram (@username atau tg://user?id=...) untuk 4 barber aktif
+// Script Properties opsional: BARBER_TG_TAG_ADEN, BARBER_TG_TAG_ARDI, BARBER_TG_TAG_DIO, BARBER_TG_TAG_RIDWAN
+function resolveBarberTelegramMeta_(barberNameOrId) {
+  var low = String(barberNameOrId || "Aden").toLowerCase();
+  var key = "ADEN";
+  var name = "Aden";
+  var chair = "Kursi #1";
+  if (low.indexOf("ardi") !== -1) { key = "ARDI"; name = "Ardi"; chair = "Kursi #2"; }
+  else if (low.indexOf("dio") !== -1) { key = "DIO"; name = "Dio"; chair = "Kursi #3"; }
+  else if (low.indexOf("ridwan") !== -1) { key = "RIDWAN"; name = "Ridwan"; chair = "Kursi #4"; }
+
+  var rawTag = String(getAppSecret("BARBER_TG_TAG_" + key, "") || "").trim();
+  var mentionHtml = "<b>" + escapeHtml_(name) + "</b>";
+  if (rawTag) {
+    if (rawTag.charAt(0) === "@") {
+      mentionHtml = escapeHtml_(rawTag);
+    } else if (/^\d{5,20}$/.test(rawTag)) {
+      mentionHtml = '<a href="tg://user?id=' + rawTag + '">' + escapeHtml_(name) + "</a>";
+    } else {
+      mentionHtml = "@" + escapeHtml_(rawTag.replace(/^@+/, ""));
+    }
+  }
+  return { key: key, name: name, chair: chair, mentionHtml: mentionHtml, hasTag: Boolean(rawTag) };
+}
+
+// Alert kedatangan tamu ke Grup Telegram Barber (tanpa No. HP / Email / Harga demi privasi)
+function sendBarberArrivalTelegram_(opts) {
+  try {
+    var o = opts || {};
+    var groupChatId = String(getAppSecret("BARBER_TELEGRAM_CHAT_ID", "") || "").trim();
+    if (!groupChatId) {
+      return { sent: false, reason: "BARBER_TELEGRAM_CHAT_ID_NOT_SET" };
+    }
+    var bookingCode = String(o.bookingCode || "").trim();
+    var kind = (String(o.kind || "BOOKING").toUpperCase() === "WALK-IN") ? "WALK-IN" : "BOOKING";
+    var isReping = Boolean(o.isReping);
+    var cache = CacheService.getScriptCache();
+    var cacheKey = "gw_tg_arr_" + bookingCode + "_" + (isReping ? "reping" : kind);
+    if (bookingCode && cache) {
+      if (cache.get(cacheKey)) {
+        return { sent: false, reason: "DEDUP_SKIPPED" };
+      }
+      // Deduplikasi retry otomatis 120 detik untuk check-in, 10 detik untuk tombol Panggil Ulang
+      cache.put(cacheKey, "1", isReping ? 10 : 120);
+    }
+
+    var meta = resolveBarberTelegramMeta_(o.barberName || o.chairId || "Aden");
+    var firstName = String(o.guestFirstName || o.guestName || "Tamu").trim().split(/\s+/)[0] || "Tamu";
+    var serviceName = String(o.serviceName || "The Cut").trim() || "The Cut";
+    var timeSlot = String(o.timeSlot || "").trim();
+
+    var header = isReping
+      ? "📣 <b>PANGGIL ULANG [" + kind + "]</b> — " + meta.mentionHtml + " (" + meta.chair + ")"
+      : (kind === "WALK-IN"
+          ? "🚶 <b>TAMU TIBA [WALK-IN]</b> — " + meta.mentionHtml + " (" + meta.chair + ")"
+          : "🔔 <b>TAMU TIBA [BOOKING]</b> — " + meta.mentionHtml + " (" + meta.chair + ")");
+
+    var lines = [
+      header,
+      "Tamu: <b>" + escapeHtml_(firstName) + "</b>",
+      "Layanan: " + escapeHtml_(serviceName)
+    ];
+    if (timeSlot && bookingCode) {
+      lines.push("Jam / Kode: " + escapeHtml_(timeSlot) + " WIB · <code>" + escapeHtml_(bookingCode) + "</code>");
+    } else if (bookingCode) {
+      lines.push("Kode: <code>" + escapeHtml_(bookingCode) + "</code>");
+    }
+    lines.push('<i>Silakan jemput di resepsionis &amp; klik "Saya Jemput" di barber.html.</i>');
+
+    var ok = sendTelegramToChat_(groupChatId, lines.join("\n"), "HTML");
+    return { sent: ok, barber: meta.name, chair: meta.chair, kind: kind, tagged: meta.hasTag, reason: ok ? "OK" : "SEND_FAILED" };
+  } catch (err) {
+    Logger.log("sendBarberArrivalTelegram_ error: " + err);
+    return { sent: false, reason: "ERROR" };
+  }
+}
+
+// Helper manual (jalankan dari Editor Apps Script) untuk membaca chat.id grup & username/ID anggota setelah bot dimasukkan ke grup
+function findBarberTelegramGroupIds() {
+  var botToken = getAppSecret("DEV_TELEGRAM_BOT_TOKEN", "");
+  if (!botToken) { Logger.log("DEV_TELEGRAM_BOT_TOKEN belum diset."); return; }
+  var res = UrlFetchApp.fetch("https://api.telegram.org/bot" + botToken.trim() + "/getUpdates?limit=50", { muteHttpExceptions: true });
+  var body = JSON.parse(res.getContentText() || "{}");
+  var seenChats = {};
+  var seenUsers = {};
+  (body.result || []).forEach(function(u) {
+    var msg = u.message || u.my_chat_member || u.channel_post;
+    if (!msg || !msg.chat) return;
+    var c = msg.chat;
+    seenChats[c.id] = { id: c.id, type: c.type, title: c.title || c.first_name || "" };
+    var f = msg.from;
+    if (f && !f.is_bot) {
+      seenUsers[f.id] = { id: f.id, username: f.username ? ("@" + f.username) : "(tanpa @username)", name: f.first_name || "" };
+    }
+  });
+  Logger.log("CHATS: " + JSON.stringify(Object.keys(seenChats).map(function(k) { return seenChats[k]; })));
+  Logger.log("USERS: " + JSON.stringify(Object.keys(seenUsers).map(function(k) { return seenUsers[k]; })));
+}
+
+// Helper manual untuk uji kirim 1 pesan ke BARBER_TELEGRAM_CHAT_ID
+function testBarberTelegramGroup() {
+  var r = sendBarberArrivalTelegram_({
+    kind: "BOOKING",
+    isReping: false,
+    bookingCode: "TEST-GWB-TG",
+    barberName: "Aden",
+    guestFirstName: "Tes",
+    serviceName: "The Cut",
+    timeSlot: Utilities.formatDate(new Date(), "Asia/Jakarta", "HH:mm")
+  });
+  Logger.log("testBarberTelegramGroup => " + JSON.stringify(r));
+  return r;
 }
 
 // =========================================================================
@@ -1521,10 +1678,24 @@ function handleBookingSessionUpdate(data) {
       recordToShadowSheet(data, "Walk-In / Portal (" + (data.status || "Confirmed") + ")", "Direct Portal", "HEALTHY");
       updated = true;
     }
+    var tgAlert = { sent: false, reason: "NOT_CHECKIN" };
+    if (updated && String(data.eventType || "").toLowerCase() === "checkin" && String(data.status || "").toLowerCase() === "in-progress") {
+      tgAlert = sendBarberArrivalTelegram_({
+        kind: (String(data.bookingSource || "").toUpperCase() === "WALK-IN") ? "WALK-IN" : "BOOKING",
+        isReping: false,
+        bookingCode: data.bookingCode,
+        barberName: data.barberName,
+        chairId: data.chairId || data.assignedBarberId || "",
+        guestName: data.guestName,
+        serviceName: data.serviceName,
+        timeSlot: data.timeSlot
+      });
+    }
     return ContentService.createTextOutput(JSON.stringify({
       status: updated ? "success" : "not_found",
       bookingCode: data.bookingCode || "",
-      sessionStatus: data.status || ""
+      sessionStatus: data.status || "",
+      telegramAlert: tgAlert
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
@@ -1539,9 +1710,23 @@ function handleWalkinBooking(data) {
         .setMimeType(ContentService.MimeType.JSON);
     }
     recordToShadowSheet(data, "Walk-In Kasir (" + (data.status || "Confirmed") + ")", "Direct Walk-In", "HEALTHY");
+    var tgAlert = { sent: false, reason: "NOT_STARTED" };
+    if (String(data.status || "").toLowerCase() === "in-progress") {
+      tgAlert = sendBarberArrivalTelegram_({
+        kind: "WALK-IN",
+        isReping: false,
+        bookingCode: data.bookingCode,
+        barberName: data.barberName,
+        chairId: data.chairId || data.assignedBarberId || "",
+        guestName: data.guestName,
+        serviceName: data.serviceName,
+        timeSlot: data.timeSlot
+      });
+    }
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
-      bookingCode: data.bookingCode || ""
+      bookingCode: data.bookingCode || "",
+      telegramAlert: tgAlert
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
@@ -3334,8 +3519,23 @@ function handleSavePrepOrder_(data) {
       sheet.appendRow(rowArr);
     }
 
+    var tgAlert = { sent: false, reason: "NOT_REPING" };
+    if (data.telegramReping === true || String(data.telegramReping) === "true") {
+      tgAlert = sendBarberArrivalTelegram_({
+        kind: (String(data.bookingSource || "").toUpperCase() === "WALK-IN") ? "WALK-IN" : "BOOKING",
+        isReping: true,
+        bookingCode: bookingCode,
+        barberName: barberName,
+        chairId: chairId,
+        guestFirstName: guestFirst,
+        serviceName: serviceName,
+        timeSlot: String(data.timeSlot || "").trim()
+      });
+    }
+
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
+      telegramAlert: tgAlert,
       order: {
         bookingCode: bookingCode,
         chairId: chairId,

@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261230_v66"></script>
+  <script src="assets/greenwood-admin-db.js?v=20261231_v67"></script>
   <script src="assets/greenwood-guest-card.js?v=20261222_v56"></script>
   <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
@@ -2582,7 +2582,8 @@
       if (GreenwoodAdminDB.confirmCheckinToCloud) {
         const res = await GreenwoodAdminDB.confirmCheckinToCloud(activeBooking, savedPrep);
         if (res && res.ok) {
-          showKasirToast(`✅ Check-in tersimpan & panggilan dikirim ke Stasiun ${barberLabel}.`, 'ok');
+          const tgTxt = res.telegramSent ? ' & Telegram grup barber' : '';
+          showKasirToast(`✅ Check-in tersimpan & panggilan dikirim ke Stasiun ${barberLabel}${tgTxt}.`, 'ok');
         } else {
           showKasirToast(`⚠️ Koneksi lemah: panggilan ${barberLabel} belum terkonfirmasi Cloud. Cek internet atau klik "🔔 Panggil Ulang" di Antrean Kedatangan.`, 'warn');
         }
@@ -2609,11 +2610,16 @@
         status: (existingPrep && existingPrep.consultationDoneAt) ? existingPrep.status : 'CHECKED_IN'
       });
       showKasirToast(`🔔 Mengirim panggilan ulang ke ${barberLabel}...`, 'info');
+      const isWalkin = String(b.source || '').toLowerCase() === 'walkin' || String(b.guestNotes || '').toLowerCase().includes('walk-in');
       const res = GreenwoodAdminDB.repingPrepOrderToCloud
-        ? await GreenwoodAdminDB.repingPrepOrderToCloud(payload)
+        ? await GreenwoodAdminDB.repingPrepOrderToCloud(payload, {
+            bookingSource: isWalkin ? 'WALK-IN' : 'BOOKING',
+            timeSlot: b.timeSlot || ''
+          })
         : { ok: false };
       if (res && res.ok) {
-        showKasirToast(`✅ Panggilan ulang terkirim ke Stasiun ${barberLabel}!`, 'ok');
+        const tgTxt = res.telegramSent ? ' & Telegram grup barber' : '';
+        showKasirToast(`✅ Panggilan ulang terkirim ke Stasiun ${barberLabel}${tgTxt}!`, 'ok');
       } else {
         showKasirToast(`⚠️ Gagal mengirim panggilan ulang ke ${barberLabel}. Cek koneksi internet.`, 'warn');
       }
@@ -3742,7 +3748,7 @@
         startedAt: startNow ? Date.now() : null,
         paymentLocked: false,
         timestamp: Date.now(),
-        source: 'local'
+        source: 'walkin'
       };
       GreenwoodBookingStore.addBooking(newBooking);
       currentBookings.unshift(newBooking);

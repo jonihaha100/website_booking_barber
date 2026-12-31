@@ -5473,8 +5473,10 @@
       const action = (eventType === 'walkin') ? 'save_walkin_booking' : 'update_booking_session';
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const isWalkin = eventType === 'walkin' || String(booking.source || '').toLowerCase() === 'walkin' || String(booking.guestNotes || '').toLowerCase().includes('walk-in');
       const payload = {
         eventType: eventType || 'update',
+        bookingSource: isWalkin ? 'WALK-IN' : 'BOOKING',
         bookingCode: booking.bookingCode,
         guestName: booking.guestName || 'Tamu',
         guestPhone: booking.guestPhone || '-',
@@ -5525,13 +5527,21 @@
         bRes = retries[0];
         pRes = retries[1];
       }
-      return { ok: Boolean(bRes.ok && pRes.ok), bookingOk: Boolean(bRes.ok), prepOk: Boolean(pRes.ok) };
+      const tgInfo = (bRes && bRes.res && bRes.res.telegramAlert) || null;
+      return {
+        ok: Boolean(bRes.ok && pRes.ok),
+        bookingOk: Boolean(bRes.ok),
+        prepOk: Boolean(pRes.ok),
+        telegramSent: Boolean(tgInfo && tgInfo.sent),
+        telegramReason: (tgInfo && tgInfo.reason) || ''
+      };
     },
 
-    repingPrepOrderToCloud: async function (prepOrder) {
+    repingPrepOrderToCloud: async function (prepOrder, opts) {
       if (!prepOrder || !prepOrder.bookingCode || !this.adminProxyPost) {
         return { ok: false, error: 'prep_order_missing' };
       }
+      const extra = opts || {};
       const fresh = Object.assign({}, prepOrder, {
         pickupAt: 0,
         status: prepOrder.consultationDoneAt ? prepOrder.status : 'CHECKED_IN',
@@ -5542,9 +5552,21 @@
       if (idx >= 0) list[idx] = fresh;
       else list.unshift(fresh);
       setStorage(KEYS.PREP_BOARD, list.slice(0, 80));
+      const postPayload = Object.assign({}, fresh, {
+        telegramReping: true,
+        bookingSource: extra.bookingSource || 'BOOKING',
+        timeSlot: extra.timeSlot || ''
+      });
       try {
-        const res = await this.adminProxyPost('save_prep_order', fresh);
-        return { ok: Boolean(res && res.status === 'success'), order: fresh, res: res };
+        const res = await this.adminProxyPost('save_prep_order', postPayload);
+        const tgInfo = (res && res.telegramAlert) || null;
+        return {
+          ok: Boolean(res && res.status === 'success'),
+          order: fresh,
+          res: res,
+          telegramSent: Boolean(tgInfo && tgInfo.sent),
+          telegramReason: (tgInfo && tgInfo.reason) || ''
+        };
       } catch (e) {
         return { ok: false, order: fresh, error: e && e.message || 'network_error' };
       }
