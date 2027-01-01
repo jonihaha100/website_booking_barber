@@ -53,7 +53,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2027-01-01_v23";
+var GAS_ENGINE_VERSION     = "2027-01-01_v24";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -272,6 +272,25 @@ function sendTelegramMessage(text, parseMode) {
     Logger.log("sendTelegramMessage error: " + err);
     return false;
   }
+}
+
+// Helper Fonnte HTTP POST dengan auto-retry (maks 3 percobaan) untuk menahan error sesaat "Address unavailable" di Apps Script
+function fetchFonnteWithRetry_(token, payload) {
+  var lastErr = null;
+  for (var attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return UrlFetchApp.fetch("https://api.fonnte.com/send", {
+        method: "post",
+        headers: { Authorization: token },
+        payload: payload,
+        muteHttpExceptions: true
+      });
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) Utilities.sleep(800);
+    }
+  }
+  throw lastErr;
 }
 
 function sendTelegramShadowRadar(htmlMsg) {
@@ -782,13 +801,8 @@ function doPost(e) {
 
         var waMessage = waLines.join("\n");
 
-        // 3a. Kirim pesan konfirmasi instan ke nomor tamu (Guest)
-        var waResponse = UrlFetchApp.fetch("https://api.fonnte.com/send", {
-          method: "post",
-          headers: { Authorization: FONNTE_API_TOKEN },
-          payload: { target: cleanPhone, message: waMessage },
-          muteHttpExceptions: true
-        });
+        // 3a. Kirim pesan konfirmasi instan ke nomor tamu (Guest) dengan auto-retry
+        var waResponse = fetchFonnteWithRetry_(FONNTE_API_TOKEN, { target: cleanPhone, message: waMessage });
 
         var respCode = waResponse.getResponseCode();
         var respBody = waResponse.getContentText();
@@ -809,12 +823,7 @@ function doPost(e) {
             var h1Text = isEn
               ? ("Hi " + guestName + ", friendly reminder of your Greenwood Barbers appointment tomorrow at " + startFormatted + " WIB with " + barberName + ". Free parking right in front of the door. Need to adjust? Just reply here.")
               : ("Halo " + guestName + ", pengingat ramah jadwal Anda besok pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Parkir gratis tepat di depan pintu. Jika perlu penyesuaian waktu, silakan balas pesan ini.");
-            UrlFetchApp.fetch("https://api.fonnte.com/send", {
-              method: "post",
-              headers: { Authorization: FONNTE_API_TOKEN },
-              payload: { target: cleanPhone, message: h1Text, schedule: h1Timestamp },
-              muteHttpExceptions: true
-            });
+            fetchFonnteWithRetry_(FONNTE_API_TOKEN, { target: cleanPhone, message: h1Text, schedule: h1Timestamp });
           }
           // Opsional pesan kedua H-2 jam jika diaktifkan di payload (default: tidak dikirim double kecuali same-day booking atau includeH2Reminder=true)
           var sendH2 = (data.includeH2Reminder === true) || (h1Timestamp <= (nowTimestamp + 300));
@@ -824,12 +833,7 @@ function doPost(e) {
               var reminderText = isEn
                 ? ("Hi " + guestName + ", see you at " + startFormatted + " WIB today with " + barberName + ". Free parking at the door. Running late? Just reply here. — Greenwood Barbers")
                 : ("Halo " + guestName + ", pengingat sesi Anda hari ini pukul " + startFormatted + " WIB bersama " + barberName + " di Greenwood Barbers. Bebas parkir di depan pintu. Jika ada kendala waktu, silakan balas pesan ini.");
-              UrlFetchApp.fetch("https://api.fonnte.com/send", {
-                method: "post",
-                headers: { Authorization: FONNTE_API_TOKEN },
-                payload: { target: cleanPhone, message: reminderText, schedule: reminderTimestamp },
-                muteHttpExceptions: true
-              });
+              fetchFonnteWithRetry_(FONNTE_API_TOKEN, { target: cleanPhone, message: reminderText, schedule: reminderTimestamp });
             }
           }
         }
@@ -860,12 +864,7 @@ function doPost(e) {
             "• Kode Pass: `" + passCode + "`"
           ].filter(function(x) { return x !== null; });
 
-          var adminWaRes = UrlFetchApp.fetch("https://api.fonnte.com/send", {
-            method: "post",
-            headers: { Authorization: FONNTE_API_TOKEN },
-            payload: { target: cleanAdminPhone, message: adminWaLines.join("\n"), delay: "2" },
-            muteHttpExceptions: true
-          });
+          var adminWaRes = fetchFonnteWithRetry_(FONNTE_API_TOKEN, { target: cleanAdminPhone, message: adminWaLines.join("\n"), delay: "2" });
           var aCode = adminWaRes.getResponseCode();
           var aBody = adminWaRes.getContentText();
           if (aCode === 200 && aBody.indexOf('"status":true') !== -1) {
