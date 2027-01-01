@@ -53,7 +53,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2027-01-01_v21";
+var GAS_ENGINE_VERSION     = "2027-01-01_v22";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -838,17 +838,13 @@ function doPost(e) {
       }
     }
 
-    // 3c. Kirim alert ringkas ke WhatsApp Admin (HANYA jika berbeda dari nomor pengirim Fonnte agar tidak menumpuk diam-diam di chat "My notes (You)")
-    var cleanSenderPhone = String(getAppSecret("FONNTE_SENDER_PHONE", "6285287523299") || "6285287523299").replace(/[^0-9]/g, "");
-    if (cleanSenderPhone.indexOf("0") === 0) cleanSenderPhone = "62" + cleanSenderPhone.slice(1);
-    else if (cleanSenderPhone.indexOf("8") === 0) cleanSenderPhone = "62" + cleanSenderPhone;
+    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 852-8752-3299) dengan jeda 2.5s agar tidak rapid-fire
     if (FONNTE_API_TOKEN && cleanAdminPhone.length >= 9) {
       if (cleanPhone && cleanPhone === cleanAdminPhone) {
         adminWaStatus = "Skipped (guest phone equals ADMIN_PHONE)";
-      } else if (cleanAdminPhone === cleanSenderPhone) {
-        adminWaStatus = "Skipped (same as sender WA Business — use customer chat button / separate ADMIN_PHONE)";
       } else {
         try {
+          Utilities.sleep(2500);
           var adminWaLines = [
             "🚨 *RESERVASI BARU — GREENWOOD BARBERS*",
             "",
