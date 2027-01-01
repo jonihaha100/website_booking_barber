@@ -1694,8 +1694,19 @@
             <span id="passGcalStatusBadge" style="font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: #e5b95f; background: rgba(229, 185, 95, 0.12); border: 1px solid rgba(229, 185, 95, 0.3);">Menyinkronkan kalender...</span>
           </div>
 
+          <!-- PRIMARY ACTION: OPEN DIRECT CHAT TO GREENWOOD WHATSAPP BUSINESS (+62 852-8752-3299) -->
+          <div style="margin-top: 18px;">
+            <a id="passWhatsappAdminBtn" href="https://wa.me/6285287523299" target="_blank" rel="noopener" style="width: 100%; background: linear-gradient(135deg, #22c55e, #16a34a); border: 1.5px solid #4ade80; color: #041509; text-decoration: none; font-weight: 800; font-size: 15.5px; padding: 15px 20px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 24px rgba(34, 197, 94, 0.25); transition: transform 0.15s ease, filter 0.15s ease;">
+              <span>💬</span>
+              <span id="passWhatsappAdminLabel">Kirim Konfirmasi ke WhatsApp Greenwood</span>
+            </a>
+            <div id="passWhatsappAdminHint" style="text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 7px; line-height: 1.5;">
+              Ketuk 1x agar detail reservasi langsung masuk sebagai chat baru ke WhatsApp Admin (+62 852-8752-3299) untuk konfirmasi &amp; pengingat 2 arah.
+            </div>
+          </div>
+
           <!-- PROMINENT ACTION: OPEN IN MAPS -->
-          <div style="display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 14px; margin-top: 14px; flex-wrap: wrap;">
             <a href="https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA" target="_blank" rel="noopener" style="flex: 1; min-width: 200px; background: rgba(197, 155, 72, 0.15); border: 1.5px solid var(--accent-gold); color: var(--accent-gold-bright); text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 20px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.2s ease, border-color 0.2s ease;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -2674,6 +2685,54 @@
       }
 
       const waReminderText = waLines.join('\n');
+
+      // Direct guest -> Greenwood WhatsApp Business (+62 852-8752-3299) prefilled chat button:
+      // Opens a real incoming chat thread per customer (sound + unread badge) and bypasses WhatsApp State:0 cold-send blocks!
+      const adminWaDigits = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappNumber)
+        ? String(GREENWOOD_CONFIG.brand.whatsappNumber).replace(/[^0-9]/g, '')
+        : '6285287523299';
+      const adminWaDisp = (typeof GREENWOOD_CONFIG !== 'undefined' && GREENWOOD_CONFIG.brand && GREENWOOD_CONFIG.brand.whatsappDisplay)
+        ? String(GREENWOOD_CONFIG.brand.whatsappDisplay)
+        : '+62 852-8752-3299';
+      const guestToAdminLines = isEn
+        ? [
+            `Hi Greenwood Barbers, I just made a reservation:`,
+            `• Code: ${bookingCode}`,
+            `• Name: ${name}`,
+            `• Service: ${servicesListText}`,
+            `• Barber: ${barberDisplayName}`,
+            `• Schedule: ${dayName}, ${dateFormatted} · ${selectedTimeSlot}–${endSlot} WIB`,
+            `• Total: IDR ${totalAmountNumber}`,
+            notes && notes !== '-' ? `• Note: ${notes}` : null,
+            `Please confirm my booking. Thank you!`
+          ].filter(Boolean)
+        : [
+            `Halo Admin Greenwood Barbers, saya baru saja booking:`,
+            `• Kode: ${bookingCode}`,
+            `• Nama: ${name}`,
+            `• Layanan: ${servicesListText}`,
+            `• Barber: ${barberDisplayName}`,
+            `• Jadwal: ${dayName}, ${dateFormatted} · ${selectedTimeSlot}–${endSlot} WIB`,
+            `• Total: Rp ${totalAmountNumber}`,
+            notes && notes !== '-' ? `• Catatan: ${notes}` : null,
+            `Mohon konfirmasi jadwal saya ya. Terima kasih!`
+          ].filter(Boolean);
+      const passWaBtn = document.getElementById('passWhatsappAdminBtn');
+      const passWaLabel = document.getElementById('passWhatsappAdminLabel');
+      const passWaHint = document.getElementById('passWhatsappAdminHint');
+      if (passWaBtn) {
+        passWaBtn.href = `https://wa.me/${adminWaDigits}?text=${encodeURIComponent(guestToAdminLines.join('\n'))}`;
+      }
+      if (passWaLabel) {
+        passWaLabel.textContent = isEn
+          ? 'Send Confirmation to Greenwood WhatsApp'
+          : 'Kirim Konfirmasi ke WhatsApp Greenwood';
+      }
+      if (passWaHint) {
+        passWaHint.textContent = isEn
+          ? `Tap once to open a direct chat with Greenwood Admin (${adminWaDisp}) so staff can confirm & reply immediately.`
+          : `Ketuk 1x agar detail reservasi langsung masuk sebagai chat baru ke WhatsApp Admin (${adminWaDisp}) untuk konfirmasi & pengingat 2 arah.`;
+      }
 
       // ======================================================================
       // BACKEND AUTOMATED SYNC (GOOGLE APPS SCRIPT WEBHOOK)
