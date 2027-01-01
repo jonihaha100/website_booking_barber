@@ -53,14 +53,14 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2026-12-31_v19";
+var GAS_ENGINE_VERSION     = "2027-01-01_v20";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
 // Gateway WhatsApp Fonnte Toko Klien
 // PENTING (Keamanan NVIDIA SkillSpector): Set FONNTE_API_TOKEN di Project Settings -> Script Properties (jangan hardcode di Git).
-var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", ""); // Set di Script Properties: FONNTE_API_TOKEN (+62 819-9115-3322)
-var ADMIN_PHONE            = getAppSecret("ADMIN_PHONE", "6281991153322");        // Nomor WhatsApp Pengelola (+62 819-9115-3322)
+var FONNTE_API_TOKEN       = getAppSecret("FONNTE_API_TOKEN", ""); // Set di Script Properties: FONNTE_API_TOKEN (+62 852-8752-3299)
+var ADMIN_PHONE            = getAppSecret("ADMIN_PHONE", "6285287523299");        // Nomor WhatsApp Pengelola (+62 852-8752-3299)
 var ADMIN_EMAIL            = getAppSecret("ADMIN_EMAIL", "salretailventures@gmail.com"); // Email Konfirmasi / Notifikasi Resmi
 var ADMIN_API_KEY          = getAppSecret("ADMIN_API_KEY", "gw_ledger_sec_2050"); // Kunci otentikasi API Webhook Admin
 
@@ -653,7 +653,7 @@ function doPost(e) {
       }
       descLines.push("Where: Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang. Free parking at the door.");
       descLines.push("Map: " + mapsLink);
-      descLines.push("To change your time, WhatsApp us at +62 819-9115-3322, ideally 3 hours ahead.");
+      descLines.push("To change your time, WhatsApp us at +62 852-8752-3299, ideally 3 hours ahead.");
     } else {
       descLines.push("Kursi Anda telah terkonfirmasi.");
       descLines.push("Kode Booking: " + passCode);
@@ -668,7 +668,7 @@ function doPost(e) {
       }
       descLines.push("Lokasi: Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang. Bebas parkir di depan pintu.");
       descLines.push("Peta: " + mapsLink);
-      descLines.push("Perlu ubah jadwal? Hubungi WhatsApp kami di +62 819-9115-3322 (idealnya 3 jam sebelumnya).");
+      descLines.push("Perlu ubah jadwal? Hubungi WhatsApp kami di +62 852-8752-3299 (idealnya 3 jam sebelumnya).");
     }
     var description = descLines.join("\n");
       
@@ -838,7 +838,7 @@ function doPost(e) {
       }
     }
 
-    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 819-9115-3322)
+    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 852-8752-3299)
     if (FONNTE_API_TOKEN && cleanAdminPhone.length >= 9) {
       if (cleanPhone && cleanPhone === cleanAdminPhone) {
         adminWaStatus = "Skipped (guest phone equals ADMIN_PHONE)";
@@ -936,11 +936,11 @@ function doPost(e) {
             "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
             "Complimentary reserved parking right in front of our parlour door.\n" +
             "Google Maps: " + mapsLink + "\n\n" +
-            "Need to adjust your appointment? Reply to this email (" + ADMIN_EMAIL + ") or WhatsApp our concierge desk at +62 819-9115-3322 (ideally 3 hours in advance).\n\n" +
+            "Need to adjust your appointment? Reply to this email (" + ADMIN_EMAIL + ") or WhatsApp our concierge desk at +62 852-8752-3299 (ideally 3 hours in advance).\n\n" +
             "We look forward to welcoming you.\n\n" +
             "— Greenwood Barbers Concierge Desk\n" +
             "Kota Baru Parahyangan, West Bandung\n" +
-            "WhatsApp: +62 819-9115-3322\n" +
+            "WhatsApp: +62 852-8752-3299\n" +
             "Email: " + ADMIN_EMAIL + "\n" +
             "https://greenwood.id"
           )
@@ -961,11 +961,11 @@ function doPost(e) {
             "Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553.\n" +
             "Bebas biaya parkir tepat di depan pintu parlour kami.\n" +
             "Google Maps: " + mapsLink + "\n\n" +
-            "Perlu menyesuaikan jadwal? Balas email ini (" + ADMIN_EMAIL + ") atau hubungi WhatsApp concierge kami di +62 819-9115-3322 (idealnya 3 jam sebelumnya).\n\n" +
+            "Perlu menyesuaikan jadwal? Balas email ini (" + ADMIN_EMAIL + ") atau hubungi WhatsApp concierge kami di +62 852-8752-3299 (idealnya 3 jam sebelumnya).\n\n" +
             "Kami menantikan kehadiran Anda.\n\n" +
             "— Greenwood Barbers Concierge Desk\n" +
             "Kota Baru Parahyangan, Bandung Barat\n" +
-            "WhatsApp: +62 819-9115-3322\n" +
+            "WhatsApp: +62 852-8752-3299\n" +
             "Email: " + ADMIN_EMAIL + "\n" +
             "https://greenwood.id"
           );
@@ -1014,8 +1014,8 @@ function doPost(e) {
                 '</div>' +
                 '<p style="margin:0;font-size:12.5px;line-height:1.6;color:#9bb2a6;">' +
                   (isEn
-                    ? ('Need to adjust your time? Reply to this email or WhatsApp <a href="https://wa.me/6281991153322" style="color:#e5b95f;">+62 819-9115-3322</a> (ideally 3 hours ahead).')
-                    : ('Perlu ubah jadwal? Balas email ini atau hubungi WhatsApp <a href="https://wa.me/6281991153322" style="color:#e5b95f;">+62 819-9115-3322</a> (idealnya 3 jam sebelumnya).')) +
+                    ? ('Need to adjust your time? Reply to this email or WhatsApp <a href="https://wa.me/6285287523299" style="color:#e5b95f;">+62 852-8752-3299</a> (ideally 3 hours ahead).')
+                    : ('Perlu ubah jadwal? Balas email ini atau hubungi WhatsApp <a href="https://wa.me/6285287523299" style="color:#e5b95f;">+62 852-8752-3299</a> (idealnya 3 jam sebelumnya).')) +
                 '</p>' +
               '</div>' +
             '</div>' +
@@ -1496,14 +1496,14 @@ function handleHealthCheck(clientKey) {
 /**
  * Jalankan fungsi ini 1x di editor Google Apps Script (Run -> syncOfficialClientProperties)
  * untuk membersihkan override ScriptProperties lama agar ADMIN_EMAIL & ADMIN_PHONE
- * dijamin memakai akun resmi: salretailventures@gmail.com dan +62 819-9115-3322.
+ * dijamin memakai akun resmi: salretailventures@gmail.com dan +62 852-8752-3299.
  */
 function syncOfficialClientProperties() {
   var props = PropertiesService.getScriptProperties();
   props.setProperty("ADMIN_EMAIL", "salretailventures@gmail.com");
-  props.setProperty("ADMIN_PHONE", "6281991153322");
+  props.setProperty("ADMIN_PHONE", "6285287523299");
   Logger.log("✅ ADMIN_EMAIL disetel ke salretailventures@gmail.com");
-  Logger.log("✅ ADMIN_PHONE disetel ke 6281991153322 (+62 819-9115-3322)");
+  Logger.log("✅ ADMIN_PHONE disetel ke 6285287523299 (+62 852-8752-3299)");
   Logger.log("ℹ️ Pastikan FONNTE_API_TOKEN, DEV_TELEGRAM_BOT_TOKEN, dan DEV_TELEGRAM_CHAT_ID sudah diisi di Project Settings -> Script Properties.");
   checkSystemHealthInEditor();
 }
@@ -2465,7 +2465,7 @@ function testRunDirectly() {
       contents: JSON.stringify({
         bookingCode: "GWB-OFFICIAL-TEST-001",
         guestName: "Greenwood Concierge Test",
-        guestPhone: "6281991153322",
+        guestPhone: "6285287523299",
         guestEmail: "salretailventures@gmail.com",
         serviceName: "The Cut",
         barberName: "Aden",

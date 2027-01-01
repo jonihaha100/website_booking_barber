@@ -57,8 +57,8 @@ website_booking_barber/
 
 Seluruh komponen kontak di website ini telah tersinkronisasi ke kontak resmi pemilik/pengelola:
 
-* **WhatsApp Hotline Admin:** `+62 819-9115-3322` (`https://wa.me/6281991153322`)
-* **Telepon Direct:** `+62 819-9115-3322`
+* **WhatsApp Hotline Admin:** `+62 852-8752-3299` (`https://wa.me/6285287523299`)
+* **Telepon Direct:** `+62 852-8752-3299`
 * **Email Konfirmasi:** `salretailventures@gmail.com`
 * **Jam Operasional:** Rabu – Senin, 10:00 – 20:00 WIB (Selasa TUTUP / Rest Day)
 * **Alamat:** Ruko PancaTengah, Jl. Parahyangan No. 87, Kota Baru Parahyangan, Padalarang 40553

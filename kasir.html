@@ -14,10 +14,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <script src="assets/config.js?v=20261230_v61"></script>
-  <script src="assets/greenwood-admin-db.js?v=20261231_v68"></script>
+  <script src="assets/config.js?v=20270101_v69"></script>
+  <script src="assets/greenwood-admin-db.js?v=20270101_v69"></script>
   <script src="assets/greenwood-guest-card.js?v=20261231_v68"></script>
-  <script src="assets/greenwood-vouchers.js?v=20261229_v60"></script>
+  <script src="assets/greenwood-vouchers.js?v=20270101_v69"></script>
   <script src="assets/qrcode.min.js?v=20261213_v33"></script>
   <style>
     :root {
@@ -2719,7 +2719,7 @@
             amount: total,
             refNo: customRef || undefined,
             customerName: bill.customerName || 'Walk-In Guest',
-            customerPhone: bill.customerPhone || '081991153322',
+            customerPhone: bill.customerPhone || '085287523299',
             customerEmail: resolvedEmail || 'salretailventures@gmail.com',
             items: items
           });
@@ -2970,7 +2970,7 @@
           <div class="pr-addr">
             Ruko PancaTengah, Jl. Parahyangan No. 87<br>
             Kota Baru Parahyangan, Padalarang<br>
-            Telp / WA: +62 819-9115-3322
+            Telp / WA: +62 852-8752-3299
           </div>
         </div>
         <hr class="pr-rule">
@@ -3024,7 +3024,7 @@
       const lines = [
         '       GREENWOOD BARBERS',
         'Ruko PancaTengah No. 87, KBP',
-        'Telp/WA: +62 819-9115-3322',
+        'Telp/WA: +62 852-8752-3299',
         sep,
         `No. Nota : ${tx.receiptNumber || '-'}`,
         `Tanggal  : ${tx.dateFormatted || ''} ${tx.timeFormatted || ''}`.trim(),
@@ -3075,7 +3075,7 @@
 
         addCenter('GREENWOOD BARBERS', { bold: true, size: 28, gap: 34 });
         addCenter('Ruko PancaTengah, Jl. Parahyangan No. 87', { size: 16, gap: 22 });
-        addCenter('Kota Baru Parahyangan • +62 819-9115-3322', { size: 16, gap: 26 });
+        addCenter('Kota Baru Parahyangan • +62 852-8752-3299', { size: 16, gap: 26 });
         addRule();
         const cashier = tx.cashierName
           ? `${tx.cashierName}${tx.cashierUsername ? ' (@' + tx.cashierUsername + ')' : ''}`

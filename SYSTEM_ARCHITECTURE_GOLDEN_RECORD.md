@@ -15,7 +15,7 @@ Sistem reservasi Greenwood Barbers dirancang dengan arsitektur dua jalur (*Dual-
                   │
         (Submit Form Booking)
                   ├───► [ 1. JALUR RESMI KLIEN ]
-                  │        ├── WhatsApp Admin (+62 819-9115-3322) via wa.me / Fonnte
+                  │        ├── WhatsApp Admin (+62 852-8752-3299) via wa.me / Fonnte
                   │        ├── Email Konfirmasi (salretailventures@gmail.com)
                   │        └── Google Calendar Toko (Sync Jadwal & Guest Invite)
                   │
@@ -33,8 +33,8 @@ Semua titik kontak di seluruh halaman website (`index.html`, `about.html`, `cont
 
 | Parameter | Nilai Resmi | Lokasi Implementasi |
 | :--- | :--- | :--- |
-| **WhatsApp Admin** | `+62 819-9115-3322` | Semua kartu kontak, tombol *WhatsApp Us*, order produk, & footer |
-| **Nomor WA (Link API)** | `6281991153322` | `https://wa.me/6281991153322` & `assets/config.js` |
+| **WhatsApp Admin** | `+62 852-8752-3299` | Semua kartu kontak, tombol *WhatsApp Us*, order produk, & footer |
+| **Nomor WA (Link API)** | `6285287523299` | `https://wa.me/6285287523299` & `assets/config.js` |
 | **Email Konfirmasi** | `salretailventures@gmail.com` | Kartu kontak, footer, Google Apps Script `ADMIN_EMAIL` |
 | **Jam Buka** | 10:00 – 20:00 WIB | Rabu – Senin (Selasa TUTUP / Rest Day) |
 | **Lokasi Fisik** | Ruko PancaTengah, Jl. Parahyangan No. 87 | Kota Baru Parahyangan, Padalarang 40553 |

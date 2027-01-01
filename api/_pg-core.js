@@ -468,7 +468,7 @@ async function handleIpay88Checkout(rawBody, rawHeaders) {
   const prodDesc = String(body.prodDesc || body.ProdDesc || `Greenwood Barbers POS ${refNo}`).slice(0, 100);
   const userName = String(body.userName || body.UserName || body.customerName || 'Walk-In Guest').trim().slice(0, 100);
   const userEmail = String(body.userEmail || body.UserEmail || body.customerEmail || 'salretailventures@gmail.com').trim().slice(0, 100);
-  const userContact = String(body.userContact || body.UserContact || body.customerPhone || '081991153322').replace(/[^0-9+]/g, '').slice(0, 20) || '081991153322';
+  const userContact = String(body.userContact || body.UserContact || body.customerPhone || '085287523299').replace(/[^0-9+]/g, '').slice(0, 20) || '085287523299';
   const remark = String(body.remark || body.Remark || `POS:${body.receiptId || refNo}`).slice(0, 100);
 
   const cbUrls = resolveIpay88CallbackUrls(headers, body.domainUrl || body.apiBaseUrl);
@@ -531,7 +531,7 @@ async function handleIpay88Checkout(rawBody, rawHeaders) {
           City: 'Bandung Barat',
           State: 'Jawa Barat',
           PostalCode: '40553',
-          Phone: '081991153322',
+          Phone: '085287523299',
           CountryCode: 'IDN'
         }
       }

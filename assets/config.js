@@ -13,9 +13,9 @@ const GREENWOOD_CONFIG = {
     location: "Ruko PancaTengah, Kota Baru Parahyangan",
     city: "Padalarang, West Bandung Regency 40553",
     fullAddress: "Ruko PancaTengah, Jl. Parahyangan No.87, Kota Baru Parahyangan, Padalarang 40553",
-    whatsappNumber: "6281991153322", // International format without +
-    whatsappDisplay: "+62 819-9115-3322",
-    phoneDisplay: "+62 819-9115-3322",
+    whatsappNumber: "6285287523299", // International format without +
+    whatsappDisplay: "+62 852-8752-3299",
+    phoneDisplay: "+62 852-8752-3299",
     email: "salretailventures@gmail.com",
     adminEmail: "salretailventures@gmail.com",
     mapsUrl: "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA",

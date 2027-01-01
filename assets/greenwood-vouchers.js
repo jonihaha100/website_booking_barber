@@ -404,8 +404,8 @@
       return {
         valid: false,
         reason: isEn
-          ? `Code "${code}" was not found. Please check the spelling or contact +62 819-9115-3322.`
-          : `Kode "${code}" tidak ditemukan. Periksa kembali penulisan kode atau hubungi +62 819-9115-3322.`
+          ? `Code "${code}" was not found. Please check the spelling or contact +62 852-8752-3299.`
+          : `Kode "${code}" tidak ditemukan. Periksa kembali penulisan kode atau hubungi +62 852-8752-3299.`
       };
     }
     return calculateBenefit(localV, ctx);

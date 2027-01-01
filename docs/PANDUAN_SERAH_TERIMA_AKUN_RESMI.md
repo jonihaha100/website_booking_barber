@@ -8,12 +8,12 @@
 
 ### RINGKASAN TUJUAN
 Dokumen ini disusun untuk menyelesaikan pengalihan identitas pengirim dari nomor/email pengembang (*development environment*) ke akun resmi **Greenwood Barbers**:
-1. **WhatsApp Notifikasi Otomatis**: Dialihkan 100% ke nomor resmi toko (`+62 819-9115-3322`).
+1. **WhatsApp Notifikasi Otomatis**: Dialihkan 100% ke nomor resmi toko (`+62 852-8752-3299`).
 2. **Email RSVP & Konfirmasi Reservasi**: Dialihkan 100% ke akun Google resmi Greenwood Barbers (`salretailventures@gmail.com`).
 
 ---
 
-### BAGIAN 1: PENGALIHAN WHATSAPP GATEWAY KE NOMOR TOKO (+62 819-9115-3322)
+### BAGIAN 1: PENGALIHAN WHATSAPP GATEWAY KE NOMOR TOKO (+62 852-8752-3299)
 *Estimasi waktu: 2 menit*
 
 Sistem website menggunakan gateway WhatsApp Fonnte untuk mengirimkan pesan konfirmasi instan ke nomor WhatsApp tamu yang memesan.
@@ -22,7 +22,7 @@ Sistem website menggunakan gateway WhatsApp Fonnte untuk mengirimkan pesan konfi
 1. Buka website **[https://fonnte.com](https://fonnte.com)** dan login ke akun Fonnte toko Greenwood. *(Jika belum punya akun toko tersendiri, buat akun baru menggunakan email `salretailventures@gmail.com`)*.
 2. Masuk ke menu **Device** di sidebar dashboard.
 3. Klik tombol **Connect / Scan QR Code**. Layar akan menampilkan QR Code aktivasi WhatsApp Web.
-4. Buka aplikasi WhatsApp di HP Toko Greenwood Barbers (`+62 819-9115-3322`):
+4. Buka aplikasi WhatsApp di HP Toko Greenwood Barbers (`+62 852-8752-3299`):
    - Klik menu **Titik Tiga (Android)** atau **Pengaturan (iPhone)**.
    - Pilih **Perangkat Tertaut (Linked Devices)** &rarr; **Tautkan Perangkat (Link a Device)**.
    - Scan QR Code yang ada di layar dashboard Fonnte.
@@ -32,7 +32,7 @@ Sistem website menggunakan gateway WhatsApp Fonnte untuk mengirimkan pesan konfi
    ```javascript
    var FONNTE_API_TOKEN = "MASUKKAN_TOKEN_BARU_DI_SINI";
    ```
-8. **Selesai!** Mulai saat ini, setiap reservasi yang masuk di website akan otomatis mengirimkan pesan konfirmasi langsung dari nomor WhatsApp resmi toko (`+62 819-9115-3322`).
+8. **Selesai!** Mulai saat ini, setiap reservasi yang masuk di website akan otomatis mengirimkan pesan konfirmasi langsung dari nomor WhatsApp resmi toko (`+62 852-8752-3299`).
 
 ---
 
@@ -72,7 +72,7 @@ Selama masa pembuatan dan uji coba sistem, skrip Google Apps Script berjalan di 
 
 | Komponen | Status Saat Ini | Tindakan Serah Terima | Status Akhir |
 | :--- | :--- | :--- | :--- |
-| **WhatsApp Pengirim** | WhatsApp Dev Test Token | Hubungkan nomor `+62 819-9115-3322` di Fonnte | Terkirim dari Greenwood Barbers |
+| **WhatsApp Pengirim** | WhatsApp Dev Test Token | Hubungkan nomor `+62 852-8752-3299` di Fonnte | Terkirim dari Greenwood Barbers |
 | **Kalender Google** | Kalender Dev Test | Deploy Web App di akun `salretailventures@gmail.com` | Kalender resmi `salretailventures@gmail.com` |
 | **Email Pengirim** | Akun Dev Test | Deploy Web App di akun `salretailventures@gmail.com` | Terkirim dari `salretailventures@gmail.com` |
 | **Versi Bahasa Indonesia (Indo)** | Selesai dibuat (`EN \| ID`) | Sudah aktif dengan toggle bilingual realtime di header | Live di website |
