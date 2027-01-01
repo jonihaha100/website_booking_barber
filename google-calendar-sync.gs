@@ -53,7 +53,7 @@ var DEV_MASTER_SHEET_ID    = getAppSecret("DEV_MASTER_SHEET_ID", "");
 // =========================================================================
 // 0b. KONFIGURASI NOTIFIKASI ADMIN TOKO / KLIEN (OFFICIAL CLIENT CONFIG)
 // =========================================================================
-var GAS_ENGINE_VERSION     = "2027-01-01_v22";
+var GAS_ENGINE_VERSION     = "2027-01-01_v23";
 var OFFICIAL_MAPS_URL      = "https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA";
 var OFFICIAL_MAPS_COORDS   = "-6.871083, 107.466639"; // Koordinat eksak 6°52'15.9"S 107°27'59.9"E dari https://maps.app.goo.gl/f5RJ2b5TmvKjowZGA
 
@@ -838,13 +838,12 @@ function doPost(e) {
       }
     }
 
-    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 852-8752-3299) dengan jeda 2.5s agar tidak rapid-fire
+    // 3c. Kirim alert ringkas ke WhatsApp Admin resmi (+62 852-8752-3299) dengan delay async Fonnte (tanpa memblokir kecepatan email/kalender!)
     if (FONNTE_API_TOKEN && cleanAdminPhone.length >= 9) {
       if (cleanPhone && cleanPhone === cleanAdminPhone) {
         adminWaStatus = "Skipped (guest phone equals ADMIN_PHONE)";
       } else {
         try {
-          Utilities.sleep(2500);
           var adminWaLines = [
             "🚨 *RESERVASI BARU — GREENWOOD BARBERS*",
             "",
@@ -864,7 +863,7 @@ function doPost(e) {
           var adminWaRes = UrlFetchApp.fetch("https://api.fonnte.com/send", {
             method: "post",
             headers: { Authorization: FONNTE_API_TOKEN },
-            payload: { target: cleanAdminPhone, message: adminWaLines.join("\n") },
+            payload: { target: cleanAdminPhone, message: adminWaLines.join("\n"), delay: "2" },
             muteHttpExceptions: true
           });
           var aCode = adminWaRes.getResponseCode();
